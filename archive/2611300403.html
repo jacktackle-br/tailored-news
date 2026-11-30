@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tailored News — Daily Brief</title>
+<script>
+  /* Set the reader's saved theme before first paint (no flash). */
+  try { var t = localStorage.getItem('brief-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+</script>
+<style>
+  /* ============================================================
+     TAILORED NEWS — canonical template (design handoff v1)
+     Self-contained: system fonts, inline CSS, no dependencies.
+     ============================================================ */
+  :root {
+    --paper:        #f4efe4;
+    --paper-raised: #faf6ec;
+    --ink:          #211c15;
+    --ink-soft:     #57503f;
+    --ink-faint:    #8a8272;
+    --rule:         #ddd4c0;
+    --rule-soft:    #e7dfce;
+    --accent:       #9a4a2f;   /* muted sienna — links, dividers */
+    --take-left:    #5a6b7a;   /* cool slate edge */
+    --take-right:   #8a7350;   /* warm stone edge */
+    --take-left-bg:  #eef0ef;
+    --take-right-bg: #f3ede1;
+
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua",
+             Georgia, Cambria, "Times New Roman", Times, serif;
+    --mono:  ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas,
+             "Liberation Mono", monospace;
+
+    --measure: 34rem;
+    --pad: clamp(1.25rem, 5vw, 2.5rem);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper:#17140f; --paper-raised:#201c15; --ink:#ece5d6; --ink-soft:#b3aa96;
+      --ink-faint:#7c7361; --rule:#3a3427; --rule-soft:#2c281f; --accent:#d68a5f;
+      --take-left:#7f92a3; --take-right:#b39a6f; --take-left-bg:#1c1f22; --take-right-bg:#221d13;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper:#17140f; --paper-raised:#201c15; --ink:#ece5d6; --ink-soft:#b3aa96;
+    --ink-faint:#7c7361; --rule:#3a3427; --rule-soft:#2c281f; --accent:#d68a5f;
+    --take-left:#7f92a3; --take-right:#b39a6f; --take-left-bg:#1c1f22; --take-right-bg:#221d13;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: var(--serif); font-size: 1.125rem; line-height: 1.62;
+    text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased;
+    font-feature-settings: "kern" 1, "liga" 1;
+  }
+  .page { max-width: calc(var(--measure) + var(--pad) * 2); margin: 0 auto; padding: 0 var(--pad) 5rem; }
+
+  /* ---------- Masthead ---------- */
+  .masthead { text-align: center; padding: 2.75rem 0 1.5rem; }
+  .masthead-title { font-size: clamp(2.5rem, 11vw, 4rem); line-height: 0.95; font-weight: 700; letter-spacing: 0.01em; margin: 0; }
+  .masthead-rule { border: 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); height: 4px; margin: 1.25rem auto 0; }
+  .masthead-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; margin-top: 0.75rem; font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-faint); }
+  .masthead-date { white-space: nowrap; }
+  .masthead-link { color: var(--accent); text-decoration: none; border-bottom: 1px solid transparent; white-space: nowrap; transition: border-color 0.15s; }
+  .masthead-link:hover { border-bottom-color: var(--accent); }
+
+  /* ---------- Edition band (Evening / Morning dividers) ---------- */
+  .edition-band { text-align: center; margin: 1.25rem 0 2.5rem; }
+  .edition-band .kick { display: block; font-family: var(--mono); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); }
+  .edition-band .big { display: block; font-size: 1.7rem; font-weight: 700; letter-spacing: -0.01em; margin-top: 0.3rem; }
+  .edition-band .when { display: block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-top: 0.4rem; }
+  .edition-band .barred { display: flex; align-items: center; gap: 1rem; justify-content: center; }
+  .edition-band .barred::before, .edition-band .barred::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+  .edition-return { margin-top: 3.5rem; padding-top: 1.5rem; border-top: 4px double var(--rule); text-align: center; font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); }
+
+  /* ---------- Section ---------- */
+  .section { margin-top: 3.25rem; }
+  .section-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+  .section-label { font-family: var(--mono); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); white-space: nowrap; }
+  .section-header::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+
+  /* ---------- Story ---------- */
+  .story { border-top: 1px solid var(--rule-soft); padding: 0.35rem 0; }
+  .story:first-of-type { border-top: 0; }
+  .story > summary { list-style: none; cursor: pointer; padding: 0.9rem 0; display: grid; grid-template-columns: 1fr auto; align-items: start; gap: 1rem; }
+  .story > summary::-webkit-details-marker { display: none; }
+  .story-headline { font-size: clamp(1.4rem, 5vw, 1.7rem); line-height: 1.18; font-weight: 600; letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+  .story-kicker { display: block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 0.45rem; }
+  .story-toggle { font-family: var(--mono); font-size: 1.4rem; line-height: 1; color: var(--ink-faint); margin-top: 0.15rem; transition: transform 0.2s ease; user-select: none; }
+  .story[open] .story-toggle { transform: rotate(45deg); }
+  .story-body { padding-bottom: 1.5rem; }
+  .story-body p { margin: 0 0 1rem; }
+  .story-body p:last-child { margin-bottom: 0; }
+  .facts { color: var(--ink); }
+  .sources { font-family: var(--mono); font-size: 0.64rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-faint); margin-top: 1.1rem; padding-top: 0.6rem; border-top: 1px dashed var(--rule); }
+  .sources a { color: var(--accent); text-decoration: none; }
+
+  /* ---------- Takes ---------- */
+  .takes { margin-top: 1.4rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
+  @media (max-width: 33rem) { .takes { grid-template-columns: 1fr; } }
+  .take { padding: 0.9rem 1.1rem; border-radius: 2px; font-size: 1rem; line-height: 1.55; }
+  .take p { margin: 0 0 0.7rem; }
+  .take p:last-child { margin-bottom: 0; }
+  .take-label { display: block; font-family: var(--mono); font-size: 0.64rem; font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; color: var(--ink-soft); }
+  .take--left { background: var(--take-left-bg); border-left: 2px solid var(--take-left); }
+  .take--left .take-label { color: var(--take-left); }
+  .take--right { background: var(--take-right-bg); border-left: 2px solid var(--take-right); }
+  .take--right .take-label { color: var(--take-right); }
+
+  /* ---------- Columnist aside ---------- */
+  .columnist { margin-top: 1.4rem; padding-left: 1.1rem; border-left: 1px solid var(--rule); font-style: italic; color: var(--ink-soft); font-size: 1rem; line-height: 1.55; }
+  .columnist p { margin: 0; }
+  .columnist-byline { display: block; font-family: var(--mono); font-style: normal; font-size: 0.64rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 0.4rem; }
+
+  /* ---------- Footer ---------- */
+  .colophon { margin-top: 4rem; padding-top: 1.5rem; border-top: 4px double var(--rule); font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-faint); text-align: center; line-height: 1.8; }
+  .colophon a { color: var(--accent); text-decoration: none; }
+
+  @media (min-width: 720px) { body { font-size: 1.1875rem; } }
+
+  /* ---------- Theme toggle ---------- */
+  .theme-toggle { position: fixed; top: 0.9rem; right: 0.9rem; z-index: 20; display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.8rem; font-family: var(--mono); font-size: 0.62rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); background: var(--paper-raised); border: 1px solid var(--rule); border-radius: 999px; line-height: 1; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: color 0.15s, border-color 0.15s; }
+  .theme-toggle:hover { color: var(--accent); border-color: var(--accent); }
+  .theme-toggle-dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; border: 1px solid currentColor; background: linear-gradient(90deg, currentColor 0 50%, transparent 50% 100%); }
+</style>
+</head>
+<body>
+
+  <button class="theme-toggle" type="button" aria-label="Toggle light or dark theme">
+    <span class="theme-toggle-dot" aria-hidden="true"></span>
+    <span class="theme-toggle-label">Light</span>
+  </button>
+
+<main class="page">
+
+  <!-- ===================== MASTHEAD ===================== -->
+  <header class="masthead">
+    <h1 class="masthead-title">Tailored News</h1>
+    <hr class="masthead-rule">
+    <div class="masthead-meta">
+      <span class="masthead-date">Monday, November 30, 2026</span>
+      <a class="masthead-link" href="history-and-ideas.html">This week in History &amp; Ideas &rarr;</a>
+    </div>
+  </header>
+
+<!-- EVENING:SLOT:START -->
+<!-- EVENING:SLOT:END -->
+
+<!-- MORNING:START -->
+
+  <!-- ===================== POLITICS ===================== -->
+  <section id="politics">
+    <div class="section-header"><span class="section-label">Politics &amp; Current Events</span></div>
+
+    <details class="story story--politics" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Senate &middot; Democrats &middot; Leadership</span>
+          <h2 class="story-headline">Schumer works to hold off Van Hollen before Tuesday&rsquo;s secret-ballot vote for Senate Democratic leader, as Congress returns 11 days before a shutdown deadline</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Senate Democrats meet behind closed doors on Tuesday, Dec. 1, to choose their leader for the new Congress, in which they will hold the majority from January. The choice is between re-electing Chuck Schumer and replacing him with Maryland&rsquo;s Chris Van Hollen, who is running on a more populist agenda. The Washington Post reports that Schumer spent the final days before the vote shoring up support. Schumer has told reporters &ldquo;I have the votes.&rdquo; Van Hollen says he has backing from &ldquo;north of 15&rdquo; colleagues, more than have said so publicly, and calls it a &ldquo;wide-open race.&rdquo; Public whip counts favor Schumer, but most of the caucus has not declared, so all of these counts are estimates until the ballot is announced.</p>
+          <p>Van Hollen has said the two men would not disagree much &ldquo;on the first 100 days&rdquo; but would differ over the rest of the term. Coverage points to Israel policy as one of the clearest dividing lines. The vote comes as Congress returns from Thanksgiving with government funding due to run out on Dec. 11. Some Senate Democrats want any stopgap to restrict money for the Iran war, while Republican leaders have rejected that condition.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>A Slate column published earlier this month, before the window, argues that a progressive challenge is a sign of a healthy party, not more Democratic disarray. In its view, voters want new energy at the top, and a contested vote makes whoever wins more accountable, even if Schumer keeps the job. No new piece on the race turned up at Mother Jones, Vox, Slate or Guardian Opinion within the window.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window piece turned up at National Review, The Dispatch, Reason or the WSJ editorial page. The conservative argument in the wider coverage is that the race shows a Democratic base pulling the party left, toward cutting off war funding and away from Israel, and that a Van Hollen win would make the shutdown fight and the new majority&rsquo;s agenda harder for Republicans to deal with.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.washingtonpost.com/politics/2026/11/30/schumer-seeks-fend-off-leadership-challenge-van-hollen/">Washington Post, Nov 30</a>, <a href="https://www.cbsnews.com/news/chris-van-hollen-chuck-schumer-senate-leadership-challenge/">CBS News</a>, <a href="https://slate.com/news-and-politics/2026/11/chuck-schumer-senate-leadership-fight-chris-van-hollen-democrats.html">Slate (opinion)</a>, <a href="https://www.kcra.com/article/congress-thanksgiving-recess-little-time-government-shutdown/74556373">KCRA (shutdown deadline)</a> <em>(Read through search excerpts; article pages could not be fetched from this environment.)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">Congress &middot; Nvidia &middot; Export Controls</span>
+          <h2 class="story-headline">Jensen Huang faces closed-door House questioning Tuesday and a public Senate Banking hearing Thursday over Nvidia chips that reached China</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>The Nvidia chief executive is scheduled for closed-door transcribed interviews with three Republican-led House committees on Tuesday. He will then testify in public before the Senate Banking Committee on Thursday, Dec. 3, and Nvidia&rsquo;s general counsel, Tim Teter, appears on Wednesday. Huang agreed to answer questions after lawmakers threatened subpoenas. At the center of the inquiry is Megaspeed, a Singapore cloud firm reported to have bought more than $4.8 billion of Nvidia AI chips. Lawmakers suspect some of those chips were diverted to China in breach of export controls. The Commerce Department has put Megaspeed on its Entity List. Megaspeed denies breaking export rules.</p>
+          <p>Lawmakers also want to ask about Huang&rsquo;s reported relationship with Alice Huang (no relation), a former Megaspeed executive whom U.S. intelligence reportedly suspects of working for Beijing. China denies that. Huang stepped down as CEO and was then reinstated after President Trump urged Nvidia&rsquo;s board to bring him back, which drew criticism from members of both parties, including Republican Rep. Michael McCaul. Rep. Ro Khanna, the top Democrat on the House China committee, told NBC News he will press Huang on how China got the chips. Reports conflict on whether Huang himself is under federal investigation.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window column turned up at the left-leaning outlets. The critique in the coverage centers on Trump&rsquo;s role in reinstating Huang and on the president&rsquo;s financial ties to Nvidia. Critics argue that the White House pressing for a CEO&rsquo;s return, while chips allegedly leak to China, shows national security being bent around a favored company. They expect deeper investigations once Democrats take control in January.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window piece turned up at the right-leaning outlets. Republican China hawks are themselves leading the House inquiries. Their concern is that export controls are only as strong as their enforcement, and that a leading American chipmaker must be able to show its products are not reaching the Chinese military. Free-market conservatives warn against letting the hearings turn into a broader attack on America&rsquo;s most valuable AI company.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.washingtonpost.com/politics/2026/11/29/jensen-juang-goes-before-congress-this-week-heres-what-lawmakers-want-know/">Washington Post, Nov 29</a>, <a href="https://www.axios.com/2026/11/30/inside-this-weeks-jensen-palooza-on-the-hill">Axios, Nov 30</a>, <a href="https://www.nbcnews.com/politics/congress/ro-khanna-nvidia-ceo-china-acquired-ai-chips-hearings-jensen-huang-rcna611759">NBC News</a>, <a href="https://www.koreatimes.co.kr/world/20261129/chips-china-espionage-nvidia-boss-to-face-scrutiny-from-us-congress">Korea Times (AFP), Nov 29</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===================== FOREIGN AFFAIRS ===================== -->
+  <section id="foreign-affairs">
+    <div class="section-header"><span class="section-label">Foreign Affairs</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Spain &middot; Election Aftermath</span>
+          <h2 class="story-headline">Trump and Meloni hail Sánchez&rsquo;s defeat as Vox, with 52 seats, sets out to name its price for putting Feijóo in power</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>With more than 99% of votes counted, Alberto Núñez Feijóo&rsquo;s People&rsquo;s Party has 132 seats (32.5%), Pedro Sánchez&rsquo;s Socialists 116, and Vox 52, up from 33 in 2023. Together the PP and Vox hold 184 seats, above the 176 needed for a majority in the 350-seat chamber. Turnout was 79.5%, the highest since 1982. Sánchez conceded and called Feijóo to congratulate him, and he will lead a caretaker government until parliament votes next month. On Monday, President Trump called the result &ldquo;great news&rdquo; and said Spain has &ldquo;a chance to be great again.&rdquo; Italy&rsquo;s Giorgia Meloni congratulated both Feijóo and Vox leader Santiago Abascal as &ldquo;my friends.&rdquo;</p>
+          <p>Abascal had the louder election-night speech, saying only Vox&rsquo;s growth made Sánchez&rsquo;s ouster possible. He has not said whether Vox will seek seats in the cabinet or back Feijóo from outside it. Feijóo prefers to govern alone with Vox&rsquo;s votes in parliament, and he told supporters calling for Sánchez to be jailed that governing &ldquo;is not revenge.&rdquo; Ireland&rsquo;s RTÉ and others expect Vox to seek concessions on immigration and agriculture, and possibly a deputy premiership or a major ministry. The terms of that deal will decide how far a Spanish government that has stood apart from Europe&rsquo;s rightward shift now joins it.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://time.com/article/2026/11/30/spain-election-results-conservatives-pp-far-right-vox-sanchez-feijoo-abascal-explainer/">TIME, Nov 30</a>, <a href="https://www.cnbc.com/2026/11/30/spain-election-feijoo-sanchez.html">CNBC, Nov 30</a>, <a href="https://aljazeera.com/news/2026/11/30/trump-hails-sanchezs-defeat-as-world-reacts-to-spains-shift-to-the-right">Al Jazeera, Nov 30</a>, <a href="https://www.rte.ie/news/2026/1130/1601107-spains-move-to-the-right-puts-vox-centre-stage-on-policy/">RTÉ, Nov 30</a>, <a href="https://www.euronews.com/2026/11/29/spains-popular-party-wins-election-secures-majority-with-far-right-vox">Euronews, Nov 29</a> <em>(No Tier-1 desk copy surfaced in search; read through excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Iran War &middot; Strait of Hormuz</span>
+          <h2 class="story-headline">U.S. aircraft destroy an Iranian sea drone that CENTCOM says was trying to lay mines in Hormuz, a week after it declared the shipping lanes cleared</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>U.S. Central Command said on Sunday night that U.S. forces watched the Revolutionary Guards launch an unmanned surface vessel into the strait, and that a U.S. military aircraft destroyed it with a precision munition before any mines were laid. CENTCOM said the main shipping routes remain clear of mines. About a week earlier it had said it had cleared all international shipping routes of mines laid by the IRGC. Iranian state media gave a different account the same day, saying a U.S. drone hit a fishing boat with three people aboard. An Iranian army commander said the strait would stay closed until Washington accepts Tehran&rsquo;s terms. Neither side&rsquo;s account has been independently verified.</p>
+          <p>The incident is the latest in a series of low-level clashes that have continued despite a memorandum of understanding signed in June to end the war. Talks on a settlement remain stalled. Oil markets have so far shrugged off the clashes: Middle East exports have kept flowing, and Brent is heading for its first monthly fall since June (see Science, Tech, Energy &amp; Climate).</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.centcom.mil/MEDIA/PUBLIC-RELEASES/Article/4660734/us-forces-destroy-irgc-sea-drone-to-disrupt-mine-laying-attempt-in-strait-of-ho/">CENTCOM release, Nov 29</a>, <a href="https://abcnews.com/International/live-updates/iran-live-updates-centcom-claims-strike-iranian-minelaying/?id=138525913">ABC News live</a>, <a href="https://www.newsnationnow.com/politics/us-iran-strike-strait-of-hormuz-centcom/">NewsNation</a>, <a href="https://www.cbsnews.com/live-updates/iran-war-us-trump-negotiations-midterms/">CBS News</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===================== SCIENCE / TECH ===================== -->
+  <section id="science-tech">
+    <div class="section-header"><span class="section-label">Science, Tech, Energy &amp; Climate</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Energy &middot; Oil Markets</span>
+          <h2 class="story-headline">Oil heads for a roughly 20% November drop, its first monthly fall since June, after OPEC+ leaves its capacity fight unresolved</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Brent crude rose about 0.8% to roughly $96 a barrel in early Asian trading on Monday, but was still on course to fall about 20% for November. That would end four straight months of gains. Brent hit a multi-month high of $117 at the end of October on fears that the U.S.&ndash;Israeli war with Iran would escalate. Since then, Gulf producers have kept oil flowing despite attacks on tankers in the Strait of Hormuz and strikes on Saudi energy facilities, and the risk premium has drained away.</p>
+          <p>The new driver is OPEC+. Sunday&rsquo;s meeting ended without agreement on new production baselines. The group says that decision will come on June 6 &ldquo;or earlier, if market conditions may permit.&rdquo; Analysts quoted by CNBC say near-term supply risks and a looming surplus could force the group to act before then.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.cnbc.com/2026/11/30/oil-prices-brent-wti-opec-iran-war.html">CNBC (Reuters copy), Nov 30</a>, <a href="https://www.cnbcafrica.com/2026/oil-prices-set-for-first-monthly-decline-since-june-as-rifts-emerge-at-opec-meeting">CNBC Africa</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Tech &middot; Cloud &middot; AI Chips</span>
+          <h2 class="story-headline">AWS re:Invent opens in Las Vegas, with Sam Altman booked for Tuesday&rsquo;s keynote as Amazon pitches its Trainium chips against Nvidia</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Amazon&rsquo;s annual cloud conference runs from Nov. 30 to Dec. 4. Chief executive Matt Garman&rsquo;s keynote is on Tuesday at 8:30 a.m. PT, and OpenAI&rsquo;s Sam Altman is listed as a speaker alongside Peter DeSantis, who runs AWS&rsquo;s custom silicon, quantum and foundational AI work. OpenAI is reported to have committed to about 2 gigawatts of capacity on Trainium, Amazon&rsquo;s in-house AI accelerator. That puts one of Amazon&rsquo;s biggest chip customers on stage with the executive who sells the capacity.</p>
+          <p>Amazon said on its October earnings call that it plans to sell Trainium systems outside its own data centers, with ready-made systems due by late 2027. It is already testing them in third-party facilities. Analysts expect re:Invent to show how those systems will be packaged and sold. Any naming of a next-generation chip is still speculation until AWS confirms it. The open question this week is whether Amazon can show investors that its AI spending is starting to pay off.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.techtimes.com/articles/331811/20261130/aws-reinvent-2026-starts-monday-sam-altman-joins-ceo-keynote-openai-holds-2-gw-aws-chip-deal.htm">Tech Times, Nov 30</a>, <a href="https://wisevoter.com/world/us/2026/11/30/aws-reinvent-keynote-sam-altman-openai">Wisevoter, Nov 30</a>, <a href="https://cryptobriefing.com/amazon-trainium-chips-third-party-data-centers/">Crypto Briefing (Trainium outside AWS)</a> <em>(Ars Technica, The Verge and Reuters tech copy were not reachable; this is a curtain-raiser, not yet a product announcement.)</em></div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===================== SPORTS ===================== -->
+  <section id="sports">
+    <div class="section-header"><span class="section-label">Sports</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Arsenal &middot; Premier League</span>
+          <h2 class="story-headline">Arsenal twice come from behind to draw 2&ndash;2 with City, staying six points clear, as Gyökeres escapes a stoppage-time handball penalty</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Erling Haaland put City ahead in the 34th minute and Kai Havertz equalised in the 40th. Enzo Fernández restored City&rsquo;s lead three minutes after the restart, and Jurriën Timber levelled in the 83rd minute. His goal came from an Eze corner that deflected in off Gianluigi Donnarumma and Timber&rsquo;s hip, and it survived a long VAR check for handball. In stoppage time, Viktor Gyökeres blocked Joško Gvardiol&rsquo;s goalbound header with his arm. VAR Darren England judged the arm to be in a natural position, which enraged Enzo Maresca and his players. It was a third straight draw for both clubs, and Arsenal stay six points clear at the top.</p>
+          <p>Arseblog&rsquo;s post-match round-up captures both sides of the fan mood: pride that the team kept coming back, and relief at the late call. Mikel Arteta admitted he was &ldquo;super worried&rdquo; while the Gyökeres incident was checked, and praised his side&rsquo;s belief. On Arseblog&rsquo;s ratings page, readers were hard on Timber&rsquo;s defending despite his goal. Next up is the north London derby against Tottenham on Dec. 6.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://arseblog.news/2026/11/report-arsenal-2-2-manchester-city-inc-goals-2/">Arseblog News report</a>, <a href="https://arseblog.news/2026/11/post-city-quotes-round-up-arteta-maresca-timber-gvardiol-anderson-wright-more/">Arseblog News quotes round-up</a>, <a href="https://www.skysports.com/football/arsenal-vs-man-city/report/559554">Sky Sports report</a>, <a href="https://africa.espn.com/football/match/_/gameId/401878753">ESPN, Nov 29</a>, <a href="https://www.goal.com/en/news/arsenal-man-city-mikel-arteta-viktor-gyokeres-handball-var/blt7a04872f412ef667">Goal</a> <em>(The Athletic&rsquo;s Arsenal desk could not be reached from this environment.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">English Football &middot; Premier League</span>
+          <h2 class="story-headline">Hull win 3&ndash;2 at Selhurst Park, leaving Thomas Frank&rsquo;s Palace bottom after six straight defeats and keeping Manchester United off the foot of the table</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Oli McBurnie scored one and set up another, and Sorba Thomas and Regan Slater also scored for Hull. Late goals from Jørgen Strand Larsen and Adam Wharton were not enough for Crystal Palace. Thomas Frank&rsquo;s side have now lost six league games in a row and sit bottom with seven points from 12 matches. Hull move up to ninth on 17 points.</p>
+          <p>The result spared Manchester United the bottom spot a day after their 4&ndash;0 home defeat to Brentford, though they remain 19th. The weekend sets up a busy Dec. 6 round that includes Chelsea against Liverpool and the north London derby.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.skysports.com/football/crystal-palace-vs-hull-city/report/559556">Sky Sports report</a>, <a href="https://espn.ph/football/story/_/id/50632397/man-united-premier-league">ESPN</a>, <a href="https://telegraph.ng/news/2026/11/30/palaces-3-2-defeat-to-hull-keeps-man-utd-off-bottom-spot/">AFP via The Telegraph (Nigeria), Nov 30</a> <em>(BBC Sport could not be reached from this environment.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">NFL &middot; Sunday Night</span>
+          <h2 class="story-headline">Mac Jones leads the 49ers back from 14 points down to beat Seattle 20&ndash;17, as the defense records nine sacks</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Making his first start of the season in place of Brock Purdy, Jones threw two second-half touchdown passes. San Francisco scored 17 unanswered points, and a field goal with 3:08 left won it. Seattle had led 17&ndash;3 at half-time after Sam Darnold&rsquo;s 56-yard touchdown pass to Jaxon Smith-Njigba and a field goal on the final play of the half. The 49ers&rsquo; nine sacks were their most in a game since 1989. San Francisco moves to 10&ndash;1, completes a season sweep and pulls clear in the NFC West, while Seattle drops to 6&ndash;5.</p>
+          <p>The game ended with a scuffle near midfield, and Seattle coach Mike Macdonald was asked afterward whether he would consider benching Darnold.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.espn.com/nfl/recap?gameId=401873091">ESPN recap, Nov 29</a>, <a href="https://www.cbssports.com/nfl/gametracker/recap/NFL_20261129_SEA@SF/">CBS Sports, Nov 29</a>, <a href="https://abcnews.com/Sports/wireStory/mac-jones-rallies-49ers-14-points-beat-seahawks-138521915">AP via ABC News</a>, <a href="https://www.nbcsportsbayarea.com/nfl/san-francisco-49ers/live-updates-score-highlights-seahawks-week-12/1982978/">NBC Sports Bay Area</a></div>
+      </div>
+    </details>
+  </section>
+
+<!-- MORNING:END -->
+
+  <footer class="colophon">
+    <div>Tailored News &middot; A personal front page</div>
+    <div>Facts from Tier-1 wire/news desks; Left/Right takes synthesized from opinion outlets and never used to select stories.</div>
+    <div><a href="history-and-ideas.html">History &amp; Ideas &rarr;</a></div>
+  </footer>
+
+</main>
+
+<script>
+  /* Theme toggle: overrides prefers-color-scheme and persists the choice. */
+  (function () {
+    var btn = document.querySelector('.theme-toggle');
+    var label = btn.querySelector('.theme-toggle-label');
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    function current() {
+      var explicit = document.documentElement.getAttribute('data-theme');
+      return explicit || (mq.matches ? 'dark' : 'light');
+    }
+    function sync() { label.textContent = current() === 'dark' ? 'Dark' : 'Light'; }
+    btn.addEventListener('click', function () {
+      var next = current() === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('brief-theme', next); } catch (e) {}
+      sync();
+    });
+    mq.addEventListener('change', sync);
+    sync();
+  })();
+</script>
+</body>
+</html>
