@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tailored News — Daily Brief</title>
+<script>
+  /* Set the reader's saved theme before first paint (no flash). */
+  try { var t = localStorage.getItem('brief-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+</script>
+<style>
+  /* ============================================================
+     TAILORED NEWS — canonical template (design handoff v1)
+     Self-contained: system fonts, inline CSS, no dependencies.
+     ============================================================ */
+  :root {
+    --paper:        #f4efe4;
+    --paper-raised: #faf6ec;
+    --ink:          #211c15;
+    --ink-soft:     #57503f;
+    --ink-faint:    #8a8272;
+    --rule:         #ddd4c0;
+    --rule-soft:    #e7dfce;
+    --accent:       #9a4a2f;   /* muted sienna — links, dividers */
+    --take-left:    #5a6b7a;   /* cool slate edge */
+    --take-right:   #8a7350;   /* warm stone edge */
+    --take-left-bg:  #eef0ef;
+    --take-right-bg: #f3ede1;
+
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua",
+             Georgia, Cambria, "Times New Roman", Times, serif;
+    --mono:  ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas,
+             "Liberation Mono", monospace;
+
+    --measure: 34rem;
+    --pad: clamp(1.25rem, 5vw, 2.5rem);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper:#17140f; --paper-raised:#201c15; --ink:#ece5d6; --ink-soft:#b3aa96;
+      --ink-faint:#7c7361; --rule:#3a3427; --rule-soft:#2c281f; --accent:#d68a5f;
+      --take-left:#7f92a3; --take-right:#b39a6f; --take-left-bg:#1c1f22; --take-right-bg:#221d13;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper:#17140f; --paper-raised:#201c15; --ink:#ece5d6; --ink-soft:#b3aa96;
+    --ink-faint:#7c7361; --rule:#3a3427; --rule-soft:#2c281f; --accent:#d68a5f;
+    --take-left:#7f92a3; --take-right:#b39a6f; --take-left-bg:#1c1f22; --take-right-bg:#221d13;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: var(--serif); font-size: 1.125rem; line-height: 1.62;
+    text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased;
+    font-feature-settings: "kern" 1, "liga" 1;
+  }
+  .page { max-width: calc(var(--measure) + var(--pad) * 2); margin: 0 auto; padding: 0 var(--pad) 5rem; }
+
+  /* ---------- Masthead ---------- */
+  .masthead { text-align: center; padding: 2.75rem 0 1.5rem; }
+  .masthead-title { font-size: clamp(2.5rem, 11vw, 4rem); line-height: 0.95; font-weight: 700; letter-spacing: 0.01em; margin: 0; }
+  .masthead-rule { border: 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); height: 4px; margin: 1.25rem auto 0; }
+  .masthead-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; margin-top: 0.75rem; font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-faint); }
+  .masthead-date { white-space: nowrap; }
+  .masthead-link { color: var(--accent); text-decoration: none; border-bottom: 1px solid transparent; white-space: nowrap; transition: border-color 0.15s; }
+  .masthead-link:hover { border-bottom-color: var(--accent); }
+
+  /* ---------- Edition band (Evening / Morning dividers) ---------- */
+  .edition-band { text-align: center; margin: 1.25rem 0 2.5rem; }
+  .edition-band .kick { display: block; font-family: var(--mono); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); }
+  .edition-band .big { display: block; font-size: 1.7rem; font-weight: 700; letter-spacing: -0.01em; margin-top: 0.3rem; }
+  .edition-band .when { display: block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-top: 0.4rem; }
+  .edition-band .barred { display: flex; align-items: center; gap: 1rem; justify-content: center; }
+  .edition-band .barred::before, .edition-band .barred::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+  .edition-return { margin-top: 3.5rem; padding-top: 1.5rem; border-top: 4px double var(--rule); text-align: center; font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); }
+
+  /* ---------- Section ---------- */
+  .section { margin-top: 3.25rem; }
+  .section-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+  .section-label { font-family: var(--mono); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); white-space: nowrap; }
+  .section-header::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+
+  /* ---------- Story ---------- */
+  .story { border-top: 1px solid var(--rule-soft); padding: 0.35rem 0; }
+  .story:first-of-type { border-top: 0; }
+  .story > summary { list-style: none; cursor: pointer; padding: 0.9rem 0; display: grid; grid-template-columns: 1fr auto; align-items: start; gap: 1rem; }
+  .story > summary::-webkit-details-marker { display: none; }
+  .story-headline { font-size: clamp(1.4rem, 5vw, 1.7rem); line-height: 1.18; font-weight: 600; letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+  .story-kicker { display: block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 0.45rem; }
+  .story-toggle { font-family: var(--mono); font-size: 1.4rem; line-height: 1; color: var(--ink-faint); margin-top: 0.15rem; transition: transform 0.2s ease; user-select: none; }
+  .story[open] .story-toggle { transform: rotate(45deg); }
+  .story-body { padding-bottom: 1.5rem; }
+  .story-body p { margin: 0 0 1rem; }
+  .story-body p:last-child { margin-bottom: 0; }
+  .facts { color: var(--ink); }
+  .sources { font-family: var(--mono); font-size: 0.64rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-faint); margin-top: 1.1rem; padding-top: 0.6rem; border-top: 1px dashed var(--rule); }
+  .sources a { color: var(--accent); text-decoration: none; }
+
+  /* ---------- Takes ---------- */
+  .takes { margin-top: 1.4rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
+  @media (max-width: 33rem) { .takes { grid-template-columns: 1fr; } }
+  .take { padding: 0.9rem 1.1rem; border-radius: 2px; font-size: 1rem; line-height: 1.55; }
+  .take p { margin: 0 0 0.7rem; }
+  .take p:last-child { margin-bottom: 0; }
+  .take-label { display: block; font-family: var(--mono); font-size: 0.64rem; font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; color: var(--ink-soft); }
+  .take--left { background: var(--take-left-bg); border-left: 2px solid var(--take-left); }
+  .take--left .take-label { color: var(--take-left); }
+  .take--right { background: var(--take-right-bg); border-left: 2px solid var(--take-right); }
+  .take--right .take-label { color: var(--take-right); }
+
+  /* ---------- Columnist aside ---------- */
+  .columnist { margin-top: 1.4rem; padding-left: 1.1rem; border-left: 1px solid var(--rule); font-style: italic; color: var(--ink-soft); font-size: 1rem; line-height: 1.55; }
+  .columnist p { margin: 0; }
+  .columnist-byline { display: block; font-family: var(--mono); font-style: normal; font-size: 0.64rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 0.4rem; }
+
+  /* ---------- Footer ---------- */
+  .colophon { margin-top: 4rem; padding-top: 1.5rem; border-top: 4px double var(--rule); font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-faint); text-align: center; line-height: 1.8; }
+  .colophon a { color: var(--accent); text-decoration: none; }
+
+  @media (min-width: 720px) { body { font-size: 1.1875rem; } }
+
+  /* ---------- Theme toggle ---------- */
+  .theme-toggle { position: fixed; top: 0.9rem; right: 0.9rem; z-index: 20; display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.8rem; font-family: var(--mono); font-size: 0.62rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); background: var(--paper-raised); border: 1px solid var(--rule); border-radius: 999px; line-height: 1; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: color 0.15s, border-color 0.15s; }
+  .theme-toggle:hover { color: var(--accent); border-color: var(--accent); }
+  .theme-toggle-dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; border: 1px solid currentColor; background: linear-gradient(90deg, currentColor 0 50%, transparent 50% 100%); }
+</style>
+</head>
+<body>
+
+  <button class="theme-toggle" type="button" aria-label="Toggle light or dark theme">
+    <span class="theme-toggle-dot" aria-hidden="true"></span>
+    <span class="theme-toggle-label">Light</span>
+  </button>
+
+<main class="page">
+
+  <!-- ===================== MASTHEAD ===================== -->
+  <header class="masthead">
+    <h1 class="masthead-title">Tailored News</h1>
+    <hr class="masthead-rule">
+    <div class="masthead-meta">
+      <span class="masthead-date">Wednesday, December 2, 2026</span>
+      <a class="masthead-link" href="history-and-ideas.html">This week in History &amp; Ideas &rarr;</a>
+    </div>
+  </header>
+
+<!-- EVENING:SLOT:START -->
+<!-- EVENING:SLOT:END -->
+
+<!-- MORNING:START -->
+
+  <!-- ===================== POLITICS ===================== -->
+  <section id="politics">
+    <div class="section-header"><span class="section-label">Politics &amp; Current Events</span></div>
+
+    <details class="story story--politics" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Congress &middot; Nvidia &middot; Export Controls</span>
+          <h2 class="story-headline">Huang tells House investigators Megaspeed didn&rsquo;t divert chips &ldquo;to the best of my knowledge,&rdquo; and the White House says Lutnick will testify after a Senate subpoena threat</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Tuesday, Nvidia chief executive Jensen Huang sat for a long closed-door session with the House Foreign Affairs Committee and the House Select Committee on China. The Justice and Commerce departments are investigating Megaspeed, a Singapore-based Nvidia customer, over alleged smuggling of advanced AI chips into China. In his opening statement, Huang said Nvidia has complied with export-control and national-security law and that Megaspeed did not divert chips to China &ldquo;to the best of my knowledge.&rdquo; He acknowledged an affair with Alice Huang, a former Megaspeed executive accused of being a Chinese intelligence asset, and said he did not believe she was one. China denies the spying allegation. Accounts of what he said in the room differ. A top Democrat said Huang acknowledged that some Nvidia chips had been diverted to China. Foreign Affairs chair Brian Mast said the answers he heard most were &ldquo;I do not recall&rdquo; and &ldquo;I don&rsquo;t know,&rdquo; and described &ldquo;willful blindness&rdquo; on national security. Reuters separately reported that U.S. authorities have sent subpoenas to Nvidia in criminal export-control investigations. Nvidia shares still closed nearly 3% higher on Tuesday.</p>
+          <p>Commerce Secretary Howard Lutnick had agreed to appear before the Senate Banking Committee and then backed out. On Tuesday, Chairman Tim Scott (R-S.C.) said he was &ldquo;prepared to compel&rdquo; Lutnick to testify, and Sen. John Kennedy (R-La.) said he would back a subpoena. Within about an hour, a White House official said Lutnick would appear. Senators in both parties want to know what part Lutnick played in delaying rules on chip sales to firms like Megaspeed. Reports disagree on timing. AP-based reports cite a Dec. 10 Banking hearing, where Huang is also scheduled to appear, while other coverage says Huang returns to the Senate on Thursday. California&rsquo;s attorney general has opened a separate inquiry.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window piece on the testimony turned up at Mother Jones, Vox, Slate or Guardian Opinion. The Democratic line on the Hill points one way: one Democrat has laid out a roadmap for further investigations reaching past Nvidia to the Trump administration itself. That line treats the Megaspeed case as a story about political influence over export policy as much as corporate conduct.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window column turned up at National Review, The Dispatch, Reason or the WSJ editorial page. On the Hill, the China hawks leading the charge are Republicans: Mast, Scott and Kennedy. That reflects a split on the right between the administration&rsquo;s deal-friendly chip policy, which Trump has framed as Huang&rsquo;s view &ldquo;that we should be able to sell to China,&rdquo; and the party&rsquo;s security wing.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.npr.org/2026/12/01/nx-s1-6059384/congress-nvidia-jensen-huang-hearings">NPR, Dec 1</a>, <a href="https://www.cnbc.com/2026/12/01/nvidia-jensen-huang-congress-china-testimony.html">CNBC, Dec 1</a>, <a href="https://www.cnbc.com/2026/12/02/jensen-huang-nvidia-chips-china-testimony.html">CNBC, Dec 2</a>, <a href="https://www.cnbc.com/2026/12/01/lutnick-senate-testimony-nvidia-huang.html">CNBC (Lutnick), Dec 1</a>, <a href="https://www.local10.com/business/2026/12/01/white-house-says-commerce-secretary-lutnick-will-testify-before-congress-on-nvidia-after-gop-chair-threatens-subpoena/">AP via Local10, Dec 1</a>, <a href="https://thehill.com/homenews/house/6250549-jensen-huang-testimony-nvidia/">The Hill</a>, <a href="https://www.tradingview.com/news/reuters.com,2026:newsml_L6N47C2I7:0-nvidia-faces-new-congressional-push-to-curb-china-s-access-to-ai-chips/">Reuters via TradingView</a> <em>(Read through search excerpts; article pages could not be fetched from this environment.)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">Republicans &middot; Midterm Fallout &middot; 2028</span>
+          <h2 class="story-headline">Vance tells Republicans to &ldquo;stop licking our wounds&rdquo; after the midterm losses and focus on economic insecurity, without mentioning Iran</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Speaking at Samford University in Homewood, Alabama, on Tuesday, Vice President JD Vance gave his fullest account yet of the party&rsquo;s November losses, in which Republicans lost control of both chambers of Congress. He said he had spent recent weeks in self-examination. Voters, he argued, wanted faster change than executive orders and tax cuts delivered, and too many saw Republicans as indifferent to their struggles. He urged the party to &ldquo;stop licking our wounds&rdquo; and get back to work on wages, housing and health care, and offered to work with Democrats, who will control Congress, if they want to help working people.</p>
+          <p>The day after the midterms, Vance had blamed the losses on the war in Iran. AP noted that he did not say the word &ldquo;Iran&rdquo; on Tuesday and largely spared President Trump. It also observed that his prescription amounted to more of Trump&rsquo;s agenda, which some in the party see as the problem itself. Vance has said he may not run in 2028, but coverage widely read the speech as a case for himself as heir to Trump&rsquo;s movement.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window piece on the speech turned up at Mother Jones, Vox, Slate or Guardian Opinion. The obvious line of attack is already in the straight coverage. A speech that diagnoses voter anger over economic insecurity but leaves out both the Iran war and the president does not grapple with the record voters judged.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window column turned up at National Review, The Dispatch, Reason or the WSJ editorial page. The Washington Examiner covered the speech as a call for the GOP to &ldquo;get back to work for the American people.&rdquo; Its populist focus on inequality, health care and housing sets up an argument inside the party over whether the 2026 losses call for more economic populism or a course correction.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.washingtonpost.com/politics/2026/12/01/vance-republicans-2028-affordability-iran-ai-nvidia/863e46e8-edcb-11f1-9a60-dca748881cec_story.html">AP via Washington Post, Dec 1</a>, <a href="https://www.usnews.com/news/politics/articles/2026-12-01/vance-tells-republicans-to-stop-licking-our-wounds-after-losses-and-to-address-economic-insecurity">AP via U.S. News, Dec 1</a>, <a href="https://www.wbrc.com/2026/12/01/vance-tells-samford-students-republicans-must-get-back-work-after-midterms/">WBRC, Dec 1</a>, <a href="https://www.washingtonexaminer.com/news/white-house/4818565/jd-vance-speech-samford-university-alabama/">Washington Examiner</a></div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===================== FOREIGN AFFAIRS ===================== -->
+  <section id="foreign-affairs">
+    <div class="section-header"><span class="section-label">Foreign Affairs</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">NATO &middot; Russia &middot; Ukraine</span>
+          <h2 class="story-headline">At NATO in Brussels, Rubio warns the Ukraine war is &ldquo;metastasizing&rdquo; toward alliance territory and backs Polish calls to intercept Russian missiles</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Speaking alongside Secretary General Mark Rutte as NATO foreign ministers met in Brussels on Wednesday, Secretary of State Marco Rubio called the signs of spillover &ldquo;alarming.&rdquo; &ldquo;The only thing worse than the war that currently exists is a war that spreads into other countries,&rdquo; he said. He cited missiles, drones and attacks that have encroached on members&rsquo; territory, and he backed Polish calls to shoot down Russian missiles over Ukraine. Other ministers were cooler on that idea: Sweden&rsquo;s foreign minister called it legally complicated, and Finland&rsquo;s said it would be examined within international law. Reuters noted that Rubio did not name Russia in his opening remarks, while other ministers arriving at the meeting blamed Moscow directly for a run of sabotage and hybrid attacks.</p>
+          <p>Around the meeting, Latvia said it would tighten controls at its border crossings with Russia without suspending travel. Britain sanctioned companies developing Rassvet, a Russian satellite system meant to strengthen Moscow&rsquo;s drone and missile targeting. Rutte said all PAC-3 Patriot interceptors ordered for Ukraine under the PURL programme had been delivered, while Kyiv&rsquo;s foreign minister said further interceptor deliveries still await approval. The meeting comes amid friction with European allies over Washington&rsquo;s handling of the war. A day earlier Rubio said the U.S.-led peace talks had &ldquo;not been fruitful to this point.&rdquo;</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.cnbc.com/2026/12/02/rubio-ukraine-war-nato-border-security.html">CNBC, Dec 2</a>, <a href="https://www.thenationalnews.com/news/europe/2026/12/02/ukraine-war-risks-spreading-to-other-countries-warns-rubio/">The National, Dec 2</a>, <a href="https://whtc.com/2026/12/02/rubio-warns-of-russia-ukraine-war-spillover-with-unimaginable-dangers/">Reuters via WHTC, Dec 2</a>, <a href="https://euromaidanpress.com/2026/12/02/us-and-europe-work-on-peace-concepts-for-moscow-as-senators-push-back-on-kushner-and-witkoff/">Euromaidan Press (citing AP), Dec 2</a></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Iran &middot; Strait of Hormuz</span>
+          <h2 class="story-headline">Trump says the U.S. is &ldquo;not looking for an agreement in any way, shape or form&rdquo; with Iran; Tehran says Hormuz stays shut while the blockade lasts</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Speaking to reporters on Tuesday alongside Azerbaijan&rsquo;s President Ilham Aliyev, President Trump said, &ldquo;We don&rsquo;t think we need an agreement any longer.&rdquo; He added that he was not seeking a change of leadership in Iran but it would be &ldquo;fine&rdquo; if one happened. Talks have stalled since a memorandum of understanding was signed in June in the war that began with joint U.S.-Israeli strikes in February. Qatar and Pakistan are still relaying messages without visible progress. Reports said oil jumped nearly 5% after the remarks.</p>
+          <p>Iran&rsquo;s parliament speaker, Mohammad Bagher Ghalibaf, replied that the Strait of Hormuz will stay closed unless the U.S. lifts its naval blockade, which he called &ldquo;a form of war.&rdquo; Tehran has threatened Gulf oil exports and U.S.-linked data centers in the region if the blockade continues. Claims about the strait are in dispute. The Revolutionary Guards Navy says several &ldquo;non-compliant&rdquo; tankers hit mines over 24 hours. A U.S. official told ABC News those claims are false, and no outlet has independently confirmed them. Hormuz oil flows remain near half of pre-war levels.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.investing.com/news/commodities-news/trump-says-us-is-not-looking-for-an-agreement-with-iran-5059376">Reuters via Investing.com, Dec 1</a>, <a href="https://abcnews.com/International/live-updates/iran-live-updates-centcom-claims-strike-iranian-minelaying/?id=138525913">ABC News live updates</a>, <a href="https://thursdaytimes.com/2026/12/02/news/international/iran-threatens-gulf-oil-exports-trump-seeks-no-deal/">Thursday Times, Dec 2</a>, <a href="https://thehill.com/policy/international/6249815-iran-threatens-break-hormuz-blockade-data-centers/">The Hill</a></div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===================== SCIENCE, TECH, ENERGY & CLIMATE ===================== -->
+  <section id="science-tech">
+    <div class="section-header"><span class="section-label">Science, Tech, Energy &amp; Climate</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Chips &middot; China &middot; AI</span>
+          <h2 class="story-headline">Reuters: Tencent, Alibaba and ByteDance are shifting part of their 2027 Nvidia budgets to Chinese chips after a U.S. crackdown on offshore rentals</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>China&rsquo;s three largest AI spenders are moving some of next year&rsquo;s Nvidia chip and computing budgets to domestic suppliers, Reuters reported Wednesday, citing four people familiar with the plans. The trigger was a Commerce Department move tightening Chinese companies&rsquo; remote access to Nvidia&rsquo;s latest hardware in overseas data centers, mostly in Southeast Asia. Renting that capacity had been Chinese developers&rsquo; main workaround to export controls. Tencent had planned at least 30 billion yuan in Nvidia spending for 2027 and is weighing moving up to half of it. Alibaba, whose overseas Nvidia budget is larger, is also shifting some of it. ByteDance plans to spend more on its own chips alongside suppliers Huawei and Cambricon.</p>
+          <p>None of the companies has decided how much to move while they wait to see how hard Washington enforces the new rules. Three sources expect overall growth in Chinese cloud AI spending to slow, because domestic chip output cannot cover the gap. Nvidia declined to comment. The report lands the day after Jensen Huang&rsquo;s House testimony on chip diversion to China (see Politics).</p>
+        </div>
+        <div class="sources">Sources: <a href="https://uk.finance.yahoo.com/news/exclusive-tencent-alibaba-bytedance-shift-041900551.html">Reuters exclusive via Yahoo Finance, Dec 2</a>, <a href="https://www.marketscreener.com/news/tencent-alibaba-and-bytedance-shift-nvidia-budgets-to-domestic-chips-after-us-curbs-sources-say-ce7851dcd889f020">Reuters via MarketScreener</a></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">AI Infrastructure &middot; Google</span>
+          <h2 class="story-headline">Google&rsquo;s infrastructure chief says selling TPUs to outsiders hasn&rsquo;t slowed its own AI work and predicts more third-party distribution deals</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>At the Reuters NEXT conference in New York on Tuesday, Amin Vahdat, who runs Google&rsquo;s AI infrastructure, rejected the idea that renting its in-house Tensor Processing Units to outside customers, including AI rivals, has cost Google ground. &ldquo;Our commitment is to be at that frontier forever,&rdquo; he said, adding that internal chip allocation has kept pace with research needs. He said Google expects more partners to resell TPUs, as Oracle and Blackstone-backed Crux AI already do: &ldquo;In the end, Google is not going to be the sole distributor of this technology.&rdquo;</p>
+          <p>Google introduced TPUs in 2016 and long kept them in-house, and Reuters has previously reported internal tension over opening them up. Vahdat named power supply and data-center construction timelines as the real constraints on AI growth. He described the AI market as carrying both downside and upside risk rather than as a simple bubble.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.investing.com/news/stock-market-news/selling-ai-chips-did-not-constrain-google-in-ai-race-infrastructure-chief-says-5060112">Reuters via Investing.com, Dec 1</a>, <a href="https://investing.com/news/stock-market-news/google-expects-more-partnerships-to-sell-its-tpu-chips-infrastructure-chief-says-5059370">Reuters via Investing.com (partnerships), Dec 1</a>, <a href="https://nglobenews.com/en/article/us-google-tpu-sales-not-slowing-ai-race-vahdat-2026-12-01">N Globe News, Dec 1</a></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Electrification &middot; EVs &middot; Europe</span>
+          <h2 class="story-headline">Battery-electric cars outsold petrol in the EU over a full 12 months for the first time, Ember data show</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>In the 12 months to October 2026, fully electric cars took 23% of new EU registrations against 22% for petrol, about 2.6 million versus 2.5 million, according to the think tank Ember&rsquo;s EV sales tracker, published Wednesday. Battery-electric cars have beaten petrol every month since June, peaking at a record 29.7% share in September. Over the year they outsold petrol in 12 of the EU&rsquo;s 27 countries, up from three the year before.</p>
+          <p>This is a full-year crossover, not the first monthly one. Electric cars first edged out petrol in a single month in December 2025, when they still held only 17.4% of the year&rsquo;s sales against petrol&rsquo;s 26.6%. The shift is uneven across the bloc. Petrol cars remain more than twice as popular as electric ones in Italy and Spain and five times as popular in Poland, while Norway, outside the EU, is near total electrification at 97.9% of registrations.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://ember-energy.org/latest-updates/fully-electric-cars-outsell-petrol-in-the-eu-over-a-whole-year-for-the-first-time/">Ember, Dec 2</a>, <a href="https://www.euronews.com/2026/12/02/fully-electric-cars-outsell-petrol-cars-in-the-eu-which-countries-are-leading-the-shift">Euronews, Dec 2</a>, <a href="https://transportandenergy.com/2026/12/02/evs-outsell-petrol-across-europe-for-the-first-time">Transport &amp; Energy, Dec 2</a></div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===================== SPORTS ===================== -->
+  <section id="sports">
+    <div class="section-header"><span class="section-label">Sports</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Arsenal &middot; Premier League</span>
+          <h2 class="story-headline">Arsenal visit in-form Brentford tonight with Arteta banned to the stands, Raya back, and Rice a matter of &ldquo;hours over days&rdquo;</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Arsenal travel to the Gtech Community Stadium for a 20:15 GMT kick-off on Wednesday, the third London derby in a row. Mikel Arteta serves a one-match touchline ban for a third booking. He told reporters he believes being around the players before kick-off and at half-time &ldquo;makes a real difference.&rdquo; Arseblog News reports that David Raya is back from injury. Declan Rice, who sat out the 2&ndash;2 draw with Manchester City with a dead leg, is a call to be made over &ldquo;hours over days.&rdquo; Arseblog&rsquo;s view is that if Rice isn&rsquo;t fully fit, he shouldn&rsquo;t play this one, with Spurs and Real Madrid on the horizon.</p>
+          <p>Brentford arrive after successive 4&ndash;0 wins over Everton and Manchester United. Arteta said Keith Andrews&rsquo; side deserve their form because they have &ldquo;got better and better&rdquo; over the years. The Bees are without suspended striker Igor Thiago and have not beaten Arsenal in their last 10 meetings. Opta gives Arsenal a 49% chance of winning as they try to end a run of draws. Sam Barrott referees. <em>(No in-window Athletic Arsenal piece could be fetched to corroborate; club and Arseblog accounts agree.)</em></p>
+        </div>
+        <div class="sources">Sources: <a href="https://arseblog.news/2026/12/arteta-provides-injury-update-ahead-of-brentford-visit/">Arseblog News, Dec 1</a>, <a href="https://www.arsenal.com/news/every-word-from-artetas-pre-brentford-press-conference-a1vPy0h0WoZW">Arsenal.com (press conference)</a>, <a href="https://www.livescore.com/en/news/football/premier-league/brentford-vs-arsenal-preview-prediction-lineups-pain-in-the-arsenal/">LiveScore preview</a>, <a href="https://theanalyst.com/articles/brentford-vs-arsenal-prediction-premier-league-12-2026">Opta Analyst</a></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Premier League &middot; Midweek Round</span>
+          <h2 class="story-headline">Thomas-Asante&rsquo;s first Premier League goals sink Ipswich 2&ndash;0 and lift Coventry six points clear of the drop as the midweek round begins</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Frank Lampard&rsquo;s Coventry opened the midweek round on Tuesday night with a 2&ndash;0 home win over Ipswich. Brandon Thomas-Asante, on a rare start, scored both goals, his first in the Premier League: a low finish just before half-time and a close-range second late on. The win moved the Sky Blues up to 14th and six points clear of the relegation zone. It was their third straight Premier League home win, something they last managed in a run between September and November 1999. Ipswich, 16th, are now winless in seven.</p>
+          <p>The round continues Wednesday. Mauricio Pochettino&rsquo;s Manchester United go to Newcastle still looking for a first league win under him. They are on a club-worst 10-match Premier League winless run that includes 4&ndash;0 defeats to Liverpool and Brentford since he took over, and Harry Maguire is suspended. Newcastle beat Brighton 1&ndash;0 at the weekend through a Harvey Barnes penalty.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.skysports.com/football/news/13618329/coventry-2-0-ipswich-brandon-thomas-asante-scores-twice-to-move-sky-blues-six-points-clear-of-relegation-zone">Sky Sports report</a>, <a href="https://www.malaymail.com/news/sports/2026/12/02/rare-start-big-payoff-thomas-asantes-first-premier-league-goals-sink-ipswich/245572">AFP via Malay Mail, Dec 2</a>, <a href="https://uk.sports.yahoo.com/news/brandon-thomas-asante-fires-frank-051008039.html">Yahoo Sports</a>, <a href="https://www.beinsports.com/en-us/soccer/premier-league/articles/the-numbers-game-miserable-records-pile-up-for-man-utd-ahead-of-newcastle-trip-2026-12-01">beIN Sports, Dec 1</a>, <a href="https://www.aljazeera.com/sports/2026/12/1/newcastle-vs-manchester-united-premier-league-teams">Al Jazeera, Dec 1</a> <em>(BBC Sport report not reachable from this environment.)</em></div>
+      </div>
+    </details>
+  </section>
+
+<!-- MORNING:END -->
+
+  <footer class="colophon">
+    <div>Tailored News &middot; A personal front page</div>
+    <div>Facts from Tier-1 wire/news desks; Left/Right takes synthesized from opinion outlets and never used to select stories.</div>
+    <div><a href="history-and-ideas.html">History &amp; Ideas &rarr;</a></div>
+  </footer>
+
+</main>
+
+<script>
+  /* Theme toggle: overrides prefers-color-scheme and persists the choice. */
+  (function () {
+    var btn = document.querySelector('.theme-toggle');
+    var label = btn.querySelector('.theme-toggle-label');
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    function current() {
+      var explicit = document.documentElement.getAttribute('data-theme');
+      return explicit || (mq.matches ? 'dark' : 'light');
+    }
+    function sync() { label.textContent = current() === 'dark' ? 'Dark' : 'Light'; }
+    btn.addEventListener('click', function () {
+      var next = current() === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('brief-theme', next); } catch (e) {}
+      sync();
+    });
+    mq.addEventListener('change', sync);
+    sync();
+  })();
+</script>
+</body>
+</html>
