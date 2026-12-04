@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tailored News — Daily Brief</title>
+<script>
+  /* Set the reader's saved theme before first paint (no flash). */
+  try { var t = localStorage.getItem('brief-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+</script>
+<style>
+  /* ============================================================
+     TAILORED NEWS — canonical template (design handoff v1)
+     Self-contained: system fonts, inline CSS, no dependencies.
+     ============================================================ */
+  :root {
+    --paper:        #f4efe4;
+    --paper-raised: #faf6ec;
+    --ink:          #211c15;
+    --ink-soft:     #57503f;
+    --ink-faint:    #8a8272;
+    --rule:         #ddd4c0;
+    --rule-soft:    #e7dfce;
+    --accent:       #9a4a2f;   /* muted sienna — links, dividers */
+    --take-left:    #5a6b7a;   /* cool slate edge */
+    --take-right:   #8a7350;   /* warm stone edge */
+    --take-left-bg:  #eef0ef;
+    --take-right-bg: #f3ede1;
+
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua",
+             Georgia, Cambria, "Times New Roman", Times, serif;
+    --mono:  ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas,
+             "Liberation Mono", monospace;
+
+    --measure: 34rem;
+    --pad: clamp(1.25rem, 5vw, 2.5rem);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper:#17140f; --paper-raised:#201c15; --ink:#ece5d6; --ink-soft:#b3aa96;
+      --ink-faint:#7c7361; --rule:#3a3427; --rule-soft:#2c281f; --accent:#d68a5f;
+      --take-left:#7f92a3; --take-right:#b39a6f; --take-left-bg:#1c1f22; --take-right-bg:#221d13;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper:#17140f; --paper-raised:#201c15; --ink:#ece5d6; --ink-soft:#b3aa96;
+    --ink-faint:#7c7361; --rule:#3a3427; --rule-soft:#2c281f; --accent:#d68a5f;
+    --take-left:#7f92a3; --take-right:#b39a6f; --take-left-bg:#1c1f22; --take-right-bg:#221d13;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: var(--serif); font-size: 1.125rem; line-height: 1.62;
+    text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased;
+    font-feature-settings: "kern" 1, "liga" 1;
+  }
+  .page { max-width: calc(var(--measure) + var(--pad) * 2); margin: 0 auto; padding: 0 var(--pad) 5rem; }
+
+  /* ---------- Masthead ---------- */
+  .masthead { text-align: center; padding: 2.75rem 0 1.5rem; }
+  .masthead-title { font-size: clamp(2.5rem, 11vw, 4rem); line-height: 0.95; font-weight: 700; letter-spacing: 0.01em; margin: 0; }
+  .masthead-rule { border: 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); height: 4px; margin: 1.25rem auto 0; }
+  .masthead-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; margin-top: 0.75rem; font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-faint); }
+  .masthead-date { white-space: nowrap; }
+  .masthead-link { color: var(--accent); text-decoration: none; border-bottom: 1px solid transparent; white-space: nowrap; transition: border-color 0.15s; }
+  .masthead-link:hover { border-bottom-color: var(--accent); }
+
+  /* ---------- Edition band (Evening / Morning dividers) ---------- */
+  .edition-band { text-align: center; margin: 1.25rem 0 2.5rem; }
+  .edition-band .kick { display: block; font-family: var(--mono); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); }
+  .edition-band .big { display: block; font-size: 1.7rem; font-weight: 700; letter-spacing: -0.01em; margin-top: 0.3rem; }
+  .edition-band .when { display: block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-top: 0.4rem; }
+  .edition-band .barred { display: flex; align-items: center; gap: 1rem; justify-content: center; }
+  .edition-band .barred::before, .edition-band .barred::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+  .edition-return { margin-top: 3.5rem; padding-top: 1.5rem; border-top: 4px double var(--rule); text-align: center; font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); }
+
+  /* ---------- Section ---------- */
+  .section { margin-top: 3.25rem; }
+  .section-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+  .section-label { font-family: var(--mono); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); white-space: nowrap; }
+  .section-header::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+
+  /* ---------- Story ---------- */
+  .story { border-top: 1px solid var(--rule-soft); padding: 0.35rem 0; }
+  .story:first-of-type { border-top: 0; }
+  .story > summary { list-style: none; cursor: pointer; padding: 0.9rem 0; display: grid; grid-template-columns: 1fr auto; align-items: start; gap: 1rem; }
+  .story > summary::-webkit-details-marker { display: none; }
+  .story-headline { font-size: clamp(1.4rem, 5vw, 1.7rem); line-height: 1.18; font-weight: 600; letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+  .story-kicker { display: block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 0.45rem; }
+  .story-toggle { font-family: var(--mono); font-size: 1.4rem; line-height: 1; color: var(--ink-faint); margin-top: 0.15rem; transition: transform 0.2s ease; user-select: none; }
+  .story[open] .story-toggle { transform: rotate(45deg); }
+  .story-body { padding-bottom: 1.5rem; }
+  .story-body p { margin: 0 0 1rem; }
+  .story-body p:last-child { margin-bottom: 0; }
+  .facts { color: var(--ink); }
+  .sources { font-family: var(--mono); font-size: 0.64rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-faint); margin-top: 1.1rem; padding-top: 0.6rem; border-top: 1px dashed var(--rule); }
+  .sources a { color: var(--accent); text-decoration: none; }
+
+  /* ---------- Takes ---------- */
+  .takes { margin-top: 1.4rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
+  @media (max-width: 33rem) { .takes { grid-template-columns: 1fr; } }
+  .take { padding: 0.9rem 1.1rem; border-radius: 2px; font-size: 1rem; line-height: 1.55; }
+  .take p { margin: 0 0 0.7rem; }
+  .take p:last-child { margin-bottom: 0; }
+  .take-label { display: block; font-family: var(--mono); font-size: 0.64rem; font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; color: var(--ink-soft); }
+  .take--left { background: var(--take-left-bg); border-left: 2px solid var(--take-left); }
+  .take--left .take-label { color: var(--take-left); }
+  .take--right { background: var(--take-right-bg); border-left: 2px solid var(--take-right); }
+  .take--right .take-label { color: var(--take-right); }
+
+  /* ---------- Columnist aside ---------- */
+  .columnist { margin-top: 1.4rem; padding-left: 1.1rem; border-left: 1px solid var(--rule); font-style: italic; color: var(--ink-soft); font-size: 1rem; line-height: 1.55; }
+  .columnist p { margin: 0; }
+  .columnist-byline { display: block; font-family: var(--mono); font-style: normal; font-size: 0.64rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 0.4rem; }
+
+  /* ---------- Footer ---------- */
+  .colophon { margin-top: 4rem; padding-top: 1.5rem; border-top: 4px double var(--rule); font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-faint); text-align: center; line-height: 1.8; }
+  .colophon a { color: var(--accent); text-decoration: none; }
+
+  @media (min-width: 720px) { body { font-size: 1.1875rem; } }
+
+  /* ---------- Theme toggle ---------- */
+  .theme-toggle { position: fixed; top: 0.9rem; right: 0.9rem; z-index: 20; display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.8rem; font-family: var(--mono); font-size: 0.62rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); background: var(--paper-raised); border: 1px solid var(--rule); border-radius: 999px; line-height: 1; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: color 0.15s, border-color 0.15s; }
+  .theme-toggle:hover { color: var(--accent); border-color: var(--accent); }
+  .theme-toggle-dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; border: 1px solid currentColor; background: linear-gradient(90deg, currentColor 0 50%, transparent 50% 100%); }
+</style>
+</head>
+<body>
+
+  <button class="theme-toggle" type="button" aria-label="Toggle light or dark theme">
+    <span class="theme-toggle-dot" aria-hidden="true"></span>
+    <span class="theme-toggle-label">Light</span>
+  </button>
+
+<main class="page">
+
+  <!-- ===================== MASTHEAD ===================== -->
+  <header class="masthead">
+    <h1 class="masthead-title">Tailored News</h1>
+    <hr class="masthead-rule">
+    <div class="masthead-meta">
+      <span class="masthead-date">Thursday, December 3, 2026</span>
+      <a class="masthead-link" href="history-and-ideas.html">This week in History &amp; Ideas &rarr;</a>
+    </div>
+  </header>
+
+<!-- EVENING:SLOT:START -->
+  <div class="edition-band"><span class="kick">The Evening Edition</span><span class="big">Evening Briefing</span><span class="when">Updated Thursday, December 3, 2026</span></div>
+
+  <section class="section" id="evening-politics">
+    <div class="section-header"><span class="section-label">Politics &amp; Current Events</span></div>
+
+    <details class="story story--politics" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Pentagon &middot; White House</span>
+          <h2 class="story-headline">Trump calls a Washington Post report that he has asked about replacing Hegseth &ldquo;false,&rdquo; while Democrats warn they will try to impeach the defense secretary in January</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Wednesday, The Washington Post reported, citing four people familiar with the conversations, that President Trump had asked aides and allies who could replace Defense Secretary Pete Hegseth. The conversations reportedly happened during his five-day Thanksgiving stay at Mar-a-Lago. The names that came up included CIA Director John Ratcliffe, Florida Gov. Ron DeSantis, and Sen. Dan Sullivan of Alaska, who lost his reelection race in November. The Post said it was unclear whether Trump intends to make a change. It linked the discussions to worry that Hegseth&rsquo;s standing on Capitol Hill could hold up nominations and the administration&rsquo;s proposed $1.5 trillion defense budget in Trump&rsquo;s final two years.</p>
+          <p>On Thursday, Trump called the report &ldquo;FALSE AND COMPLETELY WITHOUT MERIT&rdquo; on Truth Social, said he is &ldquo;very happy&rdquo; with Hegseth&rsquo;s work, and said that being a &ldquo;Bad Ass&rdquo; is exactly what he wants in the job. White House communications director Steven Cheung dismissed the story in cruder terms. Pentagon spokesman Sean Parnell said Hegseth intends to serve &ldquo;for the entirety of President Trump&rsquo;s term in office.&rdquo; Hegseth has faced criticism over the Iran war, boat strikes and firings of senior officers. Last month the House narrowly shelved an impeachment resolution introduced by Rep. Thomas Massie (R-Ky.). On Thursday, Rep. Melanie Stansbury (D-N.M.) said Democrats would impeach him once they take the House if he is still in office in January.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window piece on this story turned up at Mother Jones, Vox, Slate or Guardian Opinion. Democratic lawmakers, not columnists, are setting the left&rsquo;s message for now. Their position is that Hegseth should go, and they say they will pursue impeachment and investigations of the Iran war and boat strikes once they hold the gavel in January.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window column on this story turned up at National Review, The Dispatch, Reason, the WSJ editorial page or The Bulwark. For now the right&rsquo;s response comes from the administration itself. Trump, the White House and the Pentagon all rejected the report and pointed to Hegseth&rsquo;s record, including recruiting.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.washingtonpost.com/national-security/2026/12/02/trump-has-asked-allies-about-who-could-replace-hegseth-pentagon/">Washington Post, Dec 2</a>, <a href="https://forbes.com/sites/zacharyfolk/2026/12/03/trump-says-hes-not-looking-to-replace-hegseth">Forbes, Dec 3</a>, <a href="https://www.aljazeera.com/news/2026/12/3/trump-denies-planning-to-fire-smart-and-tough-defence-secretary-hegseth">Al Jazeera, Dec 3</a>, <a href="https://www.washingtontimes.com/news/2026/dec/3/trump-disputes-wants-replace-hegseth/">Washington Times, Dec 3</a>, <a href="https://www.dailysignal.com/2026/12/03/pentagon-hegseth-record-recruiting-cartel/">Daily Signal, Dec 3</a> <em>(Read through search excerpts; article pages could not be fetched from this environment.)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">Justice Department &middot; Courts &middot; Chicago</span>
+          <h2 class="story-headline">Chicago U.S. Attorney Andrew Boutros testifies under oath that he has &ldquo;nothing to hide&rdquo; as a judge weighs a contempt prosecutor over the failed &ldquo;Broadview Six&rdquo; case</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Wednesday, in an unusual hearing that lasted about nine hours, U.S. District Judge April Perry questioned Boutros and members of his office under oath about the collapsed prosecution of six protesters charged over demonstrations outside the ICE facility in Broadview, Illinois. Perry is deciding whether to appoint an independent prosecutor to investigate possible criminal contempt. Other options include court-imposed sanctions. Reports note that the legal deadline to bring contempt charges falls in March.</p>
+          <p>Boutros denied intending to mislead the court and apologized for a filing that said there had been no outside communications about the case. He said he learned of grand-jury misconduct only in late April 2026 and did not recall reading an earlier grand-jury transcript. He also testified that his office and the Chicago FBI, not Washington, decided whom to charge. He acknowledged, however, that he had not disclosed a discussion of the case with then&ndash;Deputy Attorney General Todd Blanche and FBI Director Kash Patel during their Chicago visit the day before the October 2025 indictment was sought. Accounts of the hearing differ. Several outlets reported that testimony from his own prosecutors, including over who redacted documents given to the judge, appeared to undercut parts of his account. Perry did not rule from the bench.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window piece on the hearing turned up at Mother Jones, Vox, Slate or Guardian Opinion.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window column on the hearing turned up at National Review, The Dispatch, Reason or the WSJ editorial page.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.washingtonpost.com/national-security/2026/12/02/chicagos-us-attorney-testify-judge-probes-failed-case-against-anti-ice-protesters/">Washington Post, Dec 2</a>, <a href="https://news.wttw.com/2026/12/02/boutros-faces-reckoning-over-conduct-broadview-six-case-high-stakes-hearing">WTTW, Dec 2</a>, <a href="https://www.cbsnews.com/chicago/live-updates/andrew-boutros-testify-broadview-six-prosecution/">CBS Chicago, Dec 2</a>, <a href="https://www.oakpark.com/2026/12/03/historic-judicial-inquiry-held-into-alleged-broadview-6-prosecution-misconduct/">Wednesday Journal, Dec 3</a> <em>(Read through search excerpts; article pages could not be fetched from this environment.)</em></div>
+      </div>
+    </details>
+  </section>
+
+  <section class="section" id="evening-foreign">
+    <div class="section-header"><span class="section-label">Global Affairs</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Russia&ndash;Ukraine &middot; Kyiv</span>
+          <h2 class="story-headline">Russian strike on a Kyiv shopping centre kills four on a third straight day of daytime attacks on the capital</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Thursday, a Russian strike hit the roof of a shopping centre in Kyiv&rsquo;s northern Obolon district and set it on fire, killing four people, Mayor Vitali Klitschko said. The mall sits directly above the Heroiv Dnipra metro station, which the city closed. Reported injury counts range from at least seven to about 20 taken to hospital. Ukrainian outlets reported that the strike came minutes after an air-raid all-clear. Early reports also differed on what hit the building, with Klitschko citing a missile and other accounts describing a drone. A separate strike hit an infrastructure facility in the Shevchenkivskyi district. The attack followed two days of heavy daytime strikes on the capital that, by Ukrainian count, killed at least 15 people and injured more than 120.</p>
+          <p><strong>Analysis:</strong> The repeated daytime strikes on Kyiv are landing just as the morning brief&rsquo;s storyline sharpens, with Kyiv pressing Washington to release long-delayed Patriot interceptors. They also add pressure to the U.S.-led peace effort described below. Canada&rsquo;s foreign minister told Reuters that &ldquo;fatigue is not an option&rdquo; for Western backers.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://cyprus-mail.com/2026/12/03/russian-strike-on-kyiv-shopping-mall-kills-four-after-days-of-deadly-attacks">Reuters via Cyprus Mail, Dec 3</a>, <a href="https://www.abc.net.au/news/2026-12-04/russian-strike-on-kyiv-shopping-mall-kills-four/107459536">ABC News (Australia), Dec 4 AEDT</a>, <a href="https://euromaidanpress.com/2026/12/03/the-alert-was-over-then-a-russian-drone-hit-a-kyiv-mall-by-the-metro-and-killed-four-in-the-third-daytime-attack-in-three-days/">Euromaidan Press, Dec 3</a> <em>(Read through search excerpts; article pages could not be fetched from this environment.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Ukraine Diplomacy &middot; NATO &middot; Congress</span>
+          <h2 class="story-headline">Rubio privately tells NATO allies that Russia isn&rsquo;t serious about peace, as 38 U.S. lawmakers urge Trump to pull Witkoff from the talks</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>At a closed-door NATO foreign ministers&rsquo; meeting in Brussels, Secretary of State Marco Rubio told counterparts that Moscow has not been serious about negotiating an end to the war even while taking part in talks, Reuters reported, citing four people familiar with his remarks. The Wall Street Journal published a similar account. He reportedly called the invasion a strategic mistake and urged European governments to step up support for Kyiv, arguing that Ukraine&rsquo;s negotiating hand is only as strong as its army. The State Department did not immediately comment.</p>
+          <p>Rubio&rsquo;s reported view contrasts with that of envoys Steve Witkoff and Jared Kushner, who on Wednesday gave senators on the Foreign Relations Committee their first closed-door briefing on the talks. Witkoff afterward called the negotiations &ldquo;very, very detailed&rdquo; and said &ldquo;difficult decisions remain for all parties.&rdquo; On Thursday, a bipartisan group of 38 House members led by Reps. Jim Costa and Bill Keating wrote to Trump and Rubio asking that Witkoff be removed from the process. Their letter argues that &ldquo;flattery, unilateral concessions, and back-channel diplomacy&rdquo; have produced no ceasefire.</p>
+          <p><strong>Analysis:</strong> The split between the State Department and the envoys&rsquo; channel is now public. Reports say the White House wants a deal by early January, before Democrats take control of Congress, and that timetable raises the cost of the disagreement. If Rubio&rsquo;s private assessment is accurate, the push to finish before the new Congress may produce pressure on Kyiv rather than a settlement.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.nst.com.my/world/world/2026/12/1591920/rubio-says-russia-not-serious-about-ukraine-peace-deal">Reuters via New Straits Times, Dec 2&ndash;3</a>, <a href="https://meduza.io/en/feature/2026/12/02/witkoff-and-kushner-brief-the-senate-on-russia-ukraine-peace-talks-for-the-first-time-draw-democratic-criticism">Meduza, Dec 2</a>, <a href="https://meduza.io/en/news/2026/12/03/dozens-of-u-s-lawmakers-urge-trump-to-remove-witkoff-from-russia-ukraine-peace-talks-arguing-that-he-is-loyal-to-the-kremlin">Meduza, Dec 3</a>, <a href="https://www.eurointegration.com.ua/eng/news/2026/12/3/7251316/">European Pravda, Dec 3</a> <em>(Read through search excerpts; article pages could not be fetched from this environment.)</em></div>
+      </div>
+    </details>
+  </section>
+
+  <div class="edition-return">Earlier today &mdash; the Morning Brief &darr;</div>
+<!-- EVENING:SLOT:END -->
+
+<!-- MORNING:START -->
+
+  <!-- ===================== POLITICS ===================== -->
+  <section id="politics">
+    <div class="section-header"><span class="section-label">Politics &amp; Current Events</span></div>
+
+    <details class="story story--politics" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Courts &middot; Title IX &middot; Maine</span>
+          <h2 class="story-headline">Federal judge throws out the Justice Department&rsquo;s Title IX suit against Maine over transgender athletes; DOJ says it may appeal</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Wednesday, U.S. District Judge Stacey Neumann dismissed the lawsuit the Justice Department filed in April 2025 against Maine. The suit challenged the state&rsquo;s refusal to bar transgender girls from girls&rsquo; school sports. Her ruling turned on notice. Under the Spending Clause, conditions on federal money must be stated clearly, and she found the government had not shown that Maine was clearly told that accepting Title IX funds required excluding transgender girls. She wrote that the government&rsquo;s reading rested on President Trump&rsquo;s executive orders rather than on the statute or its regulations. She did not decide whether Maine&rsquo;s policy violates Title IX, and she pointed to an August ruling that threw out a similar suit against California&rsquo;s education department.</p>
+          <p>The ruling ends the case without a trial. The Supreme Court ruled in June that states <em>may</em> ban transgender athletes from girls&rsquo; and women&rsquo;s teams, and the Justice Department had argued that decision strengthened its case. The judge found it did not change the result, because that ruling permits such bans and does not require them. A senior Justice Department civil official said on X that the administration is weighing an appeal to the 1st Circuit, and a White House spokesperson said it would keep fighting &ldquo;to protect female athletes.&rdquo; Maine Attorney General Aaron Frey called the decision another rejection of the administration&rsquo;s attempts to push states into its preferred policies. Maine&rsquo;s policy, which lets students play on teams matching their gender identity, remains in force.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window piece turned up at Mother Jones, Vox, Slate or Guardian Opinion. Progressive commentators had already argued that Title IX says nothing about transgender athletes, so they read the ruling as confirmation. In their view, an administration can&rsquo;t rewrite the conditions on decades-old federal funding through executive orders. Two dismissals in four months, in Maine and California, suggest courts agree.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window column turned up at National Review, The Dispatch, Reason or the WSJ editorial page. The administration&rsquo;s defenders cast the case as fairness for female athletes and are likely to note that the judge never found Maine&rsquo;s policy lawful. Read that way, the loss is procedural, and the fix is a clearer federal rule or an appeal rather than a retreat. A more libertarian reading would note that the clear-notice doctrine also protects red states from federal funding strings.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.usnews.com/news/top-news/articles/2026-12-02/us-judge-rejects-trump-administrations-case-against-maine-over-transgender-athletes">Reuters via U.S. News, Dec 2</a>, <a href="https://www.bangordailynews.com/2026/12/02/state/state-police-courts/maine-trump-transgender-athlete-lawsuit-tossed/">Bangor Daily News, Dec 2</a>, <a href="https://www.pressherald.com/2026/12/02/judge-dismisses-federal-lawsuit-against-maine-schools-over-transgender-athletes/">Portland Press Herald, Dec 2</a>, <a href="https://mainepublic.org/courts-and-crime/2026-12-02/court-dismisses-federal-lawsuit-against-maine-over-transgender-athlete-policy">Maine Public, Dec 2</a>, <a href="https://www.aljazeera.com/news/2026/12/3/judge-dismisses-trump-administration-transgender-sports-case-against-maine">Al Jazeera, Dec 3</a> <em>(Read through search excerpts; article pages could not be fetched from this environment.)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">Immigration &middot; Demography</span>
+          <h2 class="story-headline">Brookings&ndash;AEI analysis projects the first U.S. population decline since record-keeping began, driven by a net loss of about 615,000 immigrants this year</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>An analysis released Tuesday by the Brookings Institution and the American Enterprise Institute, a liberal-leaning and a conservative think tank, projects that the U.S. will lose about 615,000 immigrants on net in 2026, counting arrivals minus departures. Births still exceed deaths, but not by enough to offset that loss. The result would be the first annual population decline since the census began in 1790. The researchers project losses could grow to about 700,000 a year in 2027 and 2028. They name the administration&rsquo;s immigration crackdown as the main driver and say it is also slowing GDP growth.</p>
+          <p>NPR reported that the White House acknowledges slower population growth will affect the economy but says the policies are working as intended. Spokeswoman Lauren Bis said the crackdown &ldquo;has led to reverse migration.&rdquo; The figure is a projection. The Census Bureau&rsquo;s official population estimates are due Dec. 17 and will be the first official test of it. Pew Research separately found that the foreign-born population fell in 2025, the first decline since the 1960s.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window piece turned up at Mother Jones, Vox, Slate or Guardian Opinion. The argument already in the reporting is economic. An aging country with few births relies on immigrants for labor-force growth, so a shrinking headcount means slower growth and more strain on Social Security and Medicare. On this view, the policy is working exactly as designed, and that is the problem.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window column turned up at National Review, The Dispatch or the WSJ editorial page. Restrictionists argue that reverse migration is the point, and that a one-year dip says little about long-run growth. Libertarians such as Cato&rsquo;s David Bier take the other side: without immigration, the country faces an aging and declining population that &ldquo;creates all kinds of problems.&rdquo; The disagreement inside the right is over whether lower immigration is worth the economic cost.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.npr.org/2026/12/02/nx-s1-6060320/report-trump-immigration-policies-shrink-us-population">NPR, Dec 2</a>, <a href="https://www.kpbs.org/news/national/2026/12/02/u-s-faces-likely-population-loss-for-first-time-in-nations-history">NPR via KPBS, Dec 2</a>, <a href="https://www.washingtonpost.com/nation/2026/12/01/us-population-could-shrink-first-time-nation-history-report-shows/">Washington Post, Dec 1</a>, <a href="https://www.cnbc.com/2026/12/01/trump-immigration-gdp-population-growth.html">CNBC, Dec 1</a></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">Congress &middot; 2027 Agenda</span>
+          <h2 class="story-headline">Incoming Democratic majorities eye big spending and tax-code rewrites, AP reports, but Trump&rsquo;s veto will narrow what becomes law</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Democrats take control of both chambers in January. AP reports they are expected to propose, and likely pass, major spending bills and revisions to the tax code. Ideas circulating among Democrats focus on more financial support for low-income families and families with children, and on restoring the expired Affordable Care Act subsidies that helped people pay for health insurance. A tax on billionaires is also under discussion. Sen. Elizabeth Warren (D-Mass.) told AP the party should embrace the chance to send these priorities to President Trump&rsquo;s desk even if he opposes them.</p>
+          <p>The limit is the veto. Democrats lack the margins to override one, so AP expects the changes that become law to be narrower than what Democrats pass. The planning comes a day after Senate Democrats picked Chuck Schumer as their next majority leader, and before a Dec. 11 government-funding deadline the current, Republican-controlled Congress still has to meet.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window piece turned up at Mother Jones, Vox, Slate or Guardian Opinion. Warren&rsquo;s argument, quoted by AP, is the progressive case. Bills that pass Congress and are vetoed still set the terms for 2028, so Democrats should pass their agenda rather than pre-negotiate it down to what Trump will sign.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window column turned up at National Review, The Dispatch, Reason or the WSJ editorial page. Conservatives are likely to frame a billionaire tax and new family benefits as the overreach that a veto is meant to stop. The live question on the right is whether a weakened White House will bargain on items like ACA subsidies or veto across the board.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.local10.com/business/2026/12/02/democrats-eye-big-spending-and-tax-rewrites-but-trump-likely-to-narrow-what-becomes-law/">AP via Local10, Dec 2</a>, <a href="https://www.clickondetroit.com/news/politics/2026/12/02/democrats-eye-big-spending-and-tax-rewrites-but-trump-likely-to-narrow-what-becomes-law/">AP via ClickOnDetroit, Dec 2</a>, <a href="https://www.npr.org/2026/12/02/nx-s1-6060464/senate-democrats-select-chuck-schumer-to-serve-as-majority-leader">NPR, Dec 2</a></div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===================== FOREIGN AFFAIRS ===================== -->
+  <section id="foreign-affairs">
+    <div class="section-header"><span class="section-label">Foreign Affairs</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Israel &middot; Coalition Politics</span>
+          <h2 class="story-headline">Eisenkot&rsquo;s bid to replace Netanyahu survives a late-night snag when Bennett-allied lawmakers break with their leader, ahead of a Dec. 6 deadline</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Gadi Eisenkot&rsquo;s attempt to form a government after Israel&rsquo;s inconclusive October election ran into trouble on Wednesday night. His coalition partner Naftali Bennett said he would not join a government that relies on Israel&rsquo;s main Arab-led parties. Reuters reported on Thursday that a group of lawmakers allied with Bennett then broke with his position, putting the bid back on track. Eisenkot&rsquo;s &ldquo;Change Bloc&rdquo; holds 48 of the Knesset&rsquo;s 120 seats, against 46 for Netanyahu and his partners. Eisenkot has a minority-coalition deal and wants a confidence vote within days.</p>
+          <p>He faces an initial Dec. 6 deadline to form a government. A confidence vote needs only a simple majority of members voting, which is why a minority government that depends on outside support from Arab-led parties is possible. That dependence is also its weak point. Netanyahu called a demonstration outside the Knesset earlier this week against a government that would rely on those parties. Bennett&rsquo;s objection shows how much pressure the arrangement puts on the right-wing members of Eisenkot&rsquo;s own bloc.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.internazionale.it/ultime-notizie-reuters/2026/12/03/israel-s-eisenkot-back-on-track-in-bid-to-oust-netanyahu-after-brief-coalition-snag">Reuters via Internazionale, Dec 3</a>, <a href="https://www.al-monitor.com/originals/2026/12/israels-eisenkot-back-track-bid-oust-netanyahu-after-brief-coalition-snag">Reuters via Al-Monitor, Dec 3</a>, <a href="https://www.usnews.com/news/world/articles/2026-12-01/israels-eisenkot-reaches-a-coalition-agreement-with-a-centre-right-political-party">Reuters via U.S. News, Dec 1</a></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Syria &middot; U.S. Policy</span>
+          <h2 class="story-headline">Trump makes Syria eligible for U.S. military assistance, the latest step toward normalizing ties since Assad&rsquo;s fall</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>A presidential determination dated Nov. 20, published this week in the Federal Register, makes Syria eligible to receive U.S. military assistance, defense articles and defense services, Reuters reported on Wednesday. The document does not say what aid might follow or whether any arms transfers are under consideration. Any sale of equipment or aid for military purchases would still need congressional authorization. Leahy-law vetting, which bars aid to units credibly implicated in gross human-rights abuses, still applies. The White House, State Department and Pentagon did not comment to Reuters. Syria&rsquo;s foreign ministry later welcomed the decision.</p>
+          <p>The determination follows a July State Department waiver of other statutory restrictions and an October move to consider defense-export licenses for Syria case by case. Reuters has also reported talks on a multinational program to train Syrian soldiers in demining and explosive-ordnance disposal, possibly starting in March 2027. Envoy Tom Barrack said the order guarantees no assistance. It lets Washington and Damascus begin talks on military cooperation, nearly two years after Bashar al-Assad was overthrown.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.internazionale.it/ultime-notizie-reuters/2026/12/02/trump-clears-syria-to-receive-us-military-assistance-in-latest-step-towards-normalising-ties">Reuters via Internazionale, Dec 2</a>, <a href="https://www.timeslive.co.za/news/world/2026-12-03-trump-clears-syria-to-receive-us-military-assistance-in-latest-step-towards-normalising-ties/">Reuters via TimesLIVE, Dec 3</a>, <a href="https://www.freemalaysiatoday.com/category/world/2026/12/03/trump-clears-syria-for-military-assistance-in-latest-diplomatic-shift">Free Malaysia Today, Dec 3</a>, <a href="https://www.timesofisrael.com/trump-clears-syria-to-receive-us-military-aid-in-latest-step-toward-normalization/">Times of Israel</a></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Ukraine &middot; Air Defense</span>
+          <h2 class="story-headline">After deadly strikes on Kyiv, Zelenskiy presses for 60 Patriot interceptors that have waited since August for Hegseth&rsquo;s sign-off, Reuters reports</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Russian strikes on Kyiv and other cities this week killed at least 17 people, and President Volodymyr Zelenskiy appealed for more air defenses. Reuters reported on Wednesday, citing two people familiar with the matter, that 40 PAC-3 Patriot interceptors have been awaiting Defense Secretary Pete Hegseth&rsquo;s approval since August. They would be sold to European allies for Ukraine under NATO&rsquo;s PURL program. Twenty less capable PAC-2 interceptors are also waiting. Zelenskiy said delivery &ldquo;depends solely&rdquo; on Hegseth. NATO Secretary General Mark Rutte has said all PAC-3s ordered through PURL were delivered, but Reuters&rsquo; sources said he was referring only to interceptors Hegseth had already approved.</p>
+          <p>The Pentagon told Reuters it is pursuing &ldquo;multiple parallel lines of effort&rdquo; to speed up transatlantic industrial cooperation on Patriot. The backlog follows this week&rsquo;s NATO foreign ministers&rsquo; meeting, which ended without agreement on whether allies should shoot down Russian missiles near their borders. It also comes as U.S. envoys tell senators that a negotiated settlement is making progress. Kyiv&rsquo;s position is that the talks mean little while its cities remain exposed.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.usnews.com/news/world/articles/2026-12-02/ukraine-appeals-for-more-air-defenses-as-60-patriot-interceptors-await-pentagon-approval">Reuters via U.S. News, Dec 2</a>, <a href="https://kfgo.com/2026/12/02/ukraine-appeals-for-more-air-defenses-as-60-patriot-interceptors-await-pentagon-approval/">Reuters via KFGO, Dec 2</a>, <a href="https://www.militarytimes.com/news/pentagon-congress/2026/12/01/delivery-of-patriot-missiles-to-ukraine-depends-solely-on-hegseth-zelenskyy-says/">Military Times, Dec 1</a></div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===================== SCIENCE, TECH, ENERGY & CLIMATE ===================== -->
+  <section id="science-tech">
+    <div class="section-header"><span class="section-label">Science, Tech, Energy &amp; Climate</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Climate &middot; Temperature Records</span>
+          <h2 class="story-headline">November was the first calendar month more than 2&deg;C above pre-industrial levels, preliminary Copernicus data show</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Preliminary data from the EU&rsquo;s Copernicus Climate Change Service put November 2026 at about 2.05&deg;C above the 1850&ndash;1900 average. That makes it the first calendar month in the record to pass 2&deg;C, and it beat the previous monthly record, set in December 2023, by about 0.27&deg;C. Fifteen days in November reached or exceeded 2&deg;C, including the last 12 in a row. Nov. 28 peaked at about 2.3&deg;C, the most anomalously warm day on record. AP quoted scientists calling the spike &ldquo;crazy,&rdquo; at levels not expected until the 2030s. They attribute it to a strong El Ni&ntilde;o on top of human-caused warming, and Euronews reports forecasters now expect the El Ni&ntilde;o to last longer than first predicted.</p>
+          <p>Two caveats apply. The figures are preliminary until Copernicus publishes its monthly bulletin, and other datasets (NASA, NOAA, Berkeley Earth) have not yet reported. The Paris Agreement&rsquo;s limits refer to warming averaged over decades, so a single month above 2&deg;C does not mean the 2&deg;C goal has been breached. The milestone still lands as the Global Carbon Project projects only a 0.4% dip in fossil CO&#8322; emissions this year.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://phys.org/news/2026-12-crazy-november-2030s.html">AP via Phys.org, Dec</a>, <a href="https://www.euronews.com/2026/12/03/el-nino-to-last-longer-than-first-predicted-as-world-turns-into-a-planetary-pressure-cooke">Euronews, Dec 3</a>, <a href="https://www.scientificamerican.com/article/earth-just-shattered-a-worrying-temperature-record-mere-days-after-setting-it/">Scientific American</a>, <a href="https://www.natureworldnews.com/articles/74215/20261203/november-2026-ran-about-2c-above-pre-industrial-levels-preliminary-copernicus-data-show.htm">Nature World News, Dec 3</a></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Tech &middot; AI &middot; Cryptography</span>
+          <h2 class="story-headline">Eight tech giants, including OpenAI, Anthropic, Google and Apple, back an NSA push to speed the move to post-quantum encryption after AI-driven math results</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Late on Wednesday, Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI and Oracle issued a joint statement saying they &ldquo;strongly support&rdquo; U.S. government guidance urging organizations to move quickly to NIST&rsquo;s post-quantum cryptography standards. It followed an NSA call for government network operators to speed up adoption, and a separate statement from the NSA, the Office of the National Cyber Director and CISA. Those agencies said they do not assess an &ldquo;immediate and widespread threat&rdquo; to current encryption but want upgrades to come faster.</p>
+          <p>The trigger was Anthropic&rsquo;s announcement on Monday that one of its internal Claude models had found a way to crack a long-standing math problem important to post-quantum cryptography. The company said the result lowered its confidence in two NIST post-quantum standards but posed no immediate threat to today&rsquo;s systems. Cloudflare chief executive Matthew Prince urged organizations to assume that anything relying on RSA or elliptic-curve cryptography is at risk. In effect, the companies are saying that AI-assisted cryptanalysis has shortened the timeline for an encryption overhaul long planned around quantum computers.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.cnbc.com/2026/12/03/tech-microsoft-anthropic-quantum-crypto-nsa-warning.html">CNBC, Dec 3</a>, <a href="https://www.aljazeera.com/economy/2026/12/3/tech-giants-urge-shift-to-post-quantum-encryption-after-us-govt-warning">Al Jazeera, Dec 3</a>, <a href="https://betanews.com/article/joint-statement-post-quantum-cryptography/">BetaNews</a></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Energy Policy &middot; Permitting &middot; Renewables</span>
+          <h2 class="story-headline">Trump will sign the BAAJA permitting overhaul today, and the administration signals it will stop blocking wind and solar projects</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>A White House official said on Wednesday that President Trump will sign the Bipartisan American Affordability and Jobs Act (BAAJA) on Thursday. Reports put the signing at the Interior Department in the afternoon. The House cleared the bill 249&ndash;176 on Tuesday, capping a four-year push to speed approvals for power plants, transmission lines, data centers and other infrastructure. The law sets tighter deadlines for agency reviews and exempts projects with limited federal involvement from National Environmental Policy Act review. It lets federal regulators approve power lines when states fail to act, and it bars passing on &ldquo;any portion of the incremental cost&rdquo; of a large data center to other ratepayers. White House energy adviser Jarrod Agen called it an early Christmas gift that would unlock more than $1.5 trillion in stalled energy investment.</p>
+          <p>CNBC reports that after the bill passed, the administration signaled it will let renewable projects proceed. That would reverse its earlier efforts to block wind power in particular, and it reflects a deal that brought fossil-fuel, renewable and union backers into one coalition. The bill split Democrats: House Democratic leaders opposed it, saying it guts NEPA, undermines tribal sovereignty and limits judicial review. Some Republicans object that the transmission provisions could trample landowner rights.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://whbl.com/2026/12/02/trump-to-sign-energy-permitting-bill-on-thursday-white-house-official-says/">Reuters via WHBL, Dec 2</a>, <a href="https://www.investing.com/news/commodities-news/trump-to-sign-energy-permitting-bill-on-thursday-white-house-official-says-5062011">Reuters via Investing.com</a>, <a href="https://www.cnbc.com/2026/12/02/trump-baaja-renewable-wind-solar-permit.html">CNBC, Dec 2</a>, <a href="https://www.npr.org/2026/12/01/nx-s1-6060144/house-permitting-reform-bill-baaja">NPR, Dec 1</a></div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===================== SPORTS ===================== -->
+  <section id="sports">
+    <div class="section-header"><span class="section-label">Sports</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Arsenal &middot; Premier League</span>
+          <h2 class="story-headline">Ouattara&rsquo;s 88th-minute equaliser holds Arsenal to 1&ndash;1 at Brentford, cutting the lead to four points, and an angry Arteta calls his side &ldquo;sloppy&rdquo;</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Eberechi Eze put Arsenal ahead in the 29th minute at the Gtech Community Stadium on Wednesday, and the leaders created enough to put the game away. Brentford equalised two minutes from time. Vitaly Janelt and Mikkel Damsgaard disrupted a Jurri&euml;n Timber throw-in, and Dango Ouattara finished the move. Arseblog News&rsquo; report says the Gunners were &ldquo;absolutely expected&rdquo; to see the game out, and its post-match round-up and &ldquo;On the whistle&rdquo; reaction reflect the frustration of a fourth straight draw in all competitions. Mikel Arteta watched from the stands while serving a touchline ban. Afterwards he said he was &ldquo;very, very upset&rdquo; and &ldquo;pissed off&rdquo; that his players didn&rsquo;t do things the team had discussed, more than about the missed chances.</p>
+          <p>Manchester City beat Leeds 2&ndash;0 on the same night, so Arsenal&rsquo;s lead at the top is down to four points. Next up is the north London derby against Tottenham on Sunday, then Real Madrid at the Emirates. ESPN and AFP accounts agree with Arseblog&rsquo;s on the goals and Arteta&rsquo;s remarks. <em>(No in-window Athletic Arsenal piece could be retrieved to corroborate.)</em></p>
+        </div>
+        <div class="sources">Sources: <a href="https://arseblog.news/2026/12/report-brentford-1-1-arsenal-inc-goals-2/">Arseblog News report</a>, <a href="https://arseblog.news/2026/12/post-brentford-quotes-round-up-arteta-andrews-odegaard-janelt-eze/">Arseblog News quotes round-up</a>, <a href="https://www.espn.com/soccer/story/_/id/50668399/mikel-arteta-arsenal-brentford-premier-league">ESPN</a>, <a href="https://www.malaymail.com/news/sports/2026/12/03/very-very-upset-arteta-slams-arsenal-lapses-after-1-1-draw/245745">AFP via Malay Mail, Dec 3</a>, <a href="https://www.vavel.com/en-us/soccer/2026/12/02/1281734-brentford-vs-arsenal-live-score-premier-league.html">VAVEL, Dec 2</a></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Premier League &middot; Midweek Round</span>
+          <h2 class="story-headline">Harvey Barnes scores twice as Newcastle beat Manchester United 2&ndash;1, Pochettino&rsquo;s third straight league defeat, while late goals rescue Chelsea and Liverpool</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Harvey Barnes scored in the 30th and 85th minutes at St James&rsquo; Park, and Luke Shaw&rsquo;s goal for United was not enough. Mauricio Pochettino is the first Manchester United manager since John Chapman in 1921 to lose his first three league games in charge, by a combined 10&ndash;1. United are 19th with eight points from 13 matches and without a win in 11. They stayed off the bottom only because Chelsea came from behind against last-placed Crystal Palace. Accounts differ on Newcastle&rsquo;s opener: ESPN blames a Patrick Dorgu giveaway, while Al Jazeera cites a mix-up between United defenders. Coventry visit Old Trafford on Saturday.</p>
+          <p>Elsewhere, Jean-Philippe Mateta put Palace ahead at Stamford Bridge, but Levi Colwill equalised in stoppage time and Estev&atilde;o won it in the sixth added minute. That lifts Xabi Alonso&rsquo;s Chelsea to 19 points and leaves Thomas Frank&rsquo;s Palace bottom on seven. Bradley Barcola&rsquo;s stoppage-time goal gave Liverpool a 2&ndash;1 win over Sunderland. Manchester City ended a five-match winless run by beating Leeds 2&ndash;0 and are second on 26 points, with Liverpool on 25. Aston Villa beat Everton, and Hull drew 1&ndash;1 with Nottingham Forest. <em>(BBC Sport&rsquo;s round-up was not reachable from this environment.)</em></p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.aljazeera.com/sports/2026/12/2/newcastle-beat-manchester-united-2-1-as-premier-league-relegation-woe-grows">Al Jazeera, Dec 2</a>, <a href="https://www.espn.com/soccer/report/_/gameId/401879217">ESPN match report, Dec 2</a>, <a href="https://www.skysports.com/football/news/13618389/newcastle-2-1-man-utd-mauricio-pochettino-loses-third-league-game-as-harvey-barnes-strikes-twice">Sky Sports</a>, <a href="https://abcnews.com/Sports/wireStory/man-united-loses-premier-league-arsenal-drops-points-138614277">AP via ABC News</a>, <a href="https://www.nbcsports.com/soccer/live/chelsea-vs-crystal-palace-live-updates-can-blues-stop-the-rot-against-last-place-eagles">NBC Sports</a></div>
+      </div>
+    </details>
+  </section>
+
+<!-- MORNING:END -->
+
+  <footer class="colophon">
+    <div>Tailored News &middot; A personal front page</div>
+    <div>Facts from Tier-1 wire/news desks; Left/Right takes synthesized from opinion outlets and never used to select stories.</div>
+    <div><a href="history-and-ideas.html">History &amp; Ideas &rarr;</a></div>
+  </footer>
+
+</main>
+
+<script>
+  /* Theme toggle: overrides prefers-color-scheme and persists the choice. */
+  (function () {
+    var btn = document.querySelector('.theme-toggle');
+    var label = btn.querySelector('.theme-toggle-label');
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    function current() {
+      var explicit = document.documentElement.getAttribute('data-theme');
+      return explicit || (mq.matches ? 'dark' : 'light');
+    }
+    function sync() { label.textContent = current() === 'dark' ? 'Dark' : 'Light'; }
+    btn.addEventListener('click', function () {
+      var next = current() === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('brief-theme', next); } catch (e) {}
+      sync();
+    });
+    mq.addEventListener('change', sync);
+    sync();
+  })();
+</script>
+</body>
+</html>
