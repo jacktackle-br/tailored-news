@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tailored News — Daily Brief</title>
+<script>
+  /* Set the reader's saved theme before first paint (no flash). */
+  try { var t = localStorage.getItem('brief-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+</script>
+<style>
+  /* ============================================================
+     TAILORED NEWS — canonical template (design handoff v1)
+     Self-contained: system fonts, inline CSS, no dependencies.
+     ============================================================ */
+  :root {
+    --paper:        #f4efe4;
+    --paper-raised: #faf6ec;
+    --ink:          #211c15;
+    --ink-soft:     #57503f;
+    --ink-faint:    #8a8272;
+    --rule:         #ddd4c0;
+    --rule-soft:    #e7dfce;
+    --accent:       #9a4a2f;   /* muted sienna — links, dividers */
+    --take-left:    #5a6b7a;   /* cool slate edge */
+    --take-right:   #8a7350;   /* warm stone edge */
+    --take-left-bg:  #eef0ef;
+    --take-right-bg: #f3ede1;
+
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua",
+             Georgia, Cambria, "Times New Roman", Times, serif;
+    --mono:  ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas,
+             "Liberation Mono", monospace;
+
+    --measure: 34rem;
+    --pad: clamp(1.25rem, 5vw, 2.5rem);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper:#17140f; --paper-raised:#201c15; --ink:#ece5d6; --ink-soft:#b3aa96;
+      --ink-faint:#7c7361; --rule:#3a3427; --rule-soft:#2c281f; --accent:#d68a5f;
+      --take-left:#7f92a3; --take-right:#b39a6f; --take-left-bg:#1c1f22; --take-right-bg:#221d13;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper:#17140f; --paper-raised:#201c15; --ink:#ece5d6; --ink-soft:#b3aa96;
+    --ink-faint:#7c7361; --rule:#3a3427; --rule-soft:#2c281f; --accent:#d68a5f;
+    --take-left:#7f92a3; --take-right:#b39a6f; --take-left-bg:#1c1f22; --take-right-bg:#221d13;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: var(--serif); font-size: 1.125rem; line-height: 1.62;
+    text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased;
+    font-feature-settings: "kern" 1, "liga" 1;
+  }
+  .page { max-width: calc(var(--measure) + var(--pad) * 2); margin: 0 auto; padding: 0 var(--pad) 5rem; }
+
+  /* ---------- Masthead ---------- */
+  .masthead { text-align: center; padding: 2.75rem 0 1.5rem; }
+  .masthead-title { font-size: clamp(2.5rem, 11vw, 4rem); line-height: 0.95; font-weight: 700; letter-spacing: 0.01em; margin: 0; }
+  .masthead-rule { border: 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); height: 4px; margin: 1.25rem auto 0; }
+  .masthead-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; margin-top: 0.75rem; font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-faint); }
+  .masthead-date { white-space: nowrap; }
+  .masthead-link { color: var(--accent); text-decoration: none; border-bottom: 1px solid transparent; white-space: nowrap; transition: border-color 0.15s; }
+  .masthead-link:hover { border-bottom-color: var(--accent); }
+
+  /* ---------- Edition band (Evening / Morning dividers) ---------- */
+  .edition-band { text-align: center; margin: 1.25rem 0 2.5rem; }
+  .edition-band .kick { display: block; font-family: var(--mono); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); }
+  .edition-band .big { display: block; font-size: 1.7rem; font-weight: 700; letter-spacing: -0.01em; margin-top: 0.3rem; }
+  .edition-band .when { display: block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-top: 0.4rem; }
+  .edition-band .barred { display: flex; align-items: center; gap: 1rem; justify-content: center; }
+  .edition-band .barred::before, .edition-band .barred::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+  .edition-return { margin-top: 3.5rem; padding-top: 1.5rem; border-top: 4px double var(--rule); text-align: center; font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); }
+
+  /* ---------- Section ---------- */
+  .section { margin-top: 3.25rem; }
+  .section-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+  .section-label { font-family: var(--mono); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); white-space: nowrap; }
+  .section-header::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+
+  /* ---------- Story ---------- */
+  .story { border-top: 1px solid var(--rule-soft); padding: 0.35rem 0; }
+  .story:first-of-type { border-top: 0; }
+  .story > summary { list-style: none; cursor: pointer; padding: 0.9rem 0; display: grid; grid-template-columns: 1fr auto; align-items: start; gap: 1rem; }
+  .story > summary::-webkit-details-marker { display: none; }
+  .story-headline { font-size: clamp(1.4rem, 5vw, 1.7rem); line-height: 1.18; font-weight: 600; letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+  .story-kicker { display: block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 0.45rem; }
+  .story-toggle { font-family: var(--mono); font-size: 1.4rem; line-height: 1; color: var(--ink-faint); margin-top: 0.15rem; transition: transform 0.2s ease; user-select: none; }
+  .story[open] .story-toggle { transform: rotate(45deg); }
+  .story-body { padding-bottom: 1.5rem; }
+  .story-body p { margin: 0 0 1rem; }
+  .story-body p:last-child { margin-bottom: 0; }
+  .facts { color: var(--ink); }
+  .sources { font-family: var(--mono); font-size: 0.64rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-faint); margin-top: 1.1rem; padding-top: 0.6rem; border-top: 1px dashed var(--rule); }
+  .sources a { color: var(--accent); text-decoration: none; }
+
+  /* ---------- Takes ---------- */
+  .takes { margin-top: 1.4rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
+  @media (max-width: 33rem) { .takes { grid-template-columns: 1fr; } }
+  .take { padding: 0.9rem 1.1rem; border-radius: 2px; font-size: 1rem; line-height: 1.55; }
+  .take p { margin: 0 0 0.7rem; }
+  .take p:last-child { margin-bottom: 0; }
+  .take-label { display: block; font-family: var(--mono); font-size: 0.64rem; font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; color: var(--ink-soft); }
+  .take--left { background: var(--take-left-bg); border-left: 2px solid var(--take-left); }
+  .take--left .take-label { color: var(--take-left); }
+  .take--right { background: var(--take-right-bg); border-left: 2px solid var(--take-right); }
+  .take--right .take-label { color: var(--take-right); }
+
+  /* ---------- Columnist aside ---------- */
+  .columnist { margin-top: 1.4rem; padding-left: 1.1rem; border-left: 1px solid var(--rule); font-style: italic; color: var(--ink-soft); font-size: 1rem; line-height: 1.55; }
+  .columnist p { margin: 0; }
+  .columnist-byline { display: block; font-family: var(--mono); font-style: normal; font-size: 0.64rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 0.4rem; }
+
+  /* ---------- Footer ---------- */
+  .colophon { margin-top: 4rem; padding-top: 1.5rem; border-top: 4px double var(--rule); font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-faint); text-align: center; line-height: 1.8; }
+  .colophon a { color: var(--accent); text-decoration: none; }
+
+  @media (min-width: 720px) { body { font-size: 1.1875rem; } }
+
+  /* ---------- Theme toggle ---------- */
+  .theme-toggle { position: fixed; top: 0.9rem; right: 0.9rem; z-index: 20; display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.8rem; font-family: var(--mono); font-size: 0.62rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); background: var(--paper-raised); border: 1px solid var(--rule); border-radius: 999px; line-height: 1; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: color 0.15s, border-color 0.15s; }
+  .theme-toggle:hover { color: var(--accent); border-color: var(--accent); }
+  .theme-toggle-dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; border: 1px solid currentColor; background: linear-gradient(90deg, currentColor 0 50%, transparent 50% 100%); }
+</style>
+</head>
+<body>
+
+  <button class="theme-toggle" type="button" aria-label="Toggle light or dark theme">
+    <span class="theme-toggle-dot" aria-hidden="true"></span>
+    <span class="theme-toggle-label">Light</span>
+  </button>
+
+<main class="page">
+
+  <!-- ===================== MASTHEAD ===================== -->
+  <header class="masthead">
+    <h1 class="masthead-title">Tailored News</h1>
+    <hr class="masthead-rule">
+    <div class="masthead-meta">
+      <span class="masthead-date">Saturday, December 5, 2026</span>
+      <a class="masthead-link" href="history-and-ideas.html">This week in History &amp; Ideas &rarr;</a>
+    </div>
+  </header>
+
+<!-- EVENING:SLOT:START -->
+<div class="edition-band"><span class="kick">The Evening Edition</span><span class="big">Evening Briefing</span><span class="when">Updated Saturday, December 5, 2026</span></div>
+
+  <section class="section" id="evening-politics">
+    <div class="section-header"><span class="section-label">Politics &amp; Current Events</span></div>
+
+    <details class="story story--politics" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Congress &middot; Shutdown &middot; Iran</span>
+          <h2 class="story-headline">Six days before the funding deadline, Senate negotiators still lack a deal, with Democrats pressing to cut off money for offensive operations against Iran, including the naval blockade</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Government funding runs out on Friday, Dec. 11. An AP report published Saturday says Democrats see new leverage in the deadline to restrict President Trump&rsquo;s war with Iran, because Republicans need Democratic votes to reach the Senate&rsquo;s 60-vote threshold. The proposal at the center of the talks comes from Sens. Tammy Duckworth, Tim Kaine and Jeff Merkley. It would bar funding for offensive military operations against Iran, including the blockade of Iranian ports, unless Congress authorizes them. Defensive operations would still be allowed, with notice to Congress. Some Democrats, including Sen. Peter Welch, warn that a shutdown would hurt Americans without necessarily stopping the war. It is still unclear whether Democrats would force a shutdown if the Iran language is dropped.</p>
+          <p>Majority Leader John Thune has filed a procedural motion on a shell bill that could carry a year-end package combining government funding, the annual defense authorization and possibly the farm bill. He said text would need to come out this weekend to set up votes in time. Thune has said the blockade language &ldquo;creates a lot of heartburn,&rdquo; and Trump has said the blockade will stay &ldquo;as long as we need.&rdquo; Senate Appropriations Chair Susan Collins has floated funding munitions restocking while withholding money for further offensive operations. Reports differ on how long a stopgap would run: into March, or about mid-April, when Democrats take control of both chambers. Any deal still needs Trump&rsquo;s approval and House passage. As of this evening no bill text had been reported.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No left-leaning column on this weekend&rsquo;s state of play turned up within the 36-hour window at Mother Jones, Vox, Slate or Guardian Opinion. The progressive argument, as carried in the news coverage, is that Congress&rsquo;s power of the purse is the one lever left after repeated failed war-powers votes. Senators such as Chris Van Hollen have said they will not vote for any bill, including a stopgap, that funds the war.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window column turned up at National Review, The Dispatch or the WSJ editorial page. In earlier pieces, National Review has called the Democratic effort to defund the blockade likely ill-fated, and Republicans argue that cutting funds mid-conflict endangers troops in the region. Reason, from the libertarian side, has argued since the fall that Congress can and should end the war by declining to pay for it. That is an outlier view on the right. <em>(Earlier pieces, outside the window, cited for orientation only.)</em></p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.washingtonpost.com/business/2026/12/05/government-funding-shutdown-deadline-trump-iran-war/6f811252-f0ad-11f1-9a60-dca748881cec_story.html">AP via Washington Post, Dec 5</a>, <a href="https://www.usnews.com/news/business/articles/2026-12-05/democrats-see-new-leverage-to-restrict-trumps-war-in-iran-as-a-possible-government-shutdown-looms">AP via U.S. News, Dec 5</a>, <a href="https://www.adn.com/nation-world/2026/12/05/democrats-see-new-leverage-to-restrict-trumps-war-in-iran-as-a-possible-government-shutdown-looms/">AP via Anchorage Daily News, Dec 5</a>, <a href="https://thehill.com/homenews/senate/6256848-government-funding-ndaa-farm-bill/">The Hill (Thune motion)</a>, <a href="https://www.semafor.com/article/12/03/2026/congress-contemplates-a-year-end-megabill">Semafor, Dec 3 (background)</a>, <a href="https://www.nationalreview.com/corner/do-democrats-really-want-to-end-the-blockade">National Review Corner (earlier)</a>, <a href="https://reason.com/2026/11/04/how-democrats-can-stop-the-iran-war-now/">Reason, Nov 4 (earlier)</a> <em>(Read through search excerpts; article pages could not be fetched from this environment.)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">White House &middot; Personnel</span>
+          <h2 class="story-headline">Trump names U.N. Ambassador Mike Waltz, ousted as national security adviser over the Signal chat, as his next White House press secretary starting Jan. 1</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Late Friday on Truth Social, President Trump said Mike Waltz, the U.S. ambassador to the United Nations, will become White House press secretary on Jan. 1. Waltz is a former Florida congressman and Green Beret. He left the national security adviser job in May 2025 after he added Atlantic editor Jeffrey Goldberg to a Signal group chat about planned strikes on Houthi targets in Yemen, and Trump then named him to the U.N. post. He would be the third press secretary of Trump&rsquo;s second term. NPR and the AP describe it as an unusual move for an official of his rank. On Saturday, former press secretaries Karoline Leavitt and Katie Zacharia congratulated him, and Vice President JD Vance called Waltz &ldquo;integral&rdquo; to the administration. Former Rep. Adam Kinzinger called it a demotion, and Rep. Marjorie Taylor Greene was among Republicans who were less pleased.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>Mother Jones framed the pick around Signalgate, describing Waltz as the man who &ldquo;once leaked Yemen airstrikes to a journalist by accident.&rdquo; It noted that his experience with the press is thin and called the appointment another sign of turnover at the podium.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>Mainstream conservative voices quoted by the wires were supportive. Sen. Rick Scott called Waltz &ldquo;a patriot,&rdquo; and former press secretary Sean Spicer called him &ldquo;a great choice.&rdquo; No in-window column turned up at National Review, The Dispatch or the WSJ editorial page. <strong>Intra-right dissent (The Bulwark):</strong> Tim Miller argued that the humiliations Waltz absorbed in Trump&rsquo;s service make him &ldquo;the perfect press secretary,&rdquo; a man with nothing left to lose whose earlier China-hawk views have bent to fit Trump&rsquo;s agenda.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.npr.org/2026/12/05/g-s1-157657/trump-picks-un-ambassador-mike-waltz-who-added-a-journalist-to-a-signal-chat-as-press-secretary">NPR/AP, Dec 5</a>, <a href="https://www.washingtonpost.com/politics/2026/12/04/trump-announces-mike-waltz-new-press-secretary/">Washington Post, Dec 4</a>, <a href="https://www.washingtonpost.com/politics/2026/12/05/mike-waltz-trumps-new-press-secretary-is-former-lawmaker-green-beret/">Washington Post, Dec 5</a>, <a href="https://www.axios.com/2026/12/05/trump-mike-waltz-white-house-press-secretary">Axios, Dec 5</a>, <a href="https://thehill.com/homenews/administration/6261238-katie-zacharia-mike-waltz-press-secretary/">The Hill</a>, <a href="https://www.motherjones.com/politics/2026/12/trumps-new-press-secretary-once-leaked-yemen-airstrikes-to-a-journalist-by-accident/">Mother Jones, Dec 2026</a>, <a href="https://www.thebulwark.com/p/trump-found-the-perfect-press-secretary">The Bulwark (Tim Miller)</a></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">Justice &middot; Clemency</span>
+          <h2 class="story-headline">Trump posthumously pardons Billie Holiday and Joe Louis and grants 59 more pardons and three commutations, amid continuing &ldquo;pay-for-play&rdquo; criticism</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>The Justice Department&rsquo;s Office of the Pardon Attorney published a new clemency list on Friday. It includes a posthumous pardon for jazz singer Billie Holiday&rsquo;s 1947 federal narcotics conviction and one for boxer Joe Louis on tax offenses. A proclamation said the IRS wrongly taxed the proceeds of Louis&rsquo;s charity bouts for the military during World War II. Trump also granted 59 pardons and three commutations to living people, for crimes including Medicare and Medicaid fraud, tax fraud, drug offenses and Clean Air Act violations. CBS News reported that golfer Stephen Ames was among them. Lawmakers and watchdogs continue to accuse the White House of running a &ldquo;pay-for-play&rdquo; process that bypasses the traditional DOJ review. A CBS News investigation found that Trump&rsquo;s second-term clemency has erased at least $119 million in restitution owed to victims, not counting Jan. 6 cases. The White House says clemency decisions are ultimately the president&rsquo;s.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window commentary on this batch turned up at the whitelisted left-leaning outlets. The critique in the news coverage is that the symbolic Holiday and Louis pardons sit alongside dozens of fraud pardons and wiped-out restitution, in a process that critics say rewards access.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window commentary on this batch turned up at National Review, The Dispatch, Reason or the WSJ editorial page. Reason has previously written approvingly of freeing people who do not belong in prison while criticizing the mass denial of ordinary clemency petitions. That is a libertarian view, cited for orientation only.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.npr.org/2026/12/05/nx-s1-6066474/trump-pardons-billie-holiday">NPR, Dec 5</a>, <a href="https://www.cbsnews.com/news/trump-pardons-billie-holiday-stephen-ames-clemency/">CBS News</a>, <a href="https://thegrio.com/2026/12/04/billie-holiday-posthumous-pardon-joe-louis/">TheGrio, Dec 4</a>, <a href="https://thehill.com/homenews/administration/6260998-trump-pardons-billie-holiday/">The Hill</a>, <a href="https://reason.com/2026/07/26/trump-says-he-believes-in-giving-people-a-second-chance-for-6000-people-the-answer-was-no/">Reason, Jul 26 (earlier)</a></div>
+      </div>
+    </details>
+  </section>
+
+  <section class="section" id="evening-foreign">
+    <div class="section-header"><span class="section-label">Global Affairs</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Iran &middot; Strait of Hormuz</span>
+          <h2 class="story-headline">U.S. F-16 goes down near Hormuz and a drone boat rescues its pilot as Washington probes possible friendly fire; Iran claims five tankers exploded in the strait</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>A U.S. Air Force F-16 went down near the Strait of Hormuz. U.S. Central Command says the pilot ejected off the coast of Oman into rough seas and climbed aboard an unmanned Saronic Corsair surface vessel sent to the scene. The pilot is in good condition and receiving medical care. U.S. officials told CBS and ABC that the crash is being investigated as a possible friendly-fire incident, but a surface-to-air missile has not been ruled out. Iran&rsquo;s military command claims the jet was hit by a missile from another U.S. F-16, and the Revolutionary Guard says it captured a Corsair drone boat during the rescue. Washington has not mentioned losing one. Trump said the pilot is in &ldquo;great shape&rdquo; and that he did not yet know whether the plane was shot down or failed mechanically. Officials say it is too early to know whether the U.S. will respond militarily.</p>
+          <p>Separately, the Guard&rsquo;s navy claimed Saturday that five oil tankers exploded and caught fire in the strait. It said the ships had switched off their transponders to run crude on &ldquo;unauthorized&rdquo; routes. The AP could not verify Iran&rsquo;s footage or account, and the cause is unclear. Iran has blamed earlier blasts on mines, while UKMTO has attributed some recent incidents to projectiles. <em>Analysis:</em> This morning&rsquo;s story was about rhetoric: Iran&rsquo;s conditions for reopening the strait and Trump&rsquo;s comments on Israeli strikes. Tonight&rsquo;s developments show how much operational risk is building around the U.S.-escorted tanker traffic and the naval blockade. A friendly-fire finding would ease pressure for retaliation. A confirmed shootdown would test the &ldquo;exchanging strikes, not full war&rdquo; equilibrium. It also lands in the middle of the Senate&rsquo;s fight over blockade funding.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.axios.com/2026/12/05/f-16-downed-iran-hormuz-usv">Axios, Dec 5</a>, <a href="https://www.pbs.org/newshour/world/f-16-goes-down-over-strait-of-hormuz-and-drone-boat-helps-rescue-pilot-u-s-says">AP via PBS NewsHour</a>, <a href="https://www.cbsnews.com/news/f-16-downed-strait-of-hormuz-pilot-rescued-iran/">CBS News</a>, <a href="https://www.rte.ie/news/us/2026/1205/1601778-us-jet-hormuz/">RT&Eacute;, Dec 5</a>, <a href="https://www.abc.net.au/news/2026-12-05/us-investigating-f16-crash-strait-of-hormuz-pilot-rescued/107465512">ABC Australia, Dec 5</a>, <a href="https://www.wrtv.com/news/politics/iran-claims-5-oil-tankers-have-exploded-and-other-mideast-news/">AP via WRTV (five-tanker claim)</a>, <a href="https://www.wsls.com/news/world/2026/12/05/saudi-arabia-accuses-houthis-of-port-attack-and-other-mideast-news/">AP Mideast roundup via WSLS, Dec 5</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Russia &middot; Ukraine</span>
+          <h2 class="story-headline">Russia hits Ukraine with more than 120 drones and 25 cruise missiles plus ballistic missiles, killing at least eight, as a drone strikes a crowd at Zaporizhzhia&rsquo;s first wartime Christmas tree</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Overnight Friday into Saturday, ballistic missiles struck Kyiv, killing two people and wounding at least 17 across at least three districts, according to an AP report. Zelenskyy said Russia launched 123 attack drones and 25 cruise missiles plus ballistic missiles across the country. He said all the cruise missiles and most of the drones were intercepted, but ballistic missiles remain hard to stop, and he renewed his appeal for Patriot systems. Ukrainian authorities put the nationwide death toll from late Friday to Saturday afternoon at at least eight. Some later reports cite 12, so the count is still moving. In Zaporizhzhia, a drone hit a crowd beside the city&rsquo;s first Christmas tree since the 2022 invasion, wounding five people, including two small children. Russia&rsquo;s Defense Ministry said it struck military-industrial, transport and energy targets. The EU said recent Russian attacks on civilian targets could amount to war crimes.</p>
+          <p><em>Analysis:</em> The barrage came a day after the U.S., Ukraine, the EU and NATO jointly urged Moscow to set a date for four-party talks (covered this morning). The Kremlin&rsquo;s answer on the ground is a winter air campaign that tests Ukraine&rsquo;s thin air defenses, especially against ballistic missiles, which only Patriot-class systems reliably stop. Expect the interceptor shortage to dominate Kyiv&rsquo;s asks of Washington and Europe in the coming week.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.news4jax.com/news/world/2026/12/05/russia-pummels-kyiv-with-ballistic-missiles-killing-2-and-wounding-17/">AP via News4JAX, Dec 5</a>, <a href="https://www.wral.com/news/ap/21e5d-russia-pummels-kyiv-with-ballistic-missiles-killing-2-and-wounding-17/">AP via WRAL</a>, <a href="https://euronews.com/2026/12/05/eu-says-recent-russian-attacks-could-be-war-crimes-as-strikes-kill-four-in-ukraine">Euronews, Dec 5</a>, <a href="https://www.yahoo.com/news/world/articles/eu-says-recent-russian-attacks-173135046.html">AFP via Yahoo</a>, <a href="https://www.24newshd.tv/05-Dec-2026/8-dead-russian-strikes-ukraine-officials">24NewsHD (AFP), Dec 5</a> <em>(No in-window BBC/Reuters page retrievable from this environment.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Saudi Arabia &middot; Yemen</span>
+          <h2 class="story-headline">Saudi Arabia says a Houthi ballistic missile hit a pier at Farasan port and vows a response; the Houthis claim &ldquo;extensive&rdquo; damage in retaliation for Saudi strikes</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Saudi military spokesman Maj. Gen. Turki al-Malki said Saturday that a Houthi ballistic missile struck a pier at Farasan port in the kingdom&rsquo;s southwest, causing limited damage and no injuries. He said the attack would be met with a response. Houthi military spokesman Yahya Saree said the group hit several &ldquo;sensitive&rdquo; sites on Farasan, causing &ldquo;extensive&rdquo; damage, in retaliation for Saudi attacks on Yemen&rsquo;s Red Sea islands. The Houthis also said a Saudi strike hit a factory. The AP could not independently verify either side&rsquo;s claims. <em>Analysis:</em> The Houthis have stepped up cross-border strikes on Saudi airports, oil sites and cities in recent months, which risks reopening a Saudi&ndash;Houthi front that had been largely quiet. A second Gulf flashpoint next to the Hormuz standoff would put more strain on Red Sea and Gulf shipping at the same time.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.wsls.com/news/world/2026/12/05/saudi-arabia-accuses-houthis-of-port-attack-and-other-mideast-news/">AP via WSLS, Dec 5</a>, <a href="https://abcnews.com/International/wireStory/saudi-arabia-accuses-houthis-port-attack-mideast-news-138686983">AP via ABC News</a>, <a href="https://www.ctpost.com/news/article/saudi-arabia-accuses-houthis-of-port-attack-and-22565838.php">AP via CT Post</a></div>
+      </div>
+    </details>
+  </section>
+
+  <div class="edition-return">Earlier today &mdash; the Morning Brief &darr;</div>
+<!-- EVENING:SLOT:END -->
+
+<!-- MORNING:START -->
+
+  <!-- ===================== POLITICS ===================== -->
+  <section id="politics">
+    <div class="section-header"><span class="section-label">Politics &amp; Current Events</span></div>
+
+    <details class="story story--politics" open>
+      <summary>
+        <div>
+          <span class="story-kicker">White House &middot; Nvidia &middot; Congress</span>
+          <h2 class="story-headline">Trump says he saw &ldquo;nothing criminal&rdquo; in Jensen Huang&rsquo;s testimony and tells Congress to end its hearings, as Axios reports GOP allies privately raising impeachment risk</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Friday, President Trump said he had seen &ldquo;nothing criminal&rdquo; in Nvidia CEO Jensen Huang&rsquo;s Thursday testimony to the Senate Banking Committee, and he urged Congress to wrap up its hearings. He said Huang had faced &ldquo;the toughest questions that I&rsquo;ve seen in a long time,&rdquo; called him the &ldquo;Babe Ruth&rdquo; of the chip industry, and said he saw nothing that should force Huang out of the company. Trump&rsquo;s message has shifted during the week. A day earlier he told The New York Times that Republican lawmakers &ldquo;should do whatever they want to do&rdquo; to feel comfortable about the inquiry. Huang did not attend Trump&rsquo;s TSMC event in Phoenix on Friday (see Science &amp; Tech). Nvidia said other senior leaders went instead.</p>
+          <p>Lawmakers are pressing ahead. Ranking Democrat Elizabeth Warren said she would consult committee members about a possible criminal referral to the Justice Department, accusing Huang of lying under oath. That is her allegation, not a finding. Chairman Tim Scott (R-S.C.) has said national security &ldquo;was jeopardized&rdquo; and is reported to be weighing subpoenas for Nvidia&rsquo;s full board. The committee has already authorized a subpoena for Commerce Secretary Howard Lutnick if he skips a Dec. 17 hearing. Axios reported Friday that some of Trump&rsquo;s closest allies say privately that Republican support for impeachment is &ldquo;no longer unimaginable&rdquo; if Trump knowingly compromised national security for Nvidia&rsquo;s commercial interests. No such proceeding has been proposed.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window piece turned up at Mother Jones, Vox, Slate or Guardian Opinion. The progressive case, voiced by Warren and Democracy Now&rsquo;s coverage of the hearing, is that Trump is not a neutral party. He helped return Huang to the CEO job and has financial ties to Nvidia, and his Commerce Department oversees the export rules Huang is accused of letting slip. On this view, a president telling Congress to stop investigating a company he is entangled with is the story, and the Lutnick and board subpoenas are where accountability lies.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>National Review has been sharply critical of Huang. Its coverage this week (exact dates unverified) framed the hearing as a test of whether Washington can enforce the export controls protecting America&rsquo;s AI lead. In the Morning Jolt, Andrew McCarthy called Huang&rsquo;s &ldquo;I didn&rsquo;t get a defensive briefing&rdquo; answer &ldquo;weaselly.&rdquo; That puts the conservative China hawks closer to Chairman Scott than to the president. Trump&rsquo;s defenders argue that Nvidia is a national champion and that an open-ended probe risks hurting a strategic industry. No in-window column turned up at The Dispatch, Reason or the WSJ editorial page.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.cnbc.com/2026/12/04/trump-jensen-huang-nvidia-china.html">CNBC, Dec 4</a>, <a href="https://www.axios.com/2026/12/04/trump-nvidia-impeachment-jensen-huang">Axios, Dec 4</a>, <a href="https://www.yahoo.com/news/politics/articles/trump-prods-congress-end-hearings-204124026.html">Trump prods Congress to end hearings (Yahoo News)</a>, <a href="https://www.hngn.com/articles/274045/20261204/senators-eye-nvidia-board-subpoenas-trump-hedges-huang.htm">HNGN, Dec 4</a>, <a href="https://www.democracynow.org/2026/12/4/nvidia_huang">Democracy Now, Dec 4</a>, <a href="https://www.nationalreview.com/article/huang-s-rough-day">National Review</a>, <a href="https://www.nationalreview.com/the-morning-jolt/all-the-places-nvidia-chips-have-turned-up-where-they-don-t-belong">National Review, Morning Jolt</a> <em>(Read through search excerpts; article pages could not be fetched from this environment.)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">Courts &middot; Arch &middot; Refugees</span>
+          <h2 class="story-headline">Administration appeals Judge Chutkan&rsquo;s order blocking Trump&rsquo;s arch near Arlington, as a Boston judge strikes down its policy of detaining refugees still waiting for green cards</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Friday afternoon, the Trump administration appealed preliminary injunctions issued late Thursday by U.S. District Judge Tanya Chutkan in Washington. The orders bar the administration and the National Park Service from building any structure in Memorial Circle, the site of the planned triumphal arch near Arlington National Cemetery, without congressional authorization. Chutkan wrote that Congress &ldquo;has not enacted any statute authorizing construction of the Arch.&rdquo; She found that the Interior Department&rsquo;s approval likely violates the Commemorative Works Act and called the government&rsquo;s national-security justification &ldquo;vague and inchoate.&rdquo; She also denied a stay pending appeal and allowed nine Kennedy family members to intervene, citing the view from President Kennedy&rsquo;s grave. The order adds to Judge Leonie Brinkema&rsquo;s injunction in Arlington County&rsquo;s case in Virginia, which the administration is appealing to the Fourth Circuit. White House spokesman Davis Ingle said the courts should not be used to &ldquo;politicize a structure designed to unite our nation.&rdquo;</p>
+          <p>Also on Friday, U.S. District Judge Richard Stearns in Massachusetts vacated a February 2026 Department of Homeland Security memo. The memo required refugees who had not obtained green cards within a year of arrival to return to federal custody. Stearns held that the Refugee Act of 1980 and the Immigration and Nationality Act&rsquo;s use of the word &ldquo;custody&rdquo; do not authorize jailing refugees on that basis alone. He granted partial summary judgment to six refugees and two resettlement groups and certified a class. The ruling keeps refugees&rsquo; one-year duty to apply for adjustment of status, and it does not stop DHS from detaining an individual under other provisions. DHS had not said whether it would appeal.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window piece turned up at Mother Jones, Vox, Slate or Guardian Opinion. Left-of-center commentary on the arch, including recent columns in the Washington Post and Richmond Times-Dispatch, has called it a monument to one man&rsquo;s ego beside the nation&rsquo;s most solemn cemetery. The rulings are read as the separation of powers working: Congress, not the president, decides what goes up on federal memorial ground. Immigrant-rights advocates call the refugee ruling a check on an effort to turn lawful, vetted refugees into detainees.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window column turned up at National Review, The Dispatch, Reason or the WSJ editorial page. The White House&rsquo;s line is that an &ldquo;activist district court&rdquo; is blocking a patriotic tribute to the military. On the refugee case, the administration argues that admission is conditional and that reinspection after 12 months is lawful. The conservative critique of district judges issuing sweeping relief, including class-wide vacatur, is likely to come up again as both cases head to appeals courts. Some on the right, including syndicated columnist Mona Charen, have questioned the arch itself, asking what &ldquo;triumph&rdquo; it celebrates.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.spokesman.com/stories/2026/dec/04/trump-administration-appeals-after-federal-judge-b/">AP via Spokesman-Review, Dec 4</a>, <a href="https://www.wral.com/news/ap/b73ee-second-federal-judge-blocks-trumps-proposed-arch-adding-another-barrier-to-the-contentious-project/">AP via WRAL</a>, <a href="https://www.fastcompany.com/91653173/trumps-contentious-arch-now-faces-not-one-but-two-blocks-from-federal-judges">Fast Company</a>, <a href="https://www.wgbh.org/news/local/2026-12-04/mass-judge-strikes-down-trump-administrations-refugee-detention-policy">WGBH, Dec 4</a>, <a href="https://www.ctvnews.ca/world/article/us-judge-strikes-down-trump-administration-policy-that-allows-detention-of-refugees-in-country-legally/">AP via CTV</a>, <a href="https://www.arcamax.com/politics/mod/monacharen/s-4254534">Mona Charen (ArcaMax)</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===================== FOREIGN AFFAIRS ===================== -->
+  <section id="foreign-affairs">
+    <div class="section-header"><span class="section-label">Foreign Affairs</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Iran War &middot; Israel &middot; Strait of Hormuz</span>
+          <h2 class="story-headline">Trump says renewed Israeli strikes on Iran would &ldquo;make sense&rdquo; once Israel forms a new government, as Tehran vows Hormuz stays shut until all seven of its conditions are met</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Friday, President Trump said a resumption of Israeli strikes on Iran &ldquo;would certainly make sense&rdquo; once Israel has a new government, adding, &ldquo;we&rsquo;ll see what happens.&rdquo; Earlier in the week he told Axios that Israel should not attack before a stable government with a clear mandate was in place. AP has reported that caretaker Prime Minister Benjamin Netanyahu came close to ordering a strike but dropped it without U.S. backing, which Netanyahu&rsquo;s office denies. Tehran answered the same day. Mohsen Rezaei, described in reports as Iran&rsquo;s top security official, said the Strait of Hormuz will stay closed until Iran&rsquo;s seven conditions for a ceasefire are met in full, &ldquo;no exceptions, no discounts.&rdquo; The reports did not list the conditions.</p>
+          <p>The fighting at sea continues. Iran&rsquo;s Revolutionary Guard has claimed several more mine strikes on &ldquo;non-compliant&rdquo; tankers, which Reuters could not verify. U.S. Central Command says it destroyed an Iranian mine-laying sea drone on Dec. 3 and that at least 163 vessels have been turned back under the U.S. blockade of Iranian ports. The New York Times reports that U.S.-Iran fighting around the strait is at its highest intensity since the summer. Oil markets were unmoved (see Science &amp; Tech). Trump&rsquo;s comment brings back the prospect of a second front just as the maritime war intensifies, and Iran&rsquo;s maximalist stance leaves little room for the Omani mediation track Bloomberg has described.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.cbsnews.com/live-updates/iran-war-donald-trump-strait-of-hormuz-israel-strikes-doubles-down-demands/">CBS News live updates</a>, <a href="https://www.hngn.com/articles/274042/20261204/iran-says-three-tankers-hit-mines-vows-hormuz-stays-shut.htm">HNGN, Dec 4</a>, <a href="https://urgent.news/2026/12/04/trump-says-renewed-israeli-strikes-on-iran-make-sense-as-tehran-vows">urgent.news, Dec 4</a>, <a href="https://www.aljazeera.com/news/2026/12/4/why-are-attacks-intensifying-in-the-strait-of-hormuz-and-whats-next">Al Jazeera, Dec 4</a>, <a href="https://www.timesofisrael.com/us-iran-fighting-around-hormuz-said-to-reach-highest-intensity-since-summer/">Times of Israel (citing NYT)</a></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Ukraine &middot; Russia &middot; Europe</span>
+          <h2 class="story-headline">U.S., Ukraine, EU, NATO and the E5 say they are &ldquo;fully aligned&rdquo; and urge Moscow to set a date for four-party talks, while London and Paris dismiss a Russian &ldquo;Kaliningrad blockade&rdquo; transcript as a forgery</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>U.S. envoys Steve Witkoff and Jared Kushner held their weekly strategy session on Friday with Ukraine, the E5 (Britain, France, Germany, Italy and Poland), NATO and the EU. The session covered recent U.S. contacts with Russia and security guarantees for Ukraine. Afterwards the participants said they were &ldquo;fully aligned and fully prepared&rdquo; for envoy-level talks among Ukraine, Russia, the United States and Europe, and urged Moscow to agree on a date &ldquo;without delay.&rdquo; No date or venue has been set. The last U.S.-brokered round, in Abu Dhabi on Nov. 10&ndash;11, ended without a breakthrough. Reports differ on whether Friday&rsquo;s meeting was held in person in Washington or by video.</p>
+          <p>Relations between Moscow and Europe are also worsening. Russia summoned the British and French ambassadors over a purported transcript, first posted on an anonymous Medium account, in which Prime Minister Burnham and President Macron supposedly discussed fighting on until 2029 and blockading Kaliningrad and Crimea. Both governments said they &ldquo;vehemently deny the existence of this call.&rdquo; Foreign Secretary Ed Miliband called it &ldquo;transparent and ridiculous nonsense,&rdquo; and France called it a &ldquo;crude forgery.&rdquo; The Kremlin says it has &ldquo;no doubt&rdquo; the call took place. The Western push for talks comes after three days of daytime Russian strikes this week. The UN says at least 33 people were killed in Kyiv, Kharkiv and Zaporizhzhia, among the heaviest daytime attacks on Kyiv since 2022. Moscow has a pretext, in the disputed transcript, to say Europe wants a longer war just as the West tries to show a united front.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://pajhwok.com/2026/12/05/europe-ukraine-urge-russia-to-begin-peace-talks-amid-rising-tensions/">Pajhwok, Dec 5</a>, <a href="https://www.kyivpost.com/post/92137">Kyiv Post</a>, <a href="https://unn.ua/en/news/europe-nato-and-ukraine-called-on-russia-to-hold-peace-talks-without-delay-following-a-meeting-with-the-us">UNN</a>, <a href="https://www.pravda.com.ua/eng/news/2026/12/04/8066126/">Ukrainska Pravda, Dec 4</a>, <a href="https://www.washingtonexaminer.com/news/world/4823403/uk-france-say-russia-new-low-kaliningrad-annexation-rumors/">Washington Examiner</a>, <a href="https://kyivpost.com/post/92095">Kyiv Post (UN casualty count)</a> <em>(No in-window BBC/Reuters page could be retrieved; facts cross-checked across outlets.)</em></div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===================== SCIENCE, TECH, ENERGY & CLIMATE ===================== -->
+  <section id="science-tech">
+    <div class="section-header"><span class="section-label">Science, Tech, Energy &amp; Climate</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Tech &middot; Semiconductors</span>
+          <h2 class="story-headline">TSMC breaks ground on its fifth Arizona fab with Trump, who claims a $365 billion total; TSMC says its official figure is still $265 billion</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Friday, TSMC broke ground on the fifth chip fab at its north Phoenix campus, with President Trump, TSMC CEO C.C. Wei, Commerce Secretary Howard Lutnick, Apple&rsquo;s Tim Cook, AMD&rsquo;s Lisa Su, Broadcom&rsquo;s Hock Tan and Qualcomm&rsquo;s Cristiano Amon in attendance. Trump announced a 900-acre &ldquo;South Campus&rdquo; and said TSMC&rsquo;s total Arizona investment was now &ldquo;a staggering &mdash; well now it&rsquo;s $365 billion,&rdquo; calling it the largest industrial investment in U.S. history. The numbers do not agree. CNBC and Fox Business reported a $100 billion addition, but TSMC told Reuters its &ldquo;official investment in Arizona remains US$265 billion,&rdquo; and Bloomberg said Trump had inflated the figure. A White House official later repeated the $365 billion number.</p>
+          <p>Leading-edge chipmaking is the core of the administration&rsquo;s plan to bring AI hardware back to the U.S., and Arizona is its largest test. AP noted that the event was a chance to turn the AI conversation back to jobs after a week of hearings about Nvidia chips reaching China. Whatever the headline total, the expansion makes TSMC&rsquo;s Phoenix site one of the largest concentrations of advanced fabs outside Taiwan.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.cnbc.com/2026/12/04/tsmc-arizona-groundbreaking-trump-su.html">CNBC, Dec 4</a>, <a href="https://www.bloomberg.com/news/articles/2026-12-04/trump-to-tout-tsmc-plant-even-as-nvidia-scandal-clouds-ai-bet">Bloomberg, Dec 4</a>, <a href="https://www.azfamily.com/2026/12/04/trump-tech-ceos-celebrate-tsmcs-expanded-arizona-chip-plant-groundbreaking/">AZFamily, Dec 4</a>, <a href="https://www.benzinga.com/markets/tech/26/12/63899865/tsmc-arizona-chips-trump-intel">Benzinga (TSMC statement to Reuters)</a>, <a href="https://www.pbs.org/newshour/politics/watch-live-trump-speaks-at-arizona-computer-chip-factory-groundbreaking-in-wake-of-nvidia-scrutiny">AP via PBS NewsHour</a></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Biomedicine &middot; FDA</span>
+          <h2 class="story-headline">FDA grants accelerated approval to tirabrutinib, the first drug specifically for primary central nervous system lymphoma</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>The FDA has granted accelerated approval to tirabrutinib, sold as Velexbru by Ono Pharmaceutical and its U.S. subsidiary Deciphera, for adults with primary central nervous system lymphoma (PCNSL) who have had at least one prior regimen containing high-dose methotrexate. PCNSL is a rare, aggressive non-Hodgkin lymphoma confined to the brain, spinal cord or eyes, with about 1,500 new U.S. cases a year. Until now no drug had been approved specifically for it. Tirabrutinib is an oral BTK inhibitor, part of the drug class that blocks a signal B cells need to grow, and it is designed to reach the central nervous system.</p>
+          <p>The approval rests on Part A of the single-arm phase 2 PROSPECT trial in 47 adults, which reported a 68% response rate at 480 mg once daily. Because the approval is accelerated, continued approval depends on a confirmatory trial showing clinical benefit. STAT led its Friday biotech newsletter with the decision. For patients who relapse after methotrexate, the standard options have been off-label drugs and further chemotherapy.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.statnews.com/2026/12/04/biotech-news-fda-approves-first-drug-for-cns-lymphoma/">STAT Readout, Dec 4</a>, <a href="https://www.mskcc.org/news/fda-approves-tirabrutinib-for-primary-central-nervous-system-lymphoma">Memorial Sloan Kettering</a>, <a href="https://www.oncologynewscentral.com/drugs/info/fda-approves-first-therapy-for-primary-cns-lymphoma">Oncology News Central</a></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Energy &middot; Oil Markets</span>
+          <h2 class="story-headline">Oil ends the week lower despite Iran&rsquo;s mine claims in Hormuz, as a U.S. inventory build and expectations of a 2027 surplus outweigh war risk</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Brent crude ended Friday lower on the day and down for the week, even as Iran&rsquo;s Revolutionary Guard claimed more tanker mine strikes in the Strait of Hormuz that Reuters could not verify. Bloomberg reported that Brent fell 1.4% to settle just under $92 a barrel. Other trackers put the weekly decline at about 4%. Reported settlement figures differ by a dollar or more across outlets, so treat them as approximate. Prices had jumped 4.8% on Dec. 1 on the first reports of mine strikes and then gave back the gains. Traders pointed to a larger-than-expected U.S. crude inventory build and forecasts of surplus supply in 2027.</p>
+          <p>The market&rsquo;s indifference stands out given that one of the world&rsquo;s main oil chokepoints is effectively closed and fighting there is at its most intense since summer. Analysts say the cost is showing up in freight and war-risk insurance rather than in crude futures. Last month the IEA warned that the Middle East crisis has slowed coal&rsquo;s decline by pushing some gas-dependent markets back toward coal, so the war&rsquo;s effect on energy may show up more in the fuel mix than in the price of a barrel.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://finscans.com/news/2026/12/04/oil-prices-slide-as-markets-dismiss-irans-unverified-tanker">FinScans, Dec 4</a>, <a href="https://wisevoter.com/world/2026/12/04/oil-falls-hormuz-attack-claims">Wisevoter, Dec 4</a>, <a href="https://newsghana.com.gh/oil-slips-despite-irans-hormuz-tanker-mine-claim/">News Ghana (Reuters)</a>, <a href="https://hdfcsky.com/news/brent-crude-falls-4percent-to-91-39-as-3-3-million-barrel-us-inventory-build-counters-hormuz-attacks">HDFC Sky</a>, <a href="https://www.iea.org/reports/electricity-mid-year-update-2026/executive-summary">IEA Electricity Mid-Year Update 2026</a> <em>(Settlement figures differ across reports.)</em></div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===================== SPORTS ===================== -->
+  <section id="sports">
+    <div class="section-header"><span class="section-label">Sports</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">College Football &middot; Championship Friday</span>
+          <h2 class="story-headline">Utah erases a 19-point deficit to beat Texas Tech 34&ndash;33 on a touchdown with three seconds left for the Big 12 title; Boise State takes the Pac-12</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>At AT&amp;T Stadium on Friday night, No. 2 Utah stayed unbeaten and won the Big 12 championship, beating Texas Tech 34&ndash;33. Quarterback Devon Dampier scored on a touchdown with three seconds left to finish a comeback from 19 points down. The winning drive covered 69 yards in 13 plays and included a 25-yard Dampier run and a fourth-and-8 conversion. The win gives Utah the Big 12&rsquo;s automatic College Football Playoff berth. Outlets ranked Texas Tech No. 8 or No. 9 going in.</p>
+          <p>In the Pac-12 title game, No. 23 Boise State beat San Diego State 28&ndash;17 for its fourth straight conference championship, and AP said the win likely secures a playoff spot. Elsewhere on Friday, Georgia Southern routed Louisiana Tech 41&ndash;17 for the Sun Belt title and Jacksonville State beat Liberty on a walk-off field goal in Conference USA. In the NBA Cup quarterfinals, Victor Wembanyama scored 40 as San Antonio beat Dallas 129&ndash;122, and Atlanta eliminated Philadelphia 107&ndash;98.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.local10.com/sports/2026/12/05/utah-devon-dampier-rally-for-34-33-win-over-texas-tech-on-td-with-3-seconds-left-for-big-12-title/">AP via Local10, Dec 5</a>, <a href="https://www.cbssports.com/college-football/gametracker/recap/NCAAF_20261204_SDSU@BOISE/">CBS Sports recap, Dec 4</a>, <a href="https://sitkasentinel.com/stories/no-23-boise-state-beats-san-diego-state-28-17-in-pac-12-title-game-to-likely-wrap-up-playoff-spot,191017">AP via Sitka Sentinel</a>, <a href="https://www.cbssports.com/nba/gametracker/boxscore/NBA_20261204_SA@DAL/">CBS Sports, Spurs&ndash;Mavericks, Dec 4</a>, <a href="https://www.cbssports.com/nba/gametracker/boxscore/NBA_20261204_PHI@ATL/">CBS Sports, 76ers&ndash;Hawks, Dec 4</a></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">English Football &middot; Premier League</span>
+          <h2 class="story-headline">Xabi Alonso calls talk that his Chelsea job is in danger &ldquo;more paper talk than real talk&rdquo; before Saturday&rsquo;s lunchtime meeting with Liverpool</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Chelsea host Liverpool at Stamford Bridge at 12:30 GMT on Saturday to open Matchweek 14, and the pressure is on Alonso against his old club. Asked at his pre-match press conference whether his job was under threat, Alonso said: &ldquo;That&rsquo;s more paper talk than real talk.&rdquo; He added that he speaks with the ownership regularly. A late winner in midweek gave Chelsea a 2&ndash;1 win over Crystal Palace and ended a three-match losing run. Without it, Chelsea would have lost six of their last seven. Unconfirmed reports said the club had discussed his future internally. Chelsea have conceded 24 goals in 13 league games and sit six points behind Liverpool. Jamie Gittens is close to returning, while Jo&atilde;o Pedro and Reece James remain out.</p>
+          <p>The result matters at the top too. Liverpool are chasing leaders Arsenal, whose lead has shrunk to four points after four straight draws. Manchester United, now under Mauricio Pochettino, are in the relegation zone. The north London derby on Sunday is the weekend&rsquo;s other big game (see below).</p>
+        </div>
+        <div class="sources">Sources: <a href="https://thefalse9.com/2026/12/xabi-alonso-chelsea-job-paper-talk-liverpool-5-december.html">The False 9, Dec 5</a>, <a href="https://sports.yahoo.com/soccer/articles/xabi-alonso-dismisses-noise-chelsea-173506883.html">Yahoo Sports (PA)</a>, <a href="https://www.chelseafc.com/en/match/chelsea-vs-liverpool-english-premier-league-2026-12-05">Chelsea FC match centre</a> <em>(No BBC Sport page could be retrieved from this environment.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Arsenal &middot; North London Derby</span>
+          <h2 class="story-headline">Arteta says even one draw is &ldquo;frustrating at this football club&rdquo; and praises De Zerbi&rsquo;s &ldquo;immense quality&rdquo; before Sunday&rsquo;s trip to Spurs</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>At his pre-derby press conference on Friday, Mikel Arteta said it is frustrating &ldquo;to have one draw at this football club, let alone four.&rdquo; Arsenal have gone four games without a win in all competitions: Newcastle, Borussia Dortmund, Manchester City and Wednesday&rsquo;s 1&ndash;1 with Brentford. He said he had calmed down since the Brentford equalizer, which came after Arsenal lost a loose ball following their own throw-in, and that the players were angrier about it than he was. He also said the team knows its current level is &ldquo;not enough at this moment.&rdquo; He praised Roberto De Zerbi, who will manage his first north London derby, as a coach of &ldquo;immense quality&rdquo; and said &ldquo;you immediately know he&rsquo;s in charge.&rdquo; Spurs were bottom in September and have climbed to eighth.</p>
+          <p>Arsenal are still top, four points clear, and haven&rsquo;t lost to Spurs in the league since May 2022. Bukayo Saka and Mart&iacute;n Zubimendi remain the only absentees. Arteta said Declan Rice&rsquo;s involvement depends on how he trains, and he must choose between William Saliba and Ezri Konsa at centre-back. Kickoff is 16:30 GMT on Sunday. Arseblog&rsquo;s derby-week pieces could not be retrieved from this environment. Its most recent injury update, published before the Brentford game, had Zubimendi a few weeks away with a hamstring problem picked up on Spain duty.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.vavel.com/en/football/2026/12/04/arsenal/1282208-tottenham-hotspur-vs-arsenal-four-draws-and-a-derby.html">VAVEL, Dec 4</a>, <a href="https://uk.sports.yahoo.com/news/arsenal-aim-turn-draw-anger-162703672.html">Yahoo Sports (PA)</a>, <a href="https://www.skysports.com/football/video/13619949/mike-arteta-targets-derby-response-to-end-draw-run-and-praises-rorberto-de-zerbi-for-his-playing-style-at-spurs">Sky Sports</a>, <a href="https://www.arsenal.com/news/every-word-from-mikel-artetas-pre-tottenham-presser-agz2r3U6s7Q3">Arsenal.com presser</a>, <a href="https://arseblog.news/2026/12/arteta-provides-injury-update-ahead-of-brentford-visit/">Arseblog News</a> <em>(The Athletic&rsquo;s Arsenal desk could not be retrieved.)</em></div>
+      </div>
+    </details>
+  </section>
+
+<!-- MORNING:END -->
+
+  <footer class="colophon">
+    <div>Tailored News &middot; A personal front page</div>
+    <div>Facts from Tier-1 wire/news desks; Left/Right takes synthesized from opinion outlets and never used to select stories.</div>
+    <div><a href="history-and-ideas.html">History &amp; Ideas &rarr;</a></div>
+  </footer>
+
+</main>
+
+<script>
+  /* Theme toggle: overrides prefers-color-scheme and persists the choice. */
+  (function () {
+    var btn = document.querySelector('.theme-toggle');
+    var label = btn.querySelector('.theme-toggle-label');
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    function current() {
+      var explicit = document.documentElement.getAttribute('data-theme');
+      return explicit || (mq.matches ? 'dark' : 'light');
+    }
+    function sync() { label.textContent = current() === 'dark' ? 'Dark' : 'Light'; }
+    btn.addEventListener('click', function () {
+      var next = current() === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('brief-theme', next); } catch (e) {}
+      sync();
+    });
+    mq.addEventListener('change', sync);
+    sync();
+  })();
+</script>
+</body>
+</html>
