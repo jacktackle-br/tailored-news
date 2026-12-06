@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>History &amp; Ideas — Tailored News</title>
+<script>
+  /* Set the reader's saved theme before first paint (no flash). */
+  try { var t = localStorage.getItem('brief-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+</script>
+<style>
+  /* ============================================================
+     TAILORED NEWS — History & Ideas (weekly)
+     Shares the daily-brief design system verbatim.
+     ============================================================ */
+  :root {
+    --paper:        #f4efe4;
+    --paper-raised: #faf6ec;
+    --ink:          #211c15;
+    --ink-soft:     #57503f;
+    --ink-faint:    #8a8272;
+    --rule:         #ddd4c0;
+    --rule-soft:    #e7dfce;
+    --accent:       #9a4a2f;
+    --take-left:    #5a6b7a;
+    --take-right:   #8a7350;
+    --take-left-bg:  #eef0ef;
+    --take-right-bg: #f3ede1;
+
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua",
+             Georgia, Cambria, "Times New Roman", Times, serif;
+    --mono:  ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas,
+             "Liberation Mono", monospace;
+
+    --measure: 34rem;
+    --pad: clamp(1.25rem, 5vw, 2.5rem);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper:        #17140f;
+      --paper-raised: #201c15;
+      --ink:          #ece5d6;
+      --ink-soft:     #b3aa96;
+      --ink-faint:    #7c7361;
+      --rule:         #3a3427;
+      --rule-soft:    #2c281f;
+      --accent:       #d68a5f;
+      --take-left:    #7f92a3;
+      --take-right:   #b39a6f;
+      --take-left-bg:  #1c1f22;
+      --take-right-bg: #221d13;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper:        #17140f;
+    --paper-raised: #201c15;
+    --ink:          #ece5d6;
+    --ink-soft:     #b3aa96;
+    --ink-faint:    #7c7361;
+    --rule:         #3a3427;
+    --rule-soft:    #2c281f;
+    --accent:       #d68a5f;
+    --take-left:    #7f92a3;
+    --take-right:   #b39a6f;
+    --take-left-bg:  #1c1f22;
+    --take-right-bg: #221d13;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--serif);
+    font-size: 1.125rem;
+    line-height: 1.62;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: "kern" 1, "liga" 1;
+  }
+
+  .page {
+    max-width: calc(var(--measure) + var(--pad) * 2);
+    margin: 0 auto;
+    padding: 0 var(--pad) 5rem;
+  }
+
+  /* ---------- Masthead ---------- */
+  .masthead {
+    text-align: center;
+    padding: 2.75rem 0 1.5rem;
+  }
+  .masthead-title {
+    font-size: clamp(2.5rem, 11vw, 4rem);
+    line-height: 0.95;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    margin: 0;
+  }
+  .masthead-subtitle {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-top: 0.7rem;
+  }
+  .masthead-rule {
+    border: 0;
+    border-top: 1px solid var(--ink);
+    border-bottom: 1px solid var(--ink);
+    height: 4px;
+    margin: 1.25rem auto 0;
+  }
+  .masthead-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-top: 0.75rem;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+  }
+  .masthead-date { white-space: nowrap; }
+  .masthead-link {
+    color: var(--accent);
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+    white-space: nowrap;
+    transition: border-color 0.15s;
+  }
+  .masthead-link:hover { border-bottom-color: var(--accent); }
+
+  /* ---------- Standfirst ---------- */
+  .standfirst {
+    max-width: 30rem;
+    margin: 2.5rem auto 0;
+    text-align: center;
+    font-style: italic;
+    font-size: 1.2rem;
+    line-height: 1.55;
+    color: var(--ink-soft);
+    text-wrap: pretty;
+  }
+
+  /* ---------- Section ---------- */
+  .section { margin-top: 3rem; }
+
+  /* ---------- Essay (story) ---------- */
+  .story {
+    border-top: 1px solid var(--rule-soft);
+    padding: 0.35rem 0;
+  }
+  .story:first-of-type {
+    border-top: 4px double var(--rule);
+    margin-top: 2.5rem;
+  }
+
+  .story > summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 1.4rem 0;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: start;
+    gap: 1rem;
+  }
+  .story > summary::-webkit-details-marker { display: none; }
+
+  .story-domain {
+    display: block;
+    font-family: var(--mono);
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 0.55rem;
+  }
+  .story-headline {
+    font-size: clamp(1.5rem, 5.5vw, 1.95rem);
+    line-height: 1.16;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin: 0;
+    text-wrap: balance;
+  }
+  .story-toggle {
+    font-family: var(--mono);
+    font-size: 1.4rem;
+    line-height: 1;
+    color: var(--ink-faint);
+    margin-top: 0.15rem;
+    transition: transform 0.2s ease;
+    user-select: none;
+  }
+  .story[open] .story-toggle { transform: rotate(45deg); }
+
+  .story-body { padding-bottom: 1.75rem; }
+  .story-body p { margin: 0 0 1.1rem; }
+  .story-body p:last-child { margin-bottom: 0; }
+  /* essayistic drop-cap on the opening paragraph */
+  .story-body > p:first-child::first-letter {
+    font-size: 3.1rem;
+    line-height: 0.8;
+    float: left;
+    padding: 0.05em 0.12em 0 0;
+    font-weight: 600;
+    color: var(--accent);
+  }
+  .sources {
+    font-family: var(--mono);
+    font-size: 0.64rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin-top: 1.4rem;
+    padding-top: 0.6rem;
+    border-top: 1px dashed var(--rule);
+  }
+  .sources a { color: var(--accent); text-decoration: none; }
+
+  /* ---------- Footer ---------- */
+  .colophon {
+    margin-top: 4rem;
+    padding-top: 1.5rem;
+    border-top: 4px double var(--rule);
+    font-family: var(--mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    text-align: center;
+    line-height: 1.8;
+  }
+  .colophon a { color: var(--accent); text-decoration: none; }
+
+  @media (min-width: 720px) {
+    body { font-size: 1.1875rem; }
+  }
+
+  /* ---------- Theme toggle ---------- */
+  .theme-toggle {
+    position: fixed;
+    top: 0.9rem;
+    right: 0.9rem;
+    z-index: 20;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.8rem;
+    font-family: var(--mono);
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    background: var(--paper-raised);
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .theme-toggle:hover { color: var(--accent); border-color: var(--accent); }
+  .theme-toggle-dot {
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 50%;
+    border: 1px solid currentColor;
+    background: linear-gradient(90deg, currentColor 0 50%, transparent 50% 100%);
+  }
+</style>
+</head>
+<body>
+
+  <button class="theme-toggle" type="button" aria-label="Toggle light or dark theme">
+    <span class="theme-toggle-dot" aria-hidden="true"></span>
+    <span class="theme-toggle-label">Light</span>
+  </button>
+
+<main class="page">
+
+  <!-- ===================== MASTHEAD ===================== -->
+  <header class="masthead">
+    <h1 class="masthead-title">History &amp; Ideas</h1>
+    <div class="masthead-subtitle">A weekly reading from Tailored News</div>
+    <hr class="masthead-rule">
+    <div class="masthead-meta">
+      <span class="masthead-date">Week of November 29, 2026</span>
+      <!-- edition: Sunday, December 6, 2026 -->
+      <a class="masthead-link" href="index.html">&larr; Back to the daily brief</a>
+    </div>
+  </header>
+
+  <p class="standfirst">Three stories about where the boundaries fall: a pope ruling that there is no appeal, two Maya royal tombs that may show how far a Mexican superpower&rsquo;s influence reached, and a star map so precise that it finds black holes by the way their companions wobble.</p>
+
+  <section class="section">
+
+    <!-- ESSAY 1 -->
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-domain">Religion &middot; Church Law</span>
+          <h2 class="story-headline">With no appeal allowed, Pope Leo XIV confirms the schism of the Society of St. Pius X, saying the ruling &ldquo;closes the question&rdquo; but &ldquo;does not close the doors&rdquo;</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <p>The Vatican published a declaration this week titled <em>Gravis vulneris</em>, &ldquo;of a grave wound.&rdquo; It was issued by the Dicastery for the Doctrine of the Faith, and Pope Leo XIV approved it on Nov. 25 <em>in forma specifica</em>. That means the pope adopted it as his own act, so under church law there is no appeal. The declaration responds to the Society of St. Pius X&rsquo;s consecration of four bishops without papal mandate on July 1. It holds that the society&rsquo;s clergy are excommunicated for schism. It also says any layperson who adheres to the fraternity &ldquo;in an explicit, stable and notorious way&rdquo; is schismatic. The practical effect is significant. Pope Francis had granted SSPX priests faculties to hear confessions and witness marriages validly, and those no longer apply.</p>
+        <p>The ruling is worth attention because of how it works, not only what it decides. The Vatican rarely closes off appeals this way. Doing so turns a long, uneasy coexistence, part reconciliation and part tolerated rebellion, into a clear legal boundary. The society&rsquo;s Dec. 3 statement says Rome is avoiding a doctrinal argument by declaring appeals inadmissible without engaging its objections. Cardinal V&iacute;ctor Manuel Fern&aacute;ndez answered in advance: the declaration &ldquo;closes the question&rdquo; but &ldquo;does not close the doors,&rdquo; and uncertain laypeople can go to their bishop. Leo&rsquo;s papacy has been organized around unity, and this case asks what unity means when one side has formally declined it. His answer is firm on authority and open to the individual faithful.</p>
+        <div class="sources">Sources: <a href="https://www.americamagazine.org/vatican-dispatch/2026/12/01/pope-leo-sspx-excommunication-schism-vatican/">America Magazine, Dec 1</a>, <a href="https://www.americamagazine.org/podcasts/2026/12/04/pope-leo-confirms-sspx-excommunications/">America Magazine podcast, Dec 4</a>, <a href="https://www.examiner.org.hk/2026/12/04/pope-leo-closes-the-door-on-sspx-excommunications-confirmed-no-appeal-allowed/news/international/">Sunday Examiner (Hong Kong), Dec 4</a>, <a href="https://religionnews.com/category/news/">Religion News Service</a>, <a href="https://crisismagazine.com/podcast/romes-final-word-on-the-sspx-what-catholics-should-do-now">Crisis Magazine</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <!-- ESSAY 2 -->
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-domain">History &middot; Archaeology &middot; Mesoamerica</span>
+          <h2 class="story-headline">Two intact Maya royal tombs, and nearby a pit holding at least 90 people with ties to Teotihuacan, reopen the question of how far central Mexico&rsquo;s great city reached</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <p>Guatemala&rsquo;s culture ministry announced on Thursday that the Holmul Archaeological Project, excavating in Pet&eacute;n near the Belize border, found two royal tombs that had not been opened in about 1,500 years. They lie beneath a looted palace at La Honradez and date to roughly A.D. 300&ndash;400. Inside were a jade pendant linked to the rain god Chaak, a seashell necklace and 13 ceramic vessels. The team also found what it calls the oldest griddle, or comal, yet documented in the Maya lowlands. That is a small find with large implications for the history of the tortilla. About eight kilometers away, at Chochkitam, a shaft roughly nine to ten meters deep inside a pyramid held the remains of at least 90 people. Ars Technica, citing National Geographic, puts the count above 100. The remains show signs of cremation and sacrifice.</p>
+        <p>The pit is the more important find. It held green obsidian from Pachuca, a vessel showing warriors, and individuals with cranial and dental modifications associated with Teotihuacan, the huge city near present-day Mexico City that dominated Mesoamerica in these centuries. Since the 1990s, scholars have argued over the &ldquo;entrada&rdquo; of A.D. 378, when Teotihuacan-linked figures appear to have taken over the dynasty at nearby Tikal. Was it conquest, alliance or cultural prestige? A mass ritual deposit full of Teotihuacan markers, in a small center near Tikal at about the right time, is new evidence. The team plans strontium-isotope and DNA analyses to find out whether these people grew up in central Mexico or were locals who adopted its customs. That result could help settle whether the Maya lowlands were invaded or influenced.</p>
+        <div class="sources">Sources: <a href="https://cyprus-mail.com/2026/12/03/archaeologists-find-two-royal-tombs-at-maya-sites-in-guatemala">Reuters via Cyprus Mail, Dec 3</a>, <a href="https://kfgo.com/2026/12/03/archaeologists-find-two-royal-tombs-at-maya-sites-in-guatemala/">Reuters via KFGO, Dec 3</a>, <a href="https://www.yahoo.com/news/science/articles/archaeologists-two-royal-tombs-maya-205344221.html">Archaeologists find two royal tombs (Yahoo News)</a>, <a href="https://arkeonews.net/two-royal-tombs-sealed-for-over-1500-years-discovered-beneath-an-ancient-maya-palace/">Arkeonews</a>, <a href="https://curiosmos.com/la-honradez-maya-royal-tombs/">Curiosmos</a> <em>(Read through search excerpts; the link to the A.D. 378 Tikal &ldquo;entrada&rdquo; is context, not a claim made by the excavators.)</em></div>
+      </div>
+    </details>
+
+    <!-- ESSAY 3 -->
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-domain">Physical Sciences &middot; Astronomy</span>
+          <h2 class="story-headline">Gaia&rsquo;s fourth data release maps about two billion stars from 66 months of watching and turns up 23 previously unknown dormant black holes, found only by the stars circling them</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <p>The European Space Agency published Gaia Data Release 4 on Dec. 2. It covers 66 months of observations, about half of the spacecraft&rsquo;s working life, and lists 2,825,836,030 sources, about two billion of them high-quality stellar measurements. At around 400 terabytes, it is the most extensive survey yet of the Milky Way and its surroundings. For the first time, ESA has also published the individual measurements behind the catalog, the &ldquo;epoch data.&rdquo; Anyone can now see how each star moved over five and a half years, instead of only Gaia&rsquo;s fitted summary of that motion.</p>
+        <p>The most striking result comes from that motion. Astronomers report 23 previously unknown dormant stellar-mass black holes in the galaxy, each more than five times the Sun&rsquo;s mass. That brings the known population of such objects, which emit no light, to 26. A black hole that isn&rsquo;t feeding gives off nothing. These were found only because a visible companion star traces a small, regular wobble around an unseen partner too heavy to be anything else. The release shows what patient, repeated measurement can do: a precise map of where things are also reveals what can&rsquo;t be seen. The second half of Gaia&rsquo;s observations is still being processed and is due as DR5 by the end of 2030.</p>
+        <div class="sources">Sources: <a href="https://newslantern.com/news/26656/2026-12-04/esa-releases-gaia-dr4-the-most-detailed-map-of-2-8-billion-stars-in">NewsLantern, Dec 4</a>, <a href="https://www.theglobalspy.com/2026/12/gaia-dr4-esa-releases-biggest-map-of.html">The Global Spy, Dec 2026</a>, <a href="https://zah.uni-heidelberg.de/news/detail/gaia-dr4-two-billion-star-map-of-our-galaxy-and-beyond-released">Heidelberg University (ZAH)</a>, <a href="https://www.cosmos.esa.int/web/gaia/dr4-stars">ESA Gaia DR4</a>, <a href="https://casrai.org/news/esa-gaia-dr4-26-dormant-black-holes-two-billion-stars-2026">CASRAI</a> <em>(Read through search excerpts; outlets differ on 23 new versus 26 total black holes. Both figures are given here.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+
+  <footer class="colophon">
+    <div>Tailored News &middot; History &amp; Ideas &middot; Weekly</div>
+    <div><a href="index.html">&larr; Return to the daily brief</a></div>
+  </footer>
+
+</main>
+
+<script>
+  /* Theme toggle: overrides prefers-color-scheme and persists the choice. */
+  (function () {
+    var btn = document.querySelector('.theme-toggle');
+    var label = btn.querySelector('.theme-toggle-label');
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    function current() {
+      var explicit = document.documentElement.getAttribute('data-theme');
+      return explicit || (mq.matches ? 'dark' : 'light');
+    }
+    function sync() { label.textContent = current() === 'dark' ? 'Dark' : 'Light'; }
+    btn.addEventListener('click', function () {
+      var next = current() === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('brief-theme', next); } catch (e) {}
+      sync();
+    });
+    mq.addEventListener('change', sync);
+    sync();
+  })();
+</script>
+
+</body>
+</html>
