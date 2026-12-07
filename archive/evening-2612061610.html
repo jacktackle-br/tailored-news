@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tailored News — Daily Brief</title>
+<script>
+  /* Set the reader's saved theme before first paint (no flash). */
+  try { var t = localStorage.getItem('brief-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+</script>
+<style>
+  /* ============================================================
+     TAILORED NEWS — canonical template (design handoff v1)
+     Self-contained: system fonts, inline CSS, no dependencies.
+     ============================================================ */
+  :root {
+    --paper:        #f4efe4;
+    --paper-raised: #faf6ec;
+    --ink:          #211c15;
+    --ink-soft:     #57503f;
+    --ink-faint:    #8a8272;
+    --rule:         #ddd4c0;
+    --rule-soft:    #e7dfce;
+    --accent:       #9a4a2f;   /* muted sienna — links, dividers */
+    --take-left:    #5a6b7a;   /* cool slate edge */
+    --take-right:   #8a7350;   /* warm stone edge */
+    --take-left-bg:  #eef0ef;
+    --take-right-bg: #f3ede1;
+
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua",
+             Georgia, Cambria, "Times New Roman", Times, serif;
+    --mono:  ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas,
+             "Liberation Mono", monospace;
+
+    --measure: 34rem;
+    --pad: clamp(1.25rem, 5vw, 2.5rem);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper:#17140f; --paper-raised:#201c15; --ink:#ece5d6; --ink-soft:#b3aa96;
+      --ink-faint:#7c7361; --rule:#3a3427; --rule-soft:#2c281f; --accent:#d68a5f;
+      --take-left:#7f92a3; --take-right:#b39a6f; --take-left-bg:#1c1f22; --take-right-bg:#221d13;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper:#17140f; --paper-raised:#201c15; --ink:#ece5d6; --ink-soft:#b3aa96;
+    --ink-faint:#7c7361; --rule:#3a3427; --rule-soft:#2c281f; --accent:#d68a5f;
+    --take-left:#7f92a3; --take-right:#b39a6f; --take-left-bg:#1c1f22; --take-right-bg:#221d13;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: var(--serif); font-size: 1.125rem; line-height: 1.62;
+    text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased;
+    font-feature-settings: "kern" 1, "liga" 1;
+  }
+  .page { max-width: calc(var(--measure) + var(--pad) * 2); margin: 0 auto; padding: 0 var(--pad) 5rem; }
+
+  /* ---------- Masthead ---------- */
+  .masthead { text-align: center; padding: 2.75rem 0 1.5rem; }
+  .masthead-title { font-size: clamp(2.5rem, 11vw, 4rem); line-height: 0.95; font-weight: 700; letter-spacing: 0.01em; margin: 0; }
+  .masthead-rule { border: 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); height: 4px; margin: 1.25rem auto 0; }
+  .masthead-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; margin-top: 0.75rem; font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-faint); }
+  .masthead-date { white-space: nowrap; }
+  .masthead-link { color: var(--accent); text-decoration: none; border-bottom: 1px solid transparent; white-space: nowrap; transition: border-color 0.15s; }
+  .masthead-link:hover { border-bottom-color: var(--accent); }
+
+  /* ---------- Edition band (Evening / Morning dividers) ---------- */
+  .edition-band { text-align: center; margin: 1.25rem 0 2.5rem; }
+  .edition-band .kick { display: block; font-family: var(--mono); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); }
+  .edition-band .big { display: block; font-size: 1.7rem; font-weight: 700; letter-spacing: -0.01em; margin-top: 0.3rem; }
+  .edition-band .when { display: block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-top: 0.4rem; }
+  .edition-band .barred { display: flex; align-items: center; gap: 1rem; justify-content: center; }
+  .edition-band .barred::before, .edition-band .barred::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+  .edition-return { margin-top: 3.5rem; padding-top: 1.5rem; border-top: 4px double var(--rule); text-align: center; font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); }
+
+  /* ---------- Section ---------- */
+  .section { margin-top: 3.25rem; }
+  .section-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+  .section-label { font-family: var(--mono); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); white-space: nowrap; }
+  .section-header::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+
+  /* ---------- Story ---------- */
+  .story { border-top: 1px solid var(--rule-soft); padding: 0.35rem 0; }
+  .story:first-of-type { border-top: 0; }
+  .story > summary { list-style: none; cursor: pointer; padding: 0.9rem 0; display: grid; grid-template-columns: 1fr auto; align-items: start; gap: 1rem; }
+  .story > summary::-webkit-details-marker { display: none; }
+  .story-headline { font-size: clamp(1.4rem, 5vw, 1.7rem); line-height: 1.18; font-weight: 600; letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+  .story-kicker { display: block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 0.45rem; }
+  .story-toggle { font-family: var(--mono); font-size: 1.4rem; line-height: 1; color: var(--ink-faint); margin-top: 0.15rem; transition: transform 0.2s ease; user-select: none; }
+  .story[open] .story-toggle { transform: rotate(45deg); }
+  .story-body { padding-bottom: 1.5rem; }
+  .story-body p { margin: 0 0 1rem; }
+  .story-body p:last-child { margin-bottom: 0; }
+  .facts { color: var(--ink); }
+  .sources { font-family: var(--mono); font-size: 0.64rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-faint); margin-top: 1.1rem; padding-top: 0.6rem; border-top: 1px dashed var(--rule); }
+  .sources a { color: var(--accent); text-decoration: none; }
+
+  /* ---------- Takes ---------- */
+  .takes { margin-top: 1.4rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
+  @media (max-width: 33rem) { .takes { grid-template-columns: 1fr; } }
+  .take { padding: 0.9rem 1.1rem; border-radius: 2px; font-size: 1rem; line-height: 1.55; }
+  .take p { margin: 0 0 0.7rem; }
+  .take p:last-child { margin-bottom: 0; }
+  .take-label { display: block; font-family: var(--mono); font-size: 0.64rem; font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; color: var(--ink-soft); }
+  .take--left { background: var(--take-left-bg); border-left: 2px solid var(--take-left); }
+  .take--left .take-label { color: var(--take-left); }
+  .take--right { background: var(--take-right-bg); border-left: 2px solid var(--take-right); }
+  .take--right .take-label { color: var(--take-right); }
+
+  /* ---------- Columnist aside ---------- */
+  .columnist { margin-top: 1.4rem; padding-left: 1.1rem; border-left: 1px solid var(--rule); font-style: italic; color: var(--ink-soft); font-size: 1rem; line-height: 1.55; }
+  .columnist p { margin: 0; }
+  .columnist-byline { display: block; font-family: var(--mono); font-style: normal; font-size: 0.64rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 0.4rem; }
+
+  /* ---------- Footer ---------- */
+  .colophon { margin-top: 4rem; padding-top: 1.5rem; border-top: 4px double var(--rule); font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-faint); text-align: center; line-height: 1.8; }
+  .colophon a { color: var(--accent); text-decoration: none; }
+
+  @media (min-width: 720px) { body { font-size: 1.1875rem; } }
+
+  /* ---------- Theme toggle ---------- */
+  .theme-toggle { position: fixed; top: 0.9rem; right: 0.9rem; z-index: 20; display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.8rem; font-family: var(--mono); font-size: 0.62rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); background: var(--paper-raised); border: 1px solid var(--rule); border-radius: 999px; line-height: 1; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: color 0.15s, border-color 0.15s; }
+  .theme-toggle:hover { color: var(--accent); border-color: var(--accent); }
+  .theme-toggle-dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; border: 1px solid currentColor; background: linear-gradient(90deg, currentColor 0 50%, transparent 50% 100%); }
+</style>
+</head>
+<body>
+
+  <button class="theme-toggle" type="button" aria-label="Toggle light or dark theme">
+    <span class="theme-toggle-dot" aria-hidden="true"></span>
+    <span class="theme-toggle-label">Light</span>
+  </button>
+
+<main class="page">
+
+  <!-- ===================== MASTHEAD ===================== -->
+  <header class="masthead">
+    <h1 class="masthead-title">Tailored News</h1>
+    <hr class="masthead-rule">
+    <div class="masthead-meta">
+      <span class="masthead-date">Sunday, December 6, 2026</span>
+      <a class="masthead-link" href="history-and-ideas.html">This week in History &amp; Ideas &rarr;</a>
+    </div>
+  </header>
+
+<!-- EVENING:SLOT:START -->
+  <div class="edition-band"><span class="kick">The Evening Edition</span><span class="big">Evening Briefing</span><span class="when">Updated Sunday, December 6, 2026</span></div>
+
+  <section class="section" id="evening-politics">
+    <div class="section-header"><span class="section-label">Politics &amp; Current Events</span></div>
+
+    <details class="story story--politics" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Senate &middot; Democrats &middot; 2028</span>
+          <h2 class="story-headline">Chuck Schumer says he won&rsquo;t seek reelection in 2028, days after beating back a leadership challenge, and declines to name a successor</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Senate Democratic leader Chuck Schumer announced Sunday that he will not run for a sixth term in 2028. He told The New York Times first, then spoke at a news conference at 7 World Trade Center in New York. &ldquo;I&rsquo;m fired up to do my part, but this is where we pass the baton,&rdquo; he said. He said electing a Democratic president in 2028 would be his &ldquo;new obsession for my final two years.&rdquo; Schumer is 76. He first won public office in 1974, and his current term runs through Jan. 3, 2029. Axios notes that he has never lost an election.</p>
+          <p>The announcement came days after Senate Democrats voted 38&ndash;12 in a closed-door vote to keep Schumer as leader over Sen. Chris Van Hollen. That makes Schumer the expected majority leader when Democrats take control in January. Schumer told NBC the retirement decision was made &ldquo;totally independently&rdquo; of that challenge. Van Hollen said he &ldquo;suspected that this was coming.&rdquo; Schumer did not endorse anyone for his seat or for the leadership job. The Washington Post reports that he sidestepped naming a preferred leadership successor. He says he plans to prepare the next leader to take over in 2029. Rep. Alexandria Ocasio-Cortez is widely mentioned as a candidate for the seat, and Gov. Kathy Hochul praised Schumer. A Post analysis suggests that not facing voters again could leave him freer to cut deals with Republicans and Trump. The announcement comes in the same week as the Dec. 11 government-funding deadline.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window piece turned up at Mother Jones, Vox, Slate or Guardian Opinion. Progressive reaction, as reported, sees the announcement as one more step in the party&rsquo;s generational turnover. Many of the activists who backed Van Hollen&rsquo;s challenge had pushed for exactly that. Talking Points Memo&rsquo;s editor argues Schumer chose to leave on his own terms, from a position of strength, rather than be forced out. Attention on the left has already moved to whether Ocasio-Cortez runs for the seat or for president.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>National Review&rsquo;s editors (&ldquo;Chuck Schumer Sees the Writing on the Wall&rdquo;) read the retirement as a sign the Democratic Party is moving in a very different direction from Schumer&rsquo;s deal-making liberalism. They argue it forces a decision on Ocasio-Cortez and conclude that whoever comes next &ldquo;can only be worse&rdquo; from a conservative point of view. For intra-right disagreement, The Bulwark, an anti-Trump outlet, covered the news in a Sunday podcast, but only the description was available <em>(partial &mdash; paywalled)</em>.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.washingtonpost.com/politics/2026/12/06/schumer-says-he-will-not-seek-re-election-2028/">Washington Post, Dec 6</a>, <a href="https://www.washingtonpost.com/politics/2026/12/06/chuck-schumer-sidesteps-naming-preferred-successor-lead-senate-democrats/">Washington Post (successor), Dec 6</a>, <a href="https://www.washingtonpost.com/politics/2026/12/06/what-schumers-retirement-could-mean-legislation-working-with-trump/">Washington Post (analysis), Dec 6</a>, <a href="https://knpr.org/npr/2026-12-06/senate-democratic-leader-chuck-schumer-says-he-will-not-seek-reelection-in-2028">NPR via KNPR, Dec 6</a>, <a href="https://www.axios.com/2026/12/06/chuck-schumer-retire-2028">Axios, Dec 6</a>, <a href="https://www.cnbc.com/2026/12/06/schumer-2028-senate-ocasio-cortez-congress.html">CNBC, Dec 6</a>, <a href="https://www.nbcnews.com/politics/politics-news/chuck-schumer-not-seek-re-election-2028-rcna613058">NBC News</a>, <a href="https://talkingpointsmemo.com/edblog/schumer-to-retire-in-2028">TPM</a>, <a href="https://www.nationalreview.com/article/chuck-schumer-sees-the-writing-on-the-wall">National Review</a>, <a href="https://www.thebulwark.com/p/breaking-chuck-schumer-wont-seek">The Bulwark</a> <em>(Read through search excerpts; article pages could not be fetched from this environment.)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">White House &middot; Press &middot; Personnel</span>
+          <h2 class="story-headline">In his first interview since being named press secretary, Mike Waltz promises to be a &ldquo;fighter&rdquo; at the podium and says he may &ldquo;clean up&rdquo; a &ldquo;biased and aggressive media&rdquo;</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>U.N. Ambassador Mike Waltz gave his first interview as President Trump&rsquo;s incoming White House press secretary on Sunday, on &ldquo;Fox News Sunday&rdquo; with Shannon Bream. Trump announced the appointment late Friday on Truth Social. Waltz starts Jan. 1. He told Bream that Trump wants a &ldquo;fighter&rdquo; at the podium and someone who can provide strategic context, &ldquo;not just describing events but explaining why they happen.&rdquo; He said his background in combat and in Congress would guide how he does the job. He joked that after negotiating with Iranians, North Koreans and Cubans, he could handle reporters. He also said that &ldquo;maybe we can clean up a pretty biased and aggressive media.&rdquo;</p>
+          <p>Asked about his past criticism of Vladimir Putin, Waltz said statements he made &ldquo;as a member of Congress are very different than what I make now working for President Trump.&rdquo; Fox says the segment also covered the Nvidia scandal. The choice is unusual: most press secretaries come from communications or campaign staff jobs, not elected office or diplomacy. As a profile of Waltz notes, he is the former congressman best known in Washington for inadvertently setting off &ldquo;Signalgate&rdquo; while serving as national security adviser.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window piece turned up at Mother Jones, Vox, Slate or Guardian Opinion. The criticism in liberal-leaning coverage centers on two things. One is the &ldquo;clean up&rdquo; the media line, which critics read as a threat to press access, coming from an administration that has already barred some outlets. The other is Waltz&rsquo;s own record. Because of Signalgate, critics question whether he is a credible person to deliver the administration&rsquo;s message on war and national security.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window column turned up at National Review, The Dispatch, Reason or the WSJ editorial page. Pro-administration outlets such as the Washington Examiner and the Daily Wire praised the pick. They argue that a Green Beret and former congressman brings national-security depth to the briefing room during the Iran war, and that a combative posture toward a hostile press is a feature, not a bug.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.washingtonpost.com/politics/2026/12/06/mike-waltz-promises-be-fighter-white-house-press-secretary/">Washington Post, Dec 6</a>, <a href="https://www.washingtonpost.com/politics/2026/12/06/mike-waltz-says-background-war-congress-will-guide-press-secretary-approach/">Washington Post (interview), Dec 6</a>, <a href="https://www.washingtonpost.com/politics/2026/12/05/mike-waltz-trumps-new-press-secretary-is-former-lawmaker-green-beret/">Washington Post, Dec 5</a>, <a href="https://www.npr.org/2026/12/05/nx-s1-6066553/white-house-press-secretary-mike-waltz">NPR, Dec 5</a>, <a href="https://www.foxnews.com/video/6409350230112">Fox News Sunday (video)</a>, <a href="https://www.washingtonexaminer.com/news/white-house/4824521/press-secretary-mike-waltz-terrorists-media/">Washington Examiner</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+  </section>
+
+  <section class="section" id="evening-foreign">
+    <div class="section-header"><span class="section-label">Global Affairs</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Israel &middot; Coalition Politics</span>
+          <h2 class="story-headline">With hours to spare, Eisenkot tells Herzog he has formed a minority government, setting up a Knesset confidence vote within a week that would end Netanyahu&rsquo;s tenure</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Gadi Eisenkot, leader of the Yashar party, told President Isaac Herzog on Sunday, shortly before his mandate expired at midnight, that he had formed Israel&rsquo;s 38th government and would bring it to the Knesset for approval. He did not ask for an extension. Haaretz puts his coalition at a minority of 47 seats. Al Jazeera counts 46 confirmed, with the seven seats of the ultra-Orthodox United Torah Judaism still uncommitted. Knesset Speaker Matan Kahana must now formally notify the plenum, and a confidence vote must follow within seven days. Officials in Eisenkot&rsquo;s office told ABC News he hopes to swear in the government on Wednesday. Netanyahu stays in office until a new government wins the vote.</p>
+          <p>A confidence vote needs only more yes votes than no votes, not 61. That leaves Eisenkot depending on the 19 lawmakers of the Arab-led parties. Times of Israel reports that Ra&rsquo;am and the Joint List are prepared to vote yes if needed, which would give him a clear majority unless several members defect. Likud has urged lawmakers to vote no and called the Arab parties &ldquo;supporters of terrorism.&rdquo; Eisenkot said his &ldquo;hand will remain extended&rdquo; to every faction until the vote, Likud included. The math looks good for him, but the danger is defections from his own right flank, and the same dependence on Arab parties would hang over a government that would have to make decisions on Gaza and Iran from its first week. As this morning&rsquo;s brief noted, Trump has tied renewed Israeli strikes on Iran to a new Israeli government.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://time.com/article/2026/12/06/gadi-eisenkot-israel-minority-government-netanyahu/">TIME, Dec 6</a>, <a href="https://www.haaretz.com/israel-news/israel-politics/2026-12-06/ty-article/.premium/eisenkot-tells-president-herzog-he-succeeded-in-forming-a-government/000001a2-3b62-d445-a3ab-fffb48a30000">Haaretz, Dec 6</a> <em>(partial &mdash; paywalled)</em>, <a href="https://www.aljazeera.com/news/2026/12/6/eisenkot-secures-agreement-to-form-government-in-israel">Al Jazeera, Dec 6</a>, <a href="https://www.csmonitor.com/World/Middle-East/2026/1206/eisenkot-israel-netanyahu-coalition-elections-arab-parties">Christian Science Monitor, Dec 6</a>, <a href="https://www.rappler.com/world/middle-east/israel-eisenkot-announces-new-government-unseat-netanyahu/">Reuters via Rappler</a>, <a href="https://www.timesofisrael.com/with-hours-to-spare-eisenkot-announces-he-has-formed-a-government-paving-the-way-to-oust-netanyahu">Times of Israel</a>, <a href="https://www.cbsnews.com/news/israel-gadi-eisenkot-new-government-netanyahu/">CBS News</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Iran War &middot; Strait of Hormuz &middot; Shipping</span>
+          <h2 class="story-headline">Tanker attacks spike around Hormuz as Iran claims five ships set ablaze and U.S. aircraft disable a blockade-runner in the Gulf of Oman</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Iran&rsquo;s Revolutionary Guards said Saturday that five tankers caught fire after explosions in the Strait of Hormuz. They said the ships had switched off their tracking systems and were taking a southern route, carrying out ship-to-ship transfers in waters Tehran treats as off-limits under its own blockade. That came a day after the Guards said three tankers hit naval mines. Reuters says it could not independently verify either claim. Britain&rsquo;s maritime agency UKMTO has reported three vessels struck in the area. At least one ship reported being hit by an &ldquo;unknown projectile&rdquo; rather than a mine, and UKMTO posted two more tanker advisories south of the strait on Sunday. Separately, U.S. Central Command said an American aircraft used precision munitions to disable the Angola-flagged tanker M/T Fogas in the Gulf of Oman. CENTCOM said the ship had left an Iranian port and repeatedly ignored warnings, and no crew were reported hurt. It says U.S. forces have turned back 166 commercial vessels and disabled seven since July.</p>
+          <p>The incidents show both blockades tightening at the same time. Iran is trying to choke off traffic it doesn&rsquo;t approve, and Washington is trying to cut off Iran&rsquo;s own exports. CIA Director Ratcliffe has predicted Iran&rsquo;s oil income will run out by the end of the year. Reuters counted 16 attacks in the area over the war&rsquo;s first 224 days, which makes several in one weekend a sharp increase. The spike also feeds directly into Washington&rsquo;s funding fight: the U.S. naval blockade is the main sticking point in this week&rsquo;s talks to avoid a Dec. 11 shutdown.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.aljazeera.com/news/liveblog/2026/12/6/iran-war-live-irgc-says-5-ships-on-fire-hezbollah-protests-in-beirut">Al Jazeera live, Dec 6</a>, <a href="https://www.nst.com.my/world/world/2026/12/1593279/five-tankers-catch-fire-hormuz-strait">Reuters via New Straits Times</a>, <a href="https://gcaptain.com/irans-revolutionary-guards-say-three-oil-tankers-hit-naval-mines-in-strait-of-hormuz/">Reuters via gCaptain</a>, <a href="https://www.iranintl.com/en/liveblog/202612052272">Iran International live, Dec 5</a>, <a href="https://abcnews.com/International/live-updates/iran-live-updates-centcom-claims-strike-iranian-minelaying/?id=138525913">ABC News live</a>, <a href="https://www.cbsnews.com/live-updates/iran-war-donald-trump-strait-of-hormuz-israel-strikes-doubles-down-demands/">CBS News live</a> <em>(partial &mdash; Tier-1 pages could not be fetched; read through search excerpts; tanker counts are unverified Iranian claims.)</em></div>
+      </div>
+    </details>
+  </section>
+
+  <div class="edition-return">Earlier today &mdash; the Morning Brief &darr;</div>
+<!-- EVENING:SLOT:END -->
+
+<!-- MORNING:START -->
+
+  <!-- ===================== POLITICS ===================== -->
+  <section id="politics">
+    <div class="section-header"><span class="section-label">Politics &amp; Current Events</span></div>
+
+    <details class="story story--politics" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Military Justice &middot; Death Penalty &middot; Pentagon</span>
+          <h2 class="story-headline">Army executes Fort Hood gunman Nidal Hasan by firing squad, the U.S. military&rsquo;s first execution since 1961, after the Supreme Court refuses a final stay</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>The Army executed former Maj. Nidal Hasan by firing squad at Fort Hood, Texas, on Saturday. He was pronounced dead at 1:17 p.m. Central time, according to the Army. Hasan, an Army psychiatrist, killed 13 people and wounded more than 30 at the base in November 2009, and a military jury sentenced him to death. Reports say the firing squad was made up of 14 soldiers, all volunteers. It was the first U.S. military execution since April 1961 and the first military firing-squad execution since 1945. The Supreme Court turned down Hasan&rsquo;s last emergency request minutes before the execution, and lower federal courts had rejected his other bids for delay. An earlier pause ordered by a federal judge had been lifted.</p>
+          <p>The execution followed a recommendation from Defense Secretary Pete Hegseth, which President Trump approved in October. That included the method and holding it at the scene of the attack. Hegseth had floated livestreaming the execution, and Trump dropped that idea after public criticism. NBC and CBS report that soldiers were told to film it from several angles, and Hegseth has said he plans to post edited footage. Hasan&rsquo;s lawyers had argued that the president and defense secretary exercised &ldquo;unlawful command influence&rdquo; over the case. After the execution they called it a &ldquo;barbaric and politicized spectacle.&rdquo; The courts did not accept their legal challenges. The Hill cites an ABC/Washington Post/Ipsos poll in which 53 percent supported the firing-squad execution and 80 percent opposed livestreaming it.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window piece turned up at Mother Jones, Vox, Slate or Guardian Opinion. The progressive objection, voiced by Hasan&rsquo;s lawyers and by advocacy outlets such as Common Dreams, is less about Hasan&rsquo;s guilt, which is not in dispute, than about the staging. A defense secretary chose the method and the site, floated a livestream, and arranged for footage to be posted. Critics say that turns a judicial punishment into political theater. A widely shared op-ed in The Hill by anesthesiologist Joel Zivot argues that the firing squad&rsquo;s reputation as &ldquo;humane&rdquo; doesn&rsquo;t hold up against the evidence.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window column turned up at National Review, The Dispatch, Reason or the WSJ editorial page. Conservative commentators at Townhall and PJ Media defended both the sentence and the method. They argue that after 16 years of appeals, justice for 13 murdered people was long overdue, and that a firing squad is no crueler than lethal injection. They also say the outrage reflects discomfort with a show of resolve. Whether that resolve should be filmed and posted is a separate question. Even with majority support for the execution, the poll suggests most Americans draw a line at broadcasting it.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.washingtonpost.com/national-security/2026/12/05/fort-hood-shooter-nidal-hasan-set-be-executed-by-firing-squad/">Washington Post, Dec 5</a>, <a href="https://www.militarytimes.com/news/2026/12/05/nidal-hasan-executed-by-firing-squad-at-fort-hood/">Military Times, Dec 5</a>, <a href="https://www.cnbc.com/2026/12/05/nidal-hasan-executed-firing-squad-fort-hood.html">CNBC, Dec 5</a>, <a href="https://www.aljazeera.com/news/2026/12/5/us-executes-fort-hood-gunman-nidal-hasan-by-firing-squad">Al Jazeera, Dec 5</a>, <a href="https://www.army.mil/article/297291/army_carries_out_lawful_sentence_of_condemned_prisoner_nidal_hasan">U.S. Army statement</a>, <a href="https://www.nbcnews.com/politics/national-security/soldiers-told-film-multiple-angles-fort-hood-gunmans-execution-rcna613027">NBC News</a>, <a href="https://thehill.com/homenews/administration/6261761-fort-hood-attorney-barbaric/">The Hill</a>, <a href="https://thehill.com/opinion/criminal-justice/6148315-military-execution-firing-squad/">The Hill (Zivot op-ed)</a>, <a href="https://townhall.com/news/mattvespa/2026/12/06/reactions-to-nidal-hasans-execution-n2687569">Townhall, Dec 6</a> <em>(Read through search excerpts; article pages could not be fetched from this environment.)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">Defense &middot; Budget &middot; Reagan Forum</span>
+          <h2 class="story-headline">Hegseth calls a $1.5 trillion Pentagon budget the &ldquo;bare minimum&rdquo; at the Reagan forum, a day after Trump used the first presidential keynote there to declare &ldquo;I was right&rdquo; on Iran</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Defense Secretary Pete Hegseth gave the keynote at the Reagan National Defense Forum in Simi Valley, California, on Saturday. He called the administration&rsquo;s $1.5 trillion defense request for fiscal 2027 &ldquo;a bare minimum&rdquo; to rebuild stockpiles of munitions and to pay for drones, shipbuilding and AI. Congress approved $901 billion for 2026. &ldquo;If we don&rsquo;t have the resources, the companies will not invest,&rdquo; Hegseth said, according to Reuters. Breaking Defense reports that he called the figure an &ldquo;absolute requirement.&rdquo; Democrats have called it unrealistic, and Budget Director Russ Vought has said the final number is likely to be &ldquo;closer to a trillion.&rdquo;</p>
+          <p>On Friday, Trump became the first sitting president to address the forum. In a roughly 45-minute speech, AP reports, he defended a foreign policy that has hurt him with voters, saying of the Iran war, &ldquo;I was right&hellip; I am so happy I made that decision.&rdquo; He described his presidency as a revival &ldquo;even more dramatic and sweeping&rdquo; than Reagan&rsquo;s, and he also asked for the $1.5 trillion. The budget push comes as Senate negotiators work against Friday&rsquo;s Dec. 11 funding deadline. Democrats want any stopgap to bar money for offensive operations against Iran, including the naval blockade, and Republicans are offering more money to restock munitions. Majority Leader John Thune has said a one-week stopgap is possible if talks need more time. As of this writing, no bill text had been reported.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window piece turned up at Mother Jones, Vox, Slate or Guardian Opinion. The Democratic position, as reported, is that a nearly 50 percent increase for a war Congress never authorized is the wrong thing to reward. On this view the shutdown deadline is the last point of leverage before Democrats take both chambers. Restock munitions if needed, they say, but don&rsquo;t write a blank check for open-ended offensive operations or the blockade.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window column turned up at National Review, The Dispatch, Reason or the WSJ editorial page. Defense hawks agree with Hegseth that industry won&rsquo;t expand without multiyear money and that tying the commander-in-chief&rsquo;s hands mid-war sends the wrong signal, as Sen. Bernie Moreno has warned. Fiscal conservatives, including Vought, doubt that $1.5 trillion is achievable. The libertarian objection, long associated with Reason, is that the request is more about scale than strategy.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://whbl.com/2026/12/05/us-defense-chief-presses-for-massive-pentagon-spending-boost/">Reuters via WHBL, Dec 5</a>, <a href="https://politicalwire.com/2026/12/05/hegseth-seeks-bare-minimum-of-1-5-trillion-for-pentagon/">Political Wire, Dec 5</a>, <a href="https://www.freemalaysiatoday.com/category/world/2026/12/06/us-defence-chief-presses-for-massive-pentagon-spending-boost">Free Malaysia Today (Reuters), Dec 6</a>, <a href="https://breakingdefense.com/2026/12/hegseth-calls-1-5t-ask-an-absolute-requirement/">Breaking Defense</a>, <a href="https://wtop.com/us-politics/2026/12/trump-will-bring-his-brand-of-peace-through-strength-to-a-defense-forum-at-the-reagan-library/">AP via WTOP, Dec 4</a>, <a href="https://breakingdefense.com/2026/12/trump-uses-reagan-forum-speech-to-defend-foreign-policy-record/">Breaking Defense (Trump speech)</a>, <a href="https://www.adn.com/nation-world/2026/12/05/democrats-see-new-leverage-to-restrict-trumps-war-in-iran-as-a-possible-government-shutdown-looms/">AP via Anchorage Daily News, Dec 5</a>, <a href="https://thehill.com/homenews/senate/6252417-democrats-republicans-negotiate-cr/">The Hill</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===================== FOREIGN AFFAIRS ===================== -->
+  <section id="foreign-affairs">
+    <div class="section-header"><span class="section-label">Foreign Affairs</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Gaza &middot; Israel &middot; Hamas</span>
+          <h2 class="story-headline">Israel kills Nafez Sabih, head of Hamas&rsquo;s military wing in Gaza, in an overnight strike on a Gaza City apartment tower; Hamas confirms his death</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Prime Minister Benjamin Netanyahu and Defense Minister Israel Katz said Sunday that an Israeli strike overnight killed Nafez Sabih, who commanded Hamas&rsquo;s Al-Qassam Brigades in Gaza. Hamas later confirmed his death. Sources close to Hamas told AFP the strike hit an apartment in Gaza City&rsquo;s Al-Quds residential tower. Hamas sources told Reuters that another senior official, Malek Shubair, was also killed. Death tolls vary: one report cites Gaza medics as counting six dead, including two children, while others give lower numbers. The Jerusalem Post says Sabih is the fifth Hamas military-wing chief Israel has killed since October 2023. Netanyahu and Katz said Israel would keep going after Hamas leaders.</p>
+          <p>The strike is among the most consequential since the October 2025 ceasefire, under which Israel has nonetheless kept up near-daily strikes since then, which Palestinian authorities say have killed at least 1,744 people. Killing the top military commander under a nominal truce raises the question of whether the ceasefire framework still means anything. It also comes on the final day of Gadi Eisenkot&rsquo;s mandate to form a government that would replace Netanyahu (see next story). That timing will feed suspicion in Israel and abroad that the caretaker prime minister is making high-profile security decisions as his time in office may be ending.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.aljazeera.com/news/2026/12/6/israel-says-it-killed-hamas-commander-nafez-sabih-in-gaza-attack">Al Jazeera, Dec 6</a>, <a href="https://www.jpost.com/israel-news/defense-news/article-917222">Jerusalem Post</a>, <a href="https://www.yahoo.com/news/world/articles/israel-says-killed-hamas-military-083335881.html">AFP via Yahoo</a>, <a href="https://www.kurdistan24.net/en/story/958047">Kurdistan24</a>, <a href="https://www.france24.com/en/live/20261206-middle-east-live-israel-says-it-killed-hamas-military-chief-in-gaza-strike">France 24 live, Dec 6</a> <em>(Read through search excerpts; casualty figures still preliminary.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Israel &middot; Coalition Politics</span>
+          <h2 class="story-headline">Eisenkot&rsquo;s mandate to form a government ends at midnight tonight, as ultra-Orthodox rabbis weigh his offer and Ra&rsquo;am signals support for a minority coalition</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Gadi Eisenkot has until 11:59 p.m. Israel time on Sunday (1:59 p.m. Pacific) to tell President Isaac Herzog he has formed a government. If he does, he then has a week to win a confidence vote in the Knesset. His four-party bloc, which includes Naftali Bennett after their deal last week, holds 47 of the Knesset&rsquo;s 120 seats. Mansour Abbas&rsquo;s Islamist party Ra&rsquo;am appears willing to add its eight seats, which would bring the bloc to 56, still short of 61. Times of Israel, citing Haaretz, reports that Eisenkot expects the Joint List to abstain. That would let a minority government pass. Senior rabbis of the ultra-Orthodox United Torah Judaism were meeting this weekend on whether to join, and talks over military-service exemptions were still going on.</p>
+          <p>Reports disagree on whether Eisenkot will ask Herzog for a two-week extension or declare a government tonight without one. Times of Israel reports he intends to bring a government to a vote even without a majority. If both options fail, he has promised a &ldquo;national emergency government.&rdquo; A minority government relying on Arab parties would be fragile, and Times of Israel has already asked what could bring one down. Still, it would end Netanyahu&rsquo;s time in office. It would also matter in Washington, since Trump said Friday that renewed Israeli strikes on Iran would &ldquo;make sense&rdquo; once Israel has a new government.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.aljazeera.com/news/2026/12/6/israeli-ultra-orthodox-leaders-discuss-eisenkots-coalition-proposal">Al Jazeera, Dec 6</a>, <a href="https://www.aljazeera.com/news/2026/12/5/december-6-deadline-looms-for-israels-government-where-do-things-stand">Al Jazeera, Dec 5</a>, <a href="https://www.timesofisrael.com/eisenkot-said-planning-vote-on-new-government-before-mandate-ends-even-without-majority/">Times of Israel</a>, <a href="https://www.timesofisrael.com/how-long-could-an-eisenkot-minority-government-last-and-what-could-bring-it-down/">Times of Israel (analysis)</a> <em>(Read through search excerpts; outcome not yet known at publication.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Iran War &middot; Russia &middot; U.S. Intelligence</span>
+          <h2 class="story-headline">CIA chief Ratcliffe says the blockade will leave Iran with no oil income by month&rsquo;s end and Trump &ldquo;doesn&rsquo;t need a deal,&rdquo; while judging Putin unlikely to seek peace before spring</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>CIA Director John Ratcliffe spoke at the Reagan National Defense Forum on Saturday. He said the last Iranian oil still outside the U.S. naval blockade will be sold by the end of December, leaving Tehran with no oil revenue &ldquo;for the first time in 47 years.&rdquo; He described Trump&rsquo;s approach as &ldquo;strategic patience.&rdquo; &ldquo;They are going to run out of rope eventually,&rdquo; he said, though he would not predict when, &ldquo;and so the president doesn&rsquo;t need a deal.&rdquo; In a Fox News phone interview, Trump said he wants a &ldquo;permanent&rdquo; deal that keeps Iran from getting a nuclear weapon, called Iranian negotiators &ldquo;very, very difficult,&rdquo; and warned that &ldquo;otherwise, we&rsquo;ll hit them again.&rdquo; Tehran says it will bear the sanctions &ldquo;as long as it takes&rdquo; and that the Strait of Hormuz stays closed until its conditions are met.</p>
+          <p>On Ukraine, Ratcliffe said Vladimir Putin is unlikely to consider a diplomatic end to the war until spring at the earliest. He said Putin had been getting &ldquo;rosier assessments&rdquo; of the battlefield than U.S. intelligence showed. He called the war a de facto strategic stalemate and said Ukraine&rsquo;s long-range strikes on Moscow and St. Petersburg could eventually push the Kremlin to the table. He also said he had previously traveled to Russia to brief Putin directly. Both assessments rely on economic pressure instead of negotiation, betting that time is on Washington&rsquo;s side in both wars. They also suggest that this week&rsquo;s Western call for four-party Ukraine talks is unlikely to produce anything before winter ends.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.iranintl.com/en/202612067219">Iran International, Dec 6</a>, <a href="https://www.nbcnews.com/politics/national-security/cia-director-end-month-iran-will-no-oil-revenue-rcna613046">NBC News</a>, <a href="https://www.cbsnews.com/live-updates/iran-war-donald-trump-strait-of-hormuz-israel-strikes-doubles-down-demands/">CBS News live updates</a>, <a href="https://en.lb.ua/news/2026/12/06/53100_putin_unlikely_enter_talks.html">LB.ua, Dec 6</a>, <a href="https://moderndiplomacy.eu/2026/12/06/cia-chief-russia-unlikely-to-consider-ukraine-peace-deal-before-spring/">Modern Diplomacy (Reuters), Dec 6</a>, <a href="https://www.kyivpost.com/post/92183">Kyiv Post</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===================== SCIENCE, TECH, ENERGY & CLIMATE ===================== -->
+  <section id="science-tech">
+    <div class="section-header"><span class="section-label">Science, Tech, Energy &amp; Climate</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">AI &middot; Cryptography &middot; Security</span>
+          <h2 class="story-headline">OpenAI and Anthropic confirm their AI models found weaknesses in some of the cryptography securing the internet, and pull their own post-quantum migrations forward to early 2027</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>In a joint statement on Saturday, OpenAI and Anthropic said researchers at each company, working separately and testing unreleased models, found weaknesses in some of the public-key cryptography in wide use today. Both have reported the findings to the U.S. government. The companies say the flaws are in the underlying mathematics and &ldquo;have always existed.&rdquo; They describe them as not an immediate public threat and say NIST&rsquo;s post-quantum standards are not affected. They have not named the affected algorithms, said whether an attack would need a quantum computer, or estimated what an attack would cost. Both say they will move their own systems to post-quantum cryptography in the first half of 2027, years ahead of plan, with critical systems going first.</p>
+          <p>The statement confirms what was behind this week&rsquo;s government alarm. On Wednesday, the NSA, CISA and the Office of the National Cyber Director said American frontier AI labs had disclosed discoveries affecting some cryptography now in use. The NSA told owners of national-security systems to &ldquo;immediately accelerate&rdquo; adoption of its quantum-resistant CNSA 2.0 suite, and new acquisitions must comply from Jan. 1. Ars Technica&rsquo;s Dan Goodin wrote that the episode suggests &ldquo;Q-day,&rdquo; when today&rsquo;s encryption can be broken, may arrive sooner than expected, and for reasons that have nothing to do with quantum hardware. Some crypto exchanges reportedly moved coins to new wallets after the news.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.theblock.co/news/ecosystems/2026-12-05-openai-anthropic-say-their-ai-models-found-weaknesses-in-internet-cryptography-as-binance-river-move-coins-450786">The Block, Dec 5</a>, <a href="https://www.cryptotimes.io/2026/12/06/openai-anthropic-say-cryptography-flaws-predate-recent-ai-advance/">Crypto Times, Dec 6</a>, <a href="https://www.bleepingcomputer.com/news/security/anthropic-openai-confirm-flaws-in-cryptography-securing-the-internet/">BleepingComputer</a>, <a href="https://thehackernews.com/2026/12/openai-and-anthropic-confirm.html">The Hacker News</a>, <a href="https://news.clearancejobs.com/2026/12/04/nsa-says-frontier-ai-advances-are-accelerating-the-push-to-post-quantum-cryptography/">ClearanceJobs, Dec 4</a>, <a href="https://singularityhub.com/2026/12/05/this-weeks-awesome-tech-stories-from-around-the-web-through-december-5-2/">Singularity Hub (citing Ars Technica), Dec 5</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Electrification &middot; Freight &middot; Ports</span>
+          <h2 class="story-headline">Port of Oakland confirms a 300-truck Tesla Semi order as WattEV opens its eighth heavy-duty charging depot there, with megawatt-class stalls</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>At a ribbon-cutting on Saturday, the Port of Oakland confirmed an order for 300 Tesla Semi electric trucks. The first are expected before the end of 2026 and the rest in 2027. The event opened WattEV&rsquo;s eighth heavy-duty charging depot, which is open to any electric truck serving the port. It can charge 25 trucks at 240 kW or seven at 1.2 MW, for 8.5 MW of total capacity, and WattEV says it can cut charging stops to under 30 minutes. PG&amp;E is supplying the grid connection through its Flex Connect program. Reports differ on who is buying the trucks: most say the port, while The Terminal says the order runs through a WattEV&ndash;port program tied to a larger WattEV purchase in May.</p>
+          <p>Drayage, the short-haul trucking that moves containers between ports and warehouses, is one of the best early markets for heavy electric trucks. Routes are predictable, trucks return to base, and diesel exhaust falls on nearby neighborhoods. California&rsquo;s ports have been trying for years to make that switch. A 300-truck order is one of the largest public commitments to Tesla&rsquo;s long-delayed Semi. Whether one 8.5 MW depot can keep that many trucks charged is still an open question. On the same day, Electrek reported that Union Pacific plans six hybrid-electric &ldquo;slug&rdquo; units for 2027, alongside its first battery-electric switchers in Southern California.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://electrek.co/2026/12/05/port-of-oakland-gets-a-new-charging-depot-and-300-tesla-semis-to-go-with-it/">Electrek, Dec 5</a>, <a href="https://wisevoter.com/world/us/ca/oakland/2026/12/05/wattev-opens-oakland-port-truck-charging-depot">Wisevoter, Dec 5</a>, <a href="https://theterminal.space/hardware/wattev-oakland-depot-seven-megawatt-stalls-300-semis">The Terminal</a>, <a href="https://electrek.co/2026/12/05/more-battery-powered-locomotives-headed-to-union-pacific-yards-in-2027/">Electrek (Union Pacific), Dec 5</a></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Space &middot; National Security</span>
+          <h2 class="story-headline">SpaceX launches classified NROL-132 spy satellites from Vandenberg on a booster flying for the 21st time, after two slips this week</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Saturday, a SpaceX Falcon 9 lifted off from Vandenberg Space Force Base&rsquo;s pad 4E in California carrying the classified NROL-132 mission for the National Reconnaissance Office. The NRO confirmed the satellites were deployed successfully. The first-stage booster, B1088, was on its 21st flight. The launch had been set for Wednesday, Dec. 2, and was moved to Friday and then to Saturday.</p>
+          <p>The NRO has been launching many satellites for its proliferated low-orbit constellation, which spreads reconnaissance across many smaller satellites instead of a few large ones. The approach depends on cheap, frequent rides, and reusable boosters now flying 20 or more times make that possible. This launch came the same week a Pentagon official confirmed a Reuters report that China tested a space weapon in low Earth orbit in October. That is a reminder that the satellites these launches add are increasingly seen as targets.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://spaceflightnow.com/2026/12/05/live-coverage-spacex-to-launch-intelligence-gathering-satellites-for-the-nro/">Spaceflight Now, Dec 5</a>, <a href="https://space.com/space-exploration/launches-spacecraft/spacex-launches-classified-spy-satellites-from-california-for-us-national-reconnaissance-office-photos">Space.com</a>, <a href="https://breakingdefense.com/2026/12/china-tested-a-space-based-interceptor-report/">Breaking Defense</a></div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===================== SPORTS ===================== -->
+  <section id="sports">
+    <div class="section-header"><span class="section-label">Sports</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">College Football &middot; Championship Saturday</span>
+          <h2 class="story-headline">Georgia wins the last SEC title game for a third straight crown, Indiana takes the last Big Ten final, and Wake Forest stuns Miami 34&ndash;31 for the ACC, ahead of today&rsquo;s playoff reveal</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Top-ranked Georgia beat Texas 34&ndash;17 in Atlanta to win the 35th and final SEC Championship Game. It was Georgia&rsquo;s third straight title, joining Steve Spurrier&rsquo;s Florida and Nick Saban&rsquo;s Alabama as the league&rsquo;s only three-peaters. Gunner Stockton went 20 of 25 for 255 yards and a touchdown and ran for another. Colton Vasek blocked a 42-yard Texas field goal late in the third quarter, and Dwight Phillips Jr. sealed it with a 9-yard touchdown run. In Indianapolis, Indiana beat UCLA 31&ndash;21 in the last Big Ten Championship Game. UCLA opened the scoring with a 58-yard fumble-return touchdown and later closed to within three, before Josh Hoover&rsquo;s 43-yard touchdown pass to Tyler Morris with 2:57 left. The Hoosiers clinched their third straight playoff berth.</p>
+          <p>In Charlotte, Wake Forest came back from 21&ndash;10 down to beat Miami 34&ndash;31 for the ACC title. Connor Calvert&rsquo;s 45-yard field goal put Wake ahead with 1:49 left. Miami had earlier passed on a short field goal for a fake that was stuffed, and Wake sealed it with a fourth-down sack of Darian Mensah with 16 seconds to go. MVP Gio Lopez threw for 206 yards and two touchdowns and ran for 82 yards and another score. The committee reveals the last 12-team bracket today at noon ET (9 a.m. Pacific) before the playoff grows to 24 teams. Projections have Georgia and Big 12 champion Utah as the top two seeds, with Notre Dame, Wake Forest and Texas competing for the remaining byes.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.ksat.com/sports/2026/12/06/no-1-georgia-beats-no-5-texas-34-17-to-close-out-sec-title-game-era-with-3rd-straight-championship/">AP via KSAT, Dec 6</a>, <a href="https://www.cbssports.com/college-football/news/georgia-texas-live-updates-score-sec-championship-game-2026/live/">CBS Sports</a>, <a href="https://www.elevenwarriors.com/the-big-ten/2026/12/166114/indiana-defeats-ucla-31-21-to-win-final-big-ten-championship-game">Eleven Warriors, Dec 5</a>, <a href="https://www.cbssports.com/college-football/news/indiana-ucla-live-updates-score-big-ten-championship-game-2026/live/">CBS Sports (Big Ten)</a>, <a href="https://www.espn.com/college-football/recap?gameId=401858318">ESPN recap, Wake Forest 34&ndash;31 Miami (Dec 5)</a>, <a href="https://www.espn.com/college-football/story/_/id/50694783/wake-forest-battles-back-upset-miami-acc-title">ESPN</a></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Premier League</span>
+          <h2 class="story-headline">Chelsea beat 10-man Liverpool 3&ndash;0, Alonso&rsquo;s first win over his old club; Pochettino gets his first Manchester United win after protesters trap the team bus</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Xabi Alonso had dismissed talk that his job was at risk as &ldquo;paper talk,&rdquo; and his Chelsea side backed him up with a 3&ndash;0 win over Liverpool at Stamford Bridge in Saturday&rsquo;s early game. Mois&eacute;s Caicedo headed in the opener in the 17th minute. Bradley Barcola was sent off for two quick bookings, leaving Liverpool with ten men for most of the second half, and Emmanuel Emegha and substitute Est&ecirc;v&atilde;o scored late, Est&ecirc;v&atilde;o in the 87th minute. It was Alonso&rsquo;s first win over his former club in four tries as a manager. The result ended Liverpool&rsquo;s five-game unbeaten run and lifted Chelsea to sixth, three places behind Liverpool in third. Manchester City drew 1&ndash;1 at Brentford, where Igor Thiago equalized in the 88th minute. That leaves City second on 27 points, three behind Arsenal.</p>
+          <p>The bigger story was at Old Trafford. Masked protesters angry at the Glazer and Ratcliffe ownership blockaded Manchester United&rsquo;s team coach at the Carrington training ground. The 3 p.m. kickoff against Coventry was pushed back to 4:35. Reports differ on whether the delay was about 95 minutes or the squad was held up for more than three hours, and police were called. Once the game started, Matheus Cunha scored twice in the first ten minutes and Bruno Fernandes added a third in a 3&ndash;1 win. It was Mauricio Pochettino&rsquo;s first victory in charge and ended an 11-match league run without a win, though United are still in the bottom three. Pochettino called the build-up &ldquo;impossible&rdquo; to prepare for. In other games, Aston Villa and Crystal Palace drew 3&ndash;3 and Leeds beat Ipswich 2&ndash;1.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.vavel.com/en/football/2026/12/05/premier-league/1282358-chelsea-3-0-liverpool-blues-make-ten-man-reds-pay.html">VAVEL, Dec 5</a>, <a href="https://www.espn.com/soccer/report/_/gameId/401879213">ESPN report, Chelsea 3&ndash;0 Liverpool (Dec 5)</a>, <a href="https://www.chelseafc.com/en/news/article/match-report-chelsea-3-0-liverpool">Chelsea FC</a>, <a href="https://www.rte.ie/sport/soccer/2026/1205/1601807-manchester-united-fans-stage-protest-at-carrington/">RT&Eacute;, Dec 5</a>, <a href="https://www.aljazeera.com/sports/2026/12/5/manchester-united-protestors-stop-team-bus-doubts-over-coventry-epl-game">Al Jazeera, Dec 5</a>, <a href="https://www.skysports.com/football/news/13620240/man-utd-protesters-stop-team-bus-leaving-carrington-in-effort-to-see-coventry-game-called-off">Sky Sports</a>, <a href="https://english.news.cn/20261206/013dec26faa848f4a59518827e397f8c/c.html">Xinhua results, Dec 6</a> <em>(BBC Sport pages could not be reached from this environment.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Arsenal &middot; North London Derby</span>
+          <h2 class="story-headline">Arsenal go to Spurs today needing to end a run of four draws; Arseblog calls the 200th derby &ldquo;a chance to refocus and win again&rdquo; with a six-point lead on offer</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>City&rsquo;s draw at Brentford on Saturday means a win at the Tottenham Hotspur Stadium today would put Arsenal six points clear at the top, 33 to 27. This morning&rsquo;s Arseblog preview argues the derby &ldquo;focuses the minds&rdquo; after three straight league draws (four in all competitions) marked by &ldquo;sloppiness and carelessness.&rdquo; It expects Jurri&euml;n Timber back at right back, Ezri Konsa in for William Saliba, who is being managed after a long injury layoff, and Eberechi Eze in the front three. The blog&rsquo;s view is that Arsenal&rsquo;s quality and experience should get them through the intensity. Mikel Arteta returns to the touchline after a one-match ban. Bukayo Saka and Mart&iacute;n Zubimendi are still out.</p>
+          <p>Arsenal have won the last five meetings and are unbeaten in eight. Roberto De Zerbi, whom Arteta praised this week, is the fourth different Spurs manager in four league derbies, and Tosin Adarabioyo is a doubt with a calf problem. The match was still to come at publication. Its result will appear in a later edition, not here.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://arseblog.com/2026/12/north-london-derby-a-chance-to-refocus-and-win-again/">Arseblog, Dec 6</a>, <a href="https://www.arsenal.com/news/preview-tottenham-hotspur-v-arsenal-acqRx8o7Zy6O">Arsenal.com preview</a>, <a href="https://www.arsenal.com/news/every-word-from-mikel-artetas-pre-tottenham-presser-agz2r3U6s7Q3">Arsenal.com, Arteta presser</a> <em>(The Athletic&rsquo;s Arsenal desk could not be reached for corroboration this run.)</em></div>
+      </div>
+    </details>
+  </section>
+
+
+<!-- MORNING:END -->
+
+  <footer class="colophon">
+    <div>Tailored News &middot; A personal front page</div>
+    <div>Facts from Tier-1 wire/news desks; Left/Right takes synthesized from opinion outlets and never used to select stories.</div>
+    <div><a href="history-and-ideas.html">History &amp; Ideas &rarr;</a></div>
+  </footer>
+
+</main>
+
+<script>
+  /* Theme toggle: overrides prefers-color-scheme and persists the choice. */
+  (function () {
+    var btn = document.querySelector('.theme-toggle');
+    var label = btn.querySelector('.theme-toggle-label');
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    function current() {
+      var explicit = document.documentElement.getAttribute('data-theme');
+      return explicit || (mq.matches ? 'dark' : 'light');
+    }
+    function sync() { label.textContent = current() === 'dark' ? 'Dark' : 'Light'; }
+    btn.addEventListener('click', function () {
+      var next = current() === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('brief-theme', next); } catch (e) {}
+      sync();
+    });
+    mq.addEventListener('change', sync);
+    sync();
+  })();
+</script>
+</body>
+</html>
