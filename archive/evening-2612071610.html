@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tailored News — Daily Brief</title>
+<script>
+  /* Set the reader's saved theme before first paint (no flash). */
+  try { var t = localStorage.getItem('brief-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+</script>
+<style>
+  /* ============================================================
+     TAILORED NEWS — canonical template (design handoff v1)
+     Self-contained: system fonts, inline CSS, no dependencies.
+     ============================================================ */
+  :root {
+    --paper:        #f4efe4;
+    --paper-raised: #faf6ec;
+    --ink:          #211c15;
+    --ink-soft:     #57503f;
+    --ink-faint:    #8a8272;
+    --rule:         #ddd4c0;
+    --rule-soft:    #e7dfce;
+    --accent:       #9a4a2f;   /* muted sienna — links, dividers */
+    --take-left:    #5a6b7a;   /* cool slate edge */
+    --take-right:   #8a7350;   /* warm stone edge */
+    --take-left-bg:  #eef0ef;
+    --take-right-bg: #f3ede1;
+
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua",
+             Georgia, Cambria, "Times New Roman", Times, serif;
+    --mono:  ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas,
+             "Liberation Mono", monospace;
+
+    --measure: 34rem;
+    --pad: clamp(1.25rem, 5vw, 2.5rem);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper:#17140f; --paper-raised:#201c15; --ink:#ece5d6; --ink-soft:#b3aa96;
+      --ink-faint:#7c7361; --rule:#3a3427; --rule-soft:#2c281f; --accent:#d68a5f;
+      --take-left:#7f92a3; --take-right:#b39a6f; --take-left-bg:#1c1f22; --take-right-bg:#221d13;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper:#17140f; --paper-raised:#201c15; --ink:#ece5d6; --ink-soft:#b3aa96;
+    --ink-faint:#7c7361; --rule:#3a3427; --rule-soft:#2c281f; --accent:#d68a5f;
+    --take-left:#7f92a3; --take-right:#b39a6f; --take-left-bg:#1c1f22; --take-right-bg:#221d13;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: var(--serif); font-size: 1.125rem; line-height: 1.62;
+    text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased;
+    font-feature-settings: "kern" 1, "liga" 1;
+  }
+  .page { max-width: calc(var(--measure) + var(--pad) * 2); margin: 0 auto; padding: 0 var(--pad) 5rem; }
+
+  /* ---------- Masthead ---------- */
+  .masthead { text-align: center; padding: 2.75rem 0 1.5rem; }
+  .masthead-title { font-size: clamp(2.5rem, 11vw, 4rem); line-height: 0.95; font-weight: 700; letter-spacing: 0.01em; margin: 0; }
+  .masthead-rule { border: 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); height: 4px; margin: 1.25rem auto 0; }
+  .masthead-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; margin-top: 0.75rem; font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-faint); }
+  .masthead-date { white-space: nowrap; }
+  .masthead-link { color: var(--accent); text-decoration: none; border-bottom: 1px solid transparent; white-space: nowrap; transition: border-color 0.15s; }
+  .masthead-link:hover { border-bottom-color: var(--accent); }
+
+  /* ---------- Edition band (Evening / Morning dividers) ---------- */
+  .edition-band { text-align: center; margin: 1.25rem 0 2.5rem; }
+  .edition-band .kick { display: block; font-family: var(--mono); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); }
+  .edition-band .big { display: block; font-size: 1.7rem; font-weight: 700; letter-spacing: -0.01em; margin-top: 0.3rem; }
+  .edition-band .when { display: block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-top: 0.4rem; }
+  .edition-band .barred { display: flex; align-items: center; gap: 1rem; justify-content: center; }
+  .edition-band .barred::before, .edition-band .barred::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+  .edition-return { margin-top: 3.5rem; padding-top: 1.5rem; border-top: 4px double var(--rule); text-align: center; font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); }
+
+  /* ---------- Section ---------- */
+  .section { margin-top: 3.25rem; }
+  .section-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+  .section-label { font-family: var(--mono); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); white-space: nowrap; }
+  .section-header::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+
+  /* ---------- Story ---------- */
+  .story { border-top: 1px solid var(--rule-soft); padding: 0.35rem 0; }
+  .story:first-of-type { border-top: 0; }
+  .story > summary { list-style: none; cursor: pointer; padding: 0.9rem 0; display: grid; grid-template-columns: 1fr auto; align-items: start; gap: 1rem; }
+  .story > summary::-webkit-details-marker { display: none; }
+  .story-headline { font-size: clamp(1.4rem, 5vw, 1.7rem); line-height: 1.18; font-weight: 600; letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+  .story-kicker { display: block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 0.45rem; }
+  .story-toggle { font-family: var(--mono); font-size: 1.4rem; line-height: 1; color: var(--ink-faint); margin-top: 0.15rem; transition: transform 0.2s ease; user-select: none; }
+  .story[open] .story-toggle { transform: rotate(45deg); }
+  .story-body { padding-bottom: 1.5rem; }
+  .story-body p { margin: 0 0 1rem; }
+  .story-body p:last-child { margin-bottom: 0; }
+  .facts { color: var(--ink); }
+  .sources { font-family: var(--mono); font-size: 0.64rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-faint); margin-top: 1.1rem; padding-top: 0.6rem; border-top: 1px dashed var(--rule); }
+  .sources a { color: var(--accent); text-decoration: none; }
+
+  /* ---------- Takes ---------- */
+  .takes { margin-top: 1.4rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
+  @media (max-width: 33rem) { .takes { grid-template-columns: 1fr; } }
+  .take { padding: 0.9rem 1.1rem; border-radius: 2px; font-size: 1rem; line-height: 1.55; }
+  .take p { margin: 0 0 0.7rem; }
+  .take p:last-child { margin-bottom: 0; }
+  .take-label { display: block; font-family: var(--mono); font-size: 0.64rem; font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; color: var(--ink-soft); }
+  .take--left { background: var(--take-left-bg); border-left: 2px solid var(--take-left); }
+  .take--left .take-label { color: var(--take-left); }
+  .take--right { background: var(--take-right-bg); border-left: 2px solid var(--take-right); }
+  .take--right .take-label { color: var(--take-right); }
+
+  /* ---------- Columnist aside ---------- */
+  .columnist { margin-top: 1.4rem; padding-left: 1.1rem; border-left: 1px solid var(--rule); font-style: italic; color: var(--ink-soft); font-size: 1rem; line-height: 1.55; }
+  .columnist p { margin: 0; }
+  .columnist-byline { display: block; font-family: var(--mono); font-style: normal; font-size: 0.64rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 0.4rem; }
+
+  /* ---------- Footer ---------- */
+  .colophon { margin-top: 4rem; padding-top: 1.5rem; border-top: 4px double var(--rule); font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-faint); text-align: center; line-height: 1.8; }
+  .colophon a { color: var(--accent); text-decoration: none; }
+
+  @media (min-width: 720px) { body { font-size: 1.1875rem; } }
+
+  /* ---------- Theme toggle ---------- */
+  .theme-toggle { position: fixed; top: 0.9rem; right: 0.9rem; z-index: 20; display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.8rem; font-family: var(--mono); font-size: 0.62rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); background: var(--paper-raised); border: 1px solid var(--rule); border-radius: 999px; line-height: 1; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: color 0.15s, border-color 0.15s; }
+  .theme-toggle:hover { color: var(--accent); border-color: var(--accent); }
+  .theme-toggle-dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; border: 1px solid currentColor; background: linear-gradient(90deg, currentColor 0 50%, transparent 50% 100%); }
+</style>
+</head>
+<body>
+
+  <button class="theme-toggle" type="button" aria-label="Toggle light or dark theme">
+    <span class="theme-toggle-dot" aria-hidden="true"></span>
+    <span class="theme-toggle-label">Light</span>
+  </button>
+
+<main class="page">
+
+  <!-- ===================== MASTHEAD ===================== -->
+  <header class="masthead">
+    <h1 class="masthead-title">Tailored News</h1>
+    <hr class="masthead-rule">
+    <div class="masthead-meta">
+      <span class="masthead-date">Monday, December 7, 2026</span>
+      <a class="masthead-link" href="history-and-ideas.html">This week in History &amp; Ideas &rarr;</a>
+    </div>
+  </header>
+
+<!-- EVENING:SLOT:START -->
+<div class="edition-band"><span class="kick">The Evening Edition</span><span class="big">Evening Briefing</span><span class="when">Updated Monday, December 7, 2026</span></div>
+
+<section class="section" id="evening-politics">
+  <div class="section-header"><span class="section-label">Politics &amp; Current Events</span></div>
+
+  <details class="story story--politics" open>
+    <summary>
+      <div>
+        <span class="story-kicker">Shutdown &middot; Iran War &middot; White House</span>
+        <h2 class="story-headline">Trump says he will pull troops from Asia, Europe and Africa and end Ukraine aid if Democrats &ldquo;force a shutdown,&rdquo; while the Senate&rsquo;s first test vote is postponed with no deal text released</h2>
+      </div>
+      <span class="story-toggle" aria-hidden="true">+</span>
+    </summary>
+    <div class="story-body">
+      <div class="facts">
+        <p>In a Truth Social post on Monday, President Trump wrote: &ldquo;If the Democrats force a Shutdown, we will be forced to move our Troops from Asia, Europe (including Ukraine and NATO), Africa, and other parts of the World.&rdquo; He added that foreign aid, including to Ukraine, would stop, and singled out Somali immigrants in saying no money would go to aid for people in the country illegally. Reports cite a senior Pentagon official who told USA Today the administration is &ldquo;100% serious&rdquo; about cutting off Ukraine aid during a shutdown.</p>
+        <p>CNN and ABC point out that the post did not say where troops would go, or why a funding lapse would require moving them. Under Pentagon guidance, active-duty troops stay at their posts and work unpaid during a lapse. Any withdrawal would have to be a separate policy decision.</p>
+        <p>In the Senate, a 5:30 p.m. procedural vote was scheduled on H.R. 2913, a House-passed Ukraine aid and Russia sanctions bill that Majority Leader John Thune plans to use as the vehicle for the stopgap. Punchbowl reported that GOP leaders worried it would not reach 60 votes, and later reports say the vote was postponed, possibly to Tuesday. Accounts conflicted through the afternoon. Thune&rsquo;s weekend deadline for text passed without a released agreement. The sticking point is still the Duckworth&ndash;Kaine&ndash;Merkley amendment, which would bar stopgap money from paying for offensive action against Iran until Congress authorizes it. Republicans want more defense money to replenish munitions. Funding expires at 11:59 p.m. Friday, Dec. 11, and leaders have not ruled out a one-week extension.</p>
+      </div>
+      <div class="takes">
+        <div class="take take--left">
+          <span class="take-label">The Left-Leaning Take</span>
+          <p>No in-window piece on the troop threat turned up at Mother Jones, Vox, Slate or Guardian Opinion. On the Democratic side, the visible argument is in reporting. Senate Democrats say Republicans need their votes, which makes the deadline their best chance to rein in a war Congress never authorized. Some incoming House committee chairs warn that a shutdown would hurt more than it helps.</p>
+        </div>
+        <div class="take take--right">
+          <span class="take-label">The Right-Leaning Take</span>
+          <p>No in-window column turned up at National Review, The Dispatch, Reason or the WSJ editorial page. Within the GOP, Thune has called demands to end war funding through a stopgap &ldquo;short-sighted.&rdquo; Speaker Johnson argues that defense policy belongs in a separate bill rather than in a must-pass extension. The president is placing the blame for any lapse on Democrats.</p>
+        </div>
+      </div>
+      <div class="sources">Sources: <a href="https://www.bloomberg.com/news/articles/2026-12-07/trump-threatens-troop-ukraine-aid-cuts-if-government-shuts-down">Bloomberg, Dec 7</a>, <a href="https://kvia.com/politics/cnn-us-politics/2026/12/07/trump-threatens-to-cut-off-ukraine-pull-troops-from-around-world-if-government-shuts-down/">CNN via KVIA, Dec 7</a>, <a href="https://abcnews.com/Politics/trump-threatens-removal-us-troops-world-government-shuts/story?id=138726761">ABC News, Dec 7</a>, <a href="https://www.yahoo.com/news/politics/articles/trump-threatens-pull-troops-europe-194429265.html">Reuters via Yahoo</a>, <a href="https://themercury.com/news/national/u-s-senate-postpones-monday-votes-ahead-of-govt-funding-deadline/article_cce4242a-0c3e-5666-85a6-51e53aff2839.html">&ldquo;U.S. Senate postpones Monday votes,&rdquo; via The Mercury</a>, <a href="https://www.yahoo.com/news/articles/senate-cancels-monday-vote-shutdown-214537746.html">&ldquo;Senate cancels Monday vote,&rdquo; via Yahoo</a> (Read through search excerpts; article pages could not be fetched from this environment.)</div>
+    </div>
+  </details>
+
+  <details class="story story--politics">
+    <summary>
+      <div>
+        <span class="story-kicker">Senate &middot; Democrats &middot; 2027 Agenda</span>
+        <h2 class="story-headline">Schumer says the incoming Democratic majority will open with bills on a stock-trading ban, ACA tax credits and repealing Trump&rsquo;s tariffs, and wants to &ldquo;stop funding that damn war&rdquo; in Iran</h2>
+      </div>
+      <span class="story-toggle" aria-hidden="true">+</span>
+    </summary>
+    <div class="story-body">
+      <div class="facts">
+        <p>In an AP interview published Monday, incoming Senate Majority Leader Chuck Schumer laid out the agenda Democrats plan when they take control in January. The first tier is &ldquo;simple things that you can draft, things that we can get done&rdquo;: a stock-trading ban for government officials, restoring tax credits for Affordable Care Act plans, and repealing Trump&rsquo;s tariff increases. A &ldquo;medium-term&rdquo; tier would need more committee work. Longer-range items aimed at 2028 include immigration, campaign finance and a rewrite of the tax code. The Hill&rsquo;s account also lists a higher minimum wage and restoring Medicare cuts.</p>
+        <p>On Iran, Schumer said the majority wants to &ldquo;stop funding that damn war, get people&rsquo;s gas prices lower, and get us out of that mess.&rdquo; He said Democrats would try to pass every bill &ldquo;with or without the Republicans,&rdquo; and did not say whether he would back changing the filibuster. The interview came a day after he announced he will not seek reelection in 2028, and a week after he beat back a leadership challenge from Sen. Chris Van Hollen.</p>
+      </div>
+      <div class="takes">
+        <div class="take take--left">
+          <span class="take-label">The Left-Leaning Take</span>
+          <p>No in-window piece turned up at Mother Jones, Vox, Slate or Guardian Opinion. Van Hollen&rsquo;s challenge points to the pressure from the left: a lame-duck leader who has already named his exit date has to show the caucus he will use the majority aggressively, starting with the war.</p>
+        </div>
+        <div class="take take--right">
+          <span class="take-label">The Right-Leaning Take</span>
+          <p>No in-window column turned up at National Review, The Dispatch, Reason or the WSJ editorial page. Any bill that passes &ldquo;without the Republicans&rdquo; would still need Trump&rsquo;s signature.</p>
+        </div>
+      </div>
+      <div class="sources">Sources: <a href="https://www.wsls.com/news/politics/2026/12/07/schumer-says-democrats-will-launch-majority-with-bills-on-stock-trading-healthcare-and-tariffs/">AP via WSLS, Dec 7</a>, <a href="https://krmg.com/2026/12/07/schumer-says-democrats-will-launch-majority-with-bills-on-stock-trading-healthcare-and-tariffs/">AP via KRMG, Dec 7</a>, <a href="https://www.yahoo.com/news/politics/articles/schumer-says-democrats-launch-majority-222947420.html">AP via Yahoo</a>, <a href="https://thehill.com/the-120/6264371-schumer-lays-out-democratic-agenda">The Hill</a> (Read through search excerpts.)</div>
+    </div>
+  </details>
+
+  <details class="story story--politics">
+    <summary>
+      <div>
+        <span class="story-kicker">White House &middot; Washington Projects</span>
+        <h2 class="story-headline">Vance defends steering $300 million from TikTok&rsquo;s child-privacy settlement into Trump&rsquo;s triumphal arch and D.C. makeover, days after a judge blocked the arch again</h2>
+      </div>
+      <span class="story-toggle" aria-hidden="true">+</span>
+    </summary>
+    <div class="story-body">
+      <div class="facts">
+        <p>The White House is using $300 million that TikTok and ByteDance paid the Justice Department to settle a children&rsquo;s-privacy case to fund Trump&rsquo;s Washington construction projects, including the planned triumphal arch. At a press event Monday, Vice President JD Vance said the administration had created a mechanism so &ldquo;American taxpayer money&rdquo; would not pay for the effort, and that the projects would &ldquo;benefit the American people.&rdquo; A spokesperson said the settlement money was not meant to cover the arch&rsquo;s full cost. The Washington Post reported that Trump personally directed officials, including Vance and OMB Director Russell Vought, to find funding.</p>
+        <p>The $400 million settlement was announced in August. $300 million was paid up front, and $100 million is due later. Sen. Patty Murray, the top Democrat on Senate Appropriations, called the plan a looting of a children&rsquo;s privacy penalty. A federal judge blocked the arch plans for the second time on Thursday.</p>
+      </div>
+      <div class="takes">
+        <div class="take take--left">
+          <span class="take-label">The Left-Leaning Take</span>
+          <p>No in-window piece turned up at Mother Jones, Vox, Slate or Guardian Opinion. Murray has framed the Democratic objection: money owed for harm to children is going to a monument, and it bypasses Congress&rsquo;s power of the purse.</p>
+        </div>
+        <div class="take take--right">
+          <span class="take-label">The Right-Leaning Take</span>
+          <p>No in-window column turned up at National Review, The Dispatch, Reason or the WSJ editorial page. The administration&rsquo;s defense, voiced by Vance, is that settlement money spares taxpayers and that improving the capital is a legitimate use.</p>
+        </div>
+      </div>
+      <div class="sources">Sources: <a href="https://www.usnews.com/news/politics/articles/2026-12-07/white-house-taps-300m-from-tiktok-settlement-to-pay-for-trumps-construction-projects-in-washington">US News (wire), Dec 7</a>, <a href="https://www.nbcnews.com/politics/trump-administration/white-house-tiktok-settlement-trump-arch-rcna613292">NBC News</a>, <a href="https://www.mediaite.com/media/news/jd-vance-insists-funneling-tiktok-settlement-cash-into-trumps-d-c-beautification-projects-will-benefit-the-american-people/">Mediaite</a>, <a href="https://www.cbsnews.com/news/trumps-triumphal-arch-d-c-makeover-tiktok-settlement/">CBS News</a> (Read through search excerpts.)</div>
+    </div>
+  </details>
+</section>
+
+<section class="section" id="evening-foreign">
+  <div class="section-header"><span class="section-label">Global Affairs</span></div>
+
+  <details class="story" open>
+    <summary>
+      <div>
+        <span class="story-kicker">Ukraine &middot; United Kingdom &middot; Russia</span>
+        <h2 class="story-headline">In London, Burnham pledges a &ldquo;significant&rdquo; new Storm Shadow package, and Zelenskyy warns that Russia &ldquo;hates&rdquo; the UK and will target its financial system</h2>
+      </div>
+      <span class="story-toggle" aria-hidden="true">+</span>
+    </summary>
+    <div class="story-body">
+      <div class="facts">
+        <p>Prime Minister Andy Burnham promised Ukraine a &ldquo;significant&rdquo; new package of Storm Shadow long-range cruise missiles during President Volodymyr Zelenskyy&rsquo;s visit to Britain. Zelenskyy pressed for tougher sanctions and more air defense (&ldquo;We need this winter package now&rdquo;). He urged a Crimea Platform summit of parliamentary leaders to &ldquo;cut off Putin&rsquo;s money,&rdquo; met Prince William and visited Ukrainian pilots training with the RAF. Kyiv also hopes to sign a drone deal with London before year-end and is pressing Burnham to release frozen Russian assets.</p>
+        <p>In a Telegraph interview, reported by AP and Reuters, Zelenskyy said Moscow sees the UK as an enemy, largely because it has supplied long-range weapons since 2023, and expects more hybrid attacks on financial systems in London and other European centers. Reuters notes he offered no evidence, and Russia denies conducting hybrid attacks. The visit came on the same day as Trump&rsquo;s threat to cut off Ukraine aid in a U.S. shutdown, which adds weight to European pledges. The Kremlin has said no new round of talks is agreed before year-end.</p>
+      </div>
+      <div class="sources">Sources: <a href="https://www.washingtonpost.com/world/2026/12/07/ukraine-russia-zelenskyy-uk-hybrid-war/3396ce52-f220-11f1-86fa-1c77a3d526b5_story.html">AP via Washington Post, Dec 7</a>, <a href="https://www.news4jax.com/news/world/2026/12/07/russia-plans-to-increase-hybrid-attacks-against-europe-zelenskyy-says-on-uk-visit/">AP via News4Jax, Dec 7</a>, <a href="https://www.yahoo.com/news/world/articles/london-zelenskiy-says-russia-wants-090007578.html">Reuters via Yahoo</a>, <a href="https://www.nbcnews.com/world/united-kingdom/britain-give-ukraine-long-range-missiles-burnham-says-zelenskyy-visits-rcna613414">NBC News</a>, <a href="https://www.channel4.com/news/burnham-promises-more-long-range-missiles-for-ukraine-as-zelenskyy-visits-london">Channel 4 News</a> (Read through search excerpts.)</div>
+    </div>
+  </details>
+
+  <details class="story">
+    <summary>
+      <div>
+        <span class="story-kicker">Europe &middot; France &middot; Italy</span>
+        <h2 class="story-headline">Le Pen meets Meloni in Rome, a thaw between Europe&rsquo;s two leading right-wing figures ahead of France&rsquo;s presidential race</h2>
+      </div>
+      <span class="story-toggle" aria-hidden="true">+</span>
+    </summary>
+    <div class="story-body">
+      <div class="facts">
+        <p>Italian Prime Minister Giorgia Meloni received Marine Le Pen, the front-runner in France&rsquo;s presidential race, in Rome on Sunday, AP reports. Le Pen said she was &ldquo;highly honored&rdquo; and then spoke at a Brothers of Italy conference. The two had clashed in 2023, when Le Pen attacked Meloni over migrant landings on Lampedusa. Before the meeting, Le Pen told Corriere della Sera their relations were warm and called Meloni pragmatic. Spain&rsquo;s Vox leader Santiago Abascal is expected in Rome in the coming days.</p>
+        <p>Analysis: The meeting signals that Meloni, who has governed as a mainstream-friendly conservative inside the EU, is willing to be seen with Le Pen as Le Pen becomes a plausible president. The main gap is Ukraine. Meloni has strongly backed military aid, while Le Pen has opposed more financial help for Kyiv. That split matters more as Washington threatens to cut aid and Europe&rsquo;s share of the burden grows.</p>
+      </div>
+      <div class="sources">Sources: <a href="https://www.washingtonpost.com/world/2026/12/06/italy-meloni-france-le-pen-meeting-rome/2f61cf44-f18a-11f1-86fa-1c77a3d526b5_story.html">AP via Washington Post, Dec 6</a>, <a href="https://www.aljazeera.com/news/2026/12/6/frances-le-pen-to-meet-italys-meloni-with-eyes-on-european-alliance">Al Jazeera, Dec 6</a>, <a href="https://www.yahoo.com/news/politics/articles/le-pen-meets-meloni-rome-153116025.html">AP via Yahoo</a> (Read through search excerpts.)</div>
+    </div>
+  </details>
+</section>
+
+<div class="edition-return">Earlier today &mdash; the Morning Brief &darr;</div>
+<!-- EVENING:SLOT:END -->
+
+<!-- MORNING:START -->
+
+  <!-- ===================== POLITICS ===================== -->
+  <section id="politics">
+    <div class="section-header"><span class="section-label">Politics &amp; Current Events</span></div>
+
+    <details class="story story--politics" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Economy &middot; Federal Reserve &middot; White House</span>
+          <h2 class="story-headline">Trump demands a &ldquo;giant&rdquo; rate cut and says there is &ldquo;no real inflation,&rdquo; days before Warsh&rsquo;s Fed is widely expected to raise rates again</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>In a Truth Social post on Sunday, President Trump called for a &ldquo;giant&rdquo; interest-rate cut. He said rates are &ldquo;far too high,&rdquo; that there is &ldquo;no real inflation,&rdquo; and that the Fed has left the housing market &ldquo;dead.&rdquo; He argued a cut would free up money to pay down federal debt. Trump said Fed Chair Kevin Warsh, his own appointee, called him last week to praise the economy, but conceded Warsh would probably still argue for a hike. The Federal Open Market Committee meets Tuesday, and its decision is due Wednesday.</p>
+          <p>Markets point the other way. NBC reports futures pricing puts the odds of a quarter-point hike above 95 percent. That would be the second increase this year, after the first in September under Warsh. An AP &ldquo;Fact Focus&rdquo; published Monday concludes that prices are still rising and that inflation has been above the Fed&rsquo;s 2 percent target for nearly six years. It cites Warsh&rsquo;s Oct. 29 statement that &ldquo;inflation is too high.&rdquo; Reported inflation figures vary by measure: Al Jazeera cites roughly 3.7 percent, and other outlets cite October PCE at 3.8 percent and core at 3.3 percent. The Washington Post frames the week as a test of whether Trump&rsquo;s hand-picked chair will openly defy him.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window piece turned up at Mother Jones, Vox, Slate or Guardian Opinion. The broader progressive critique has been that the president is pressuring an independent central bank to ease policy while inflation runs near 4 percent. On this view, a public demand for cuts on the eve of a meeting is an attack on Fed independence.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window column turned up at National Review, The Dispatch, Reason or the WSJ editorial page. Earlier this autumn, the Journal&rsquo;s editorial board repeatedly backed Warsh against demands for cuts. That is the free-market right&rsquo;s position: credibility on inflation comes first, and a chair who folds under presidential pressure would cost more in the long run. Those editorials predate Sunday&rsquo;s post and are not a response to it.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.washingtonpost.com/business/2026/12/06/fed-expected-raise-rates-again-putting-warsh-odds-with-trump/">Washington Post, Dec 6</a>, <a href="https://www.bloomberg.com/news/articles/2026-12-06/trump-demands-fed-make-giant-rate-cut-ahead-of-expected-hike">Bloomberg, Dec 6</a>, <a href="https://www.usnews.com/news/us/articles/2026-12-07/fact-focus-trump-claims-there-is-no-real-inflation-demands-fed-cut-rates">AP Fact Focus via US News, Dec 7</a>, <a href="https://www.aljazeera.com/economy/2026/12/6/trump-calls-for-giant-rate-cut-ahead-of-federal-reserve-meeting">Al Jazeera, Dec 6</a>, <a href="https://www.nbcnews.com/business/markets/trump-demands-giant-fed-interest-rate-cut-expected-hike-rcna613091">NBC News</a> <em>(Read through search excerpts; article pages could not be fetched from this environment.)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">Congress &middot; Shutdown &middot; Farm Bill</span>
+          <h2 class="story-headline">Negotiators unveil the first negotiated farm bill since 2018 as Thune eyes a year-end &ldquo;megabill,&rdquo; with stopgap text still unreleased four days before the shutdown deadline</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Sunday, the Republican agriculture committee chairs, Rep. Glenn &ldquo;GT&rdquo; Thompson and Sen. John Boozman, and the Democratic leads, Sen. Amy Klobuchar and Rep. Angie Craig, released a negotiated five-year farm bill. AP describes it as the first such deal since 2018. It pushes back the date when states must start paying a share of SNAP benefit costs, which last year&rsquo;s One Big Beautiful Bill Act requires, from fiscal 2028 to fiscal 2030. It allows nationwide, year-round sales of E15 gasoline. It leaves out the &ldquo;Save Our Bacon&rdquo; override of California&rsquo;s Proposition 12. House conservatives have already objected to the SNAP delay.</p>
+          <p>Citing Punchbowl, Political Wire reports that Majority Leader John Thune is considering one year-end package combining a stopgap funding bill, the defense authorization and the farm bill. House GOP leaders reportedly prefer passing a clean stopgap first. As of Sunday, no stopgap text had been released ahead of Friday&rsquo;s Dec. 11 deadline. The main dispute is still a Democratic amendment from Sens. Duckworth, Kaine and Merkley that would bar money for offensive operations against Iran without congressional authorization, reportedly including the naval blockade. Republicans are offering more money to restock munitions. Reported options for the stopgap&rsquo;s length range from about one week to late March, when Democrats will control both chambers. No deal had been reported as of this writing.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window piece turned up at Mother Jones, Vox, Slate or Guardian Opinion. Further left, Jacobin argued this month (exact date unconfirmed) that &ldquo;the Iran war could end &mdash; if Democrats choose to end it.&rdquo; It says the funding deadline is real leverage and that the political cost of using it is overstated. Senate Democrats such as Peter Welch have been more cautious, warning that a shutdown &ldquo;will not end&rdquo; the war.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window column turned up at National Review, The Dispatch, Reason or the WSJ editorial page. On the populist right, RedState argued Sunday that Thune is negotiating &ldquo;the terms of GOP&rsquo;s surrender&rdquo; by entertaining any Iran restrictions. Fiscal conservatives in the House are pushing back on folding the farm bill&rsquo;s SNAP delay into a must-pass package. Sen. John Kennedy has called the idea of a deal a &ldquo;fiction.&rdquo;</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://politicalwire.com/2026/12/07/thune-eyes-megadeal-as-shutdown-looms/">Political Wire (Punchbowl), Dec 7</a>, <a href="https://www.wwbl.com/2026/12/06/bipartisan-farm-bill-deal-reached-year-round-e15-included-prop-12-fix-excluded/">WWBL, Dec 6</a>, <a href="https://www.breitbart.com/news/bipartisan-lawmakers-unveil-first-negotiated-farm-bill-since-2018/">AP via Breitbart</a>, <a href="https://www.washingtonpost.com/business/2026/12/05/government-funding-shutdown-deadline-trump-iran-war/6f811252-f0ad-11f1-9a60-dca748881cec_story.html">AP via Washington Post, Dec 5 (background)</a>, <a href="https://redstate.com/kyle-becker/2026/12/06/thune-negotiates-terms-of-gops-surrender-as-dems-push-bill-to-rein-in-trump-n2210201">RedState, Dec 6</a>, <a href="https://jacobin.com/2026/12/iran-war-trump-democrats-shutdown">Jacobin</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">2028 &middot; Republicans &middot; Analysis</span>
+          <h2 class="story-headline">After heavy midterm losses, AP finds Vance no longer the clear 2028 front-runner, as Hawley reverses himself, Youngkin takes donor calls and Kemp won&rsquo;t rule out a run</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>An AP analysis published Sunday says Republicans&rsquo; heavy midterm losses have opened the 2028 nominating contest. Vice President JD Vance no longer looks like the undisputed front-runner, and Trump&rsquo;s hold on a coalition split by the Iran war will weigh heavily on the outcome. According to AP, Sen. Josh Hawley has walked back earlier statements that he would not run, former Virginia Gov. Glenn Youngkin is taking calls from donors, Georgia Gov. Brian Kemp is not ruling out a bid, and Sen. Rick Scott was the first prospect to visit New Hampshire after the election. Republican strategist Mike DuHaime told AP he still expects someone from the administration, Vance or Secretary of State Marco Rubio, to keep the advantage.</p>
+          <p>Axios reported Sunday on Vance&rsquo;s own 2028 positioning. It quotes him saying, &ldquo;We got killed anyways, so maybe we should have just listened to the president.&rdquo; The surrounding context of that remark was not visible. Vance was taken off the Iran negotiating team in November.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window piece turned up at Mother Jones, Vox, Slate or Guardian Opinion. The progressive reading of the midterms is that voters rejected the Iran war and its economic fallout. On this view, any Republican who wants to win in 2028 has to break with Trump on the war, but none can win the primary if they do.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window column turned up at National Review, The Dispatch, Reason or the WSJ editorial page. Within the right, the split AP describes runs between restrainers, who blame the war for the losses, and loyalists, who argue the party lost by not following Trump closely enough. Vance&rsquo;s quoted line puts him, for now, with the loyalists.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.washingtonpost.com/politics/2026/12/06/trump-vance-rubio-2028-republican-presidential-election/270f12de-f176-11f1-86fa-1c77a3d526b5_story.html">AP via Washington Post, Dec 6</a>, <a href="https://www.adn.com/nation-world/2026/12/06/republican-midterm-losses-mean-new-openings-and-risks-for-potential-2028-presidential-candidates/">AP via Anchorage Daily News, Dec 6</a>, <a href="https://axios.com/2026/12/06/vance-strategy-2028-trump">Axios, Dec 6</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===================== FOREIGN AFFAIRS ===================== -->
+  <section id="foreign-affairs">
+    <div class="section-header"><span class="section-label">Foreign Affairs</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Iran War &middot; Strait of Hormuz &middot; Pentagon</span>
+          <h2 class="story-headline">CENTCOM says the F-16 lost near Hormuz was brought down by another U.S. aircraft, and the Pentagon retires the term &ldquo;friendly fire&rdquo; in favor of &ldquo;incorrect targeting&rdquo;</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>U.S. Central Command released a preliminary assessment on Sunday. It says an Air Force F-16 pilot made an &ldquo;emergency ejection&rdquo; near the Strait of Hormuz on Friday &ldquo;due to incorrect targeting by another US aircraft.&rdquo; According to CENTCOM, this happened in a &ldquo;highly dynamic operating environment&rdquo; during multiple drone and missile threats launched by Iran&rsquo;s Revolutionary Guard. The pilot is in good condition. Officials told reporters the pilot spent about an hour in the water and was picked up off the Omani coast. A U.S. official confirmed to Reuters that the jet went down after American fire. CENTCOM has not identified the other aircraft or the weapon, and a full investigation is under way. Chief Pentagon spokesman Sean Parnell said the department, &ldquo;in consultation with&rdquo; President Trump, will stop using the term &ldquo;friendly fire&rdquo; and say &ldquo;incorrect targeting&rdquo; instead.</p>
+          <p>The finding reverses the Pentagon&rsquo;s first account. The Washington Post had reported that officials were initially briefed that the loss was most likely an Iranian surface-to-air missile. Tehran first claimed the shootdown, then said the jet was hit by another U.S. F-16 in a &ldquo;major operational error.&rdquo; Washington&rsquo;s finding now matches Iran&rsquo;s revised version. AP recalls that Kuwaiti air defenses downed three U.S. F-15Es in March. Critics say the new term is a euphemism that blurs accountability. Separately, CENTCOM says that on Sunday it disabled a seventh blockade-runner, the tanker <em>Fogas</em>. It says 166 vessels have been turned back since the blockade resumed in July. AP reports that Gulf mediators are still struggling to restart stalled talks.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.washingtonpost.com/politics/2026/12/06/iran-hormuz-f16-friendly-fire/84022c02-f1b6-11f1-86fa-1c77a3d526b5_story.html">AP via Washington Post, Dec 6</a>, <a href="https://www.local10.com/news/world/2026/12/06/us-military-says-f-16-went-down-in-the-mideast-after-incorrect-targeting-by-another-us-aircraft/">AP via Local10, Dec 6</a>, <a href="https://www.yahoo.com/news/us/articles/us-military-says-f-16-204415810.html">Reuters via Yahoo</a>, <a href="https://www.aljazeera.com/news/2026/12/6/what-brought-down-the-us-f-16-over-hormuz-iran-or-friendly-fire">Al Jazeera, Dec 6</a>, <a href="https://www.centcom.mil/MEDIA/PUBLIC-RELEASES/Article/4669680/us-disables-commercial-tanker-attempting-to-violate-blockade-against-iran/">CENTCOM (Fogas)</a>, <a href="https://cnbc.com/2026/12/07/iran-trump-war-hormuz-oil.html">AP via CNBC, Dec 7</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Israel &middot; Coalition Politics</span>
+          <h2 class="story-headline">Eisenkot&rsquo;s minority government is not expected to be sworn in before Thursday, as both camps count votes for a confidence vote that needs only a simple majority</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Haaretz reported Monday, citing sources close to Gadi Eisenkot&rsquo;s Yashar party, that his government is not expected to be sworn in before Thursday. The National had reported Wednesday as the likely date for the Knesset vote. Eisenkot told President Herzog on Sunday that he had formed a minority government. To take office, it needs more votes in favor than against, not a 61-seat majority. Al Jazeera puts confirmed support at 46 lawmakers, and other counts are slightly higher. Reuters says most of the 19 members from Arab-led parties are widely expected to back it. United Torah Judaism&rsquo;s seven votes are still uncertain.</p>
+          <p>Likud is urging lawmakers to vote no and says Eisenkot depends on &ldquo;partners who support terrorism.&rdquo; Naftali Bennett has said he would oppose any government that relies on the Arab-led Joint List, even though all six of his party&rsquo;s lawmakers have defected to Eisenkot. If the vote passes, Benjamin Netanyahu&rsquo;s tenure ends. Until then, he remains caretaker prime minister during a war with Iran and a strained Gaza ceasefire.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.haaretz.com/israel-news/israel-politics/2026-12-07/ty-article/.premium/eisenkot-government-not-expected-to-be-sworn-in-before-thursday/000001a2-4fd7-dd6d-adb6-6fffbb700000">Haaretz, Dec 7 (partial &mdash; paywalled)</a>, <a href="https://www.thenationalnews.com/news/mena/2026/12/07/what-happens-now-that-eisenkot-says-he-formed-an-israeli-government/">The National, Dec 7</a>, <a href="https://www.usnews.com/news/world/articles/2026-12-06/israels-eisenkot-faces-deadline-in-bid-to-end-netanyahu-era">Reuters via US News, Dec 6</a>, <a href="https://www.cbc.ca/news/world/eisenkot-government-israel-9.7450272">CBC</a> <em>(Read through search excerpts; counts differ between outlets.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Mexico &middot; Elections &middot; Protest</span>
+          <h2 class="story-headline">Thousands march across Mexico to defend the electoral institute, protesting seat-allocation rules they say hand Morena an outsized majority</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Reuters reports that thousands of people marched on Sunday in Mexico City and dozens of other cities, including Guadalajara, Monterrey, Puebla and Toluca, in defense of the National Electoral Institute (INE). They chanted &ldquo;Our democracy is not to be touched.&rdquo; The protest targets the criteria the INE approved for allocating the 200 proportional-representation seats in the lower house. Reuters notes that the same rules in 2024 gave Morena and its allies about 73 percent of seats on roughly 54 percent of the vote. Protesters are also demanding an independent INE chief after Guadalupe Taddei resigned in October. According to France 24, opposition lawmakers occupied the INE council chamber ahead of the marches.</p>
+          <p>President Claudia Sheinbaum rejects the claim that the rules favor her party and says they follow existing law. No crowd estimate was available.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.staradvertiser.com/2026/12/06/breaking-news/thousands-flood-mexico-streets-in-protest-over-election-rules/">Reuters via Star-Advertiser, Dec 6</a>, <a href="https://www.thestar.com.my/news/world/2026/12/07/thousands-flood-mexico-streets-in-protest-over-election-rules">Reuters via The Star, Dec 7</a>, <a href="https://www.france24.com/en/americas/20261206-thousands-take-to-mexico-s-streets-to-protest-electoral-rules">France 24, Dec 6</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===================== SCIENCE / TECH ===================== -->
+  <section id="science-tech">
+    <div class="section-header"><span class="section-label">Science, Tech, Energy &amp; Climate</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Tech &middot; AI Agents &middot; Apple</span>
+          <h2 class="story-headline">Apple has discussed an App Store for AI agents that would let Siri hand tasks to apps&rsquo; own &ldquo;companion&rdquo; agents, Bloomberg reports</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Mark Gurman reported in Bloomberg&rsquo;s Sunday &ldquo;Power On&rdquo; newsletter that Apple has held internal talks about an App Store for AI agents. In one version, installing an iPhone app would also install a &ldquo;companion&rdquo; agent, much as iMessage extensions ship with apps today, and Siri could pass requests to those agents. The idea would keep Apple&rsquo;s App Store business model intact while giving it &ldquo;one foot in the world of AI agents.&rdquo; Apple has announced nothing, and reports differ on timing.</p>
+          <p>Gurman argues the plan is too timid. He says Apple should rebuild its software around agents that act on their own, rather than the &ldquo;legacy&rdquo; grid of apps. He reports that software chief Craig Federighi has &ldquo;pushed back internally on the idea of fundamentally rebuilding iOS,&rdquo; and that Apple&rsquo;s own computer-use agent may not arrive until late 2027. A lot of money depends on the app model: the App Store brings in more than $20 billion a year, and Google pays Apple about $20 billion a year for default search.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.macrumors.com/2026/12/07/apple-ai-agent-app-store-considered/">MacRumors (relaying Bloomberg), Dec 7</a> <em>(Bloomberg original not directly viewed.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Energy &middot; Offshore Wind &middot; China</span>
+          <h2 class="story-headline">China&rsquo;s offshore wind fleet passes 50 gigawatts, more than half the world&rsquo;s total, as regulators warn its shallow waters are filling up</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>In a statement posted Sunday, China&rsquo;s National Energy Administration said installed offshore wind capacity reached 51.27 gigawatts at the end of October. That is the first time it has passed 50 GW, and it is more than half of global capacity. At the end of 2025, China had 48.4 GW of the world&rsquo;s 92.5 GW, according to the Global Wind Energy Council. Annual offshore wind output now exceeds 100 billion kilowatt-hours. The NEA says that matches the yearly electricity use of the city of Tianjin, or more than 30 million households.</p>
+          <p>The milestone is about halfway to Beijing&rsquo;s target of more than 100 GW by 2030. The NEA warned that shallow near-shore sites are becoming &ldquo;saturated.&rdquo; Future projects will have to move into deeper, more distant waters, and closing the remaining gap could take roughly 700 billion yuan (about $100 billion) of investment. BloombergNEF expects global offshore capacity to reach about 105 GW by the end of this year. In the U.S., by contrast, only a handful of fully permitted projects are still moving forward.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.globaltimes.cn/page/202612/1375695.shtml">Global Times (NEA statement)</a>, <a href="https://www.theedgesingapore.com/news/environmental-social-and-governance/china-expands-offshore-wind-power-capacity-beyond-50">The Edge Singapore</a>, <a href="https://oilprice.com/Latest-Energy-News/World-News/Chinas-Offshore-Wind-Power-Capacity-Smashes-Through-50-GW-Milestone.html">OilPrice</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Space &middot; Astronomy &middot; NASA</span>
+          <h2 class="story-headline">NASA unveils the Roman Space Telescope&rsquo;s first images this afternoon, with a field of view more than 100 times Hubble&rsquo;s</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>NASA will release the first images from the Nancy Grace Roman Space Telescope today at 12:30 p.m. Pacific (3:30 p.m. Eastern). The release will be streamed live from the American Geophysical Union&rsquo;s meeting in San Francisco. Roman launched Aug. 30 on a SpaceX Falcon Heavy and operates about 1.5 million kilometers from Earth. Its field of view covers more than 100 times the area of Hubble&rsquo;s, so it can survey large stretches of sky at Hubble-like sharpness.</p>
+          <p>NASA describes the images as deep, panoramic views meant to show off the observatory&rsquo;s potential for dark energy, dark matter and exoplanet research. They are not science results. Commissioning is still under way, a science-community forum follows Tuesday, and formal science operations are expected to begin Jan. 1. Separately, NASA is running a public &ldquo;claim a pixel&rdquo; campaign tied to the release.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.nasa.gov/news-release/nasa-invites-media-public-to-view-roman-telescopes-first-images/">NASA release</a>, <a href="https://science.nasa.gov/astrophysics/programs/cosmic-origins/community/romans-first-images-to-be-revealed/">NASA Science</a>, <a href="https://www.space.com/astronomy/nasa-will-release-the-1st-images-from-the-roman-space-telescope-today-watch-it-live">Space.com</a>, <a href="https://phys.org/news/2026-12-nasa-unveil-images-wide-eyed.html">Phys.org</a></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Tech &middot; AI Startups</span>
+          <h2 class="story-headline">Vibe-coding startup Anything shuts down its AI app builder a year after a $100 million valuation and points users to Replit</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>TechCrunch reported Sunday that Anything, a San Francisco startup, is shutting down its AI app builder. The closure comes about a year after a funding round valued the company at $100 million. The app editor will be disabled on Dec. 11 and hosting ends Jan. 4. Users have until March 4 to export their projects. The company is recommending that customers move to Replit, a rival.</p>
+          <p>Anything was one of a wave of &ldquo;vibe-coding&rdquo; tools that let non-programmers describe an app in plain language and have AI generate it. Its exit, pointing customers to a bigger rival, is a sign of consolidation in a crowded field.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://techcrunch.com/2026/12/06/vibe-coding-startup-anything-shuts-down-its-ai-app-builder-a-year-after-reaching-100m-valuation/">TechCrunch, Dec 6</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===================== SPORTS ===================== -->
+  <section id="sports">
+    <div class="section-header"><span class="section-label">Sports</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">College Football &middot; Playoff</span>
+          <h2 class="story-headline">Georgia, unbeaten Utah, Notre Dame and Wake Forest get playoff byes; Big Ten champion Indiana is sent to BYU as a No. 9 seed and Cignetti calls the process &ldquo;rigged&rdquo;</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>The College Football Playoff committee released the final 12-team bracket on Sunday. The four first-round byes went to No. 1 Georgia (12&ndash;1), No. 2 Utah (13&ndash;0), No. 3 Notre Dame (11&ndash;1) and No. 4 Wake Forest (12&ndash;1). The first-round games, at the higher seed&rsquo;s campus on Dec. 18&ndash;19, are No. 12 Boise State at No. 5 Texas, No. 11 Iowa at No. 6 Tennessee, No. 10 Texas Tech at No. 7 Miami, and No. 9 Indiana at No. 8 BYU. USC was the first team left out, followed by Alabama. The title game is Jan. 25 in Las Vegas. This is the last 12-team field, since the playoff expands to 24 teams next season.</p>
+          <p>Indiana&rsquo;s seeding drew the most criticism. Coach Curt Cignetti reportedly called the process &ldquo;corrupted and rigged,&rdquo; and Big Ten commissioner Tony Petitti called the treatment of the conference champion &ldquo;completely disrespectful.&rdquo; Committee chair Hunter Yurachek said BYU&rsquo;s October win at Notre Dame &ldquo;held BYU&rsquo;s spot at 8.&rdquo; He added that Indiana moved up from 11th to ninth after beating UCLA. ESPN&rsquo;s Rece Davis disagreed with Cignetti, pointing to BYU&rsquo;s edge in strength of record and schedule.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.ncaa.com/news/football/article/2026-12-06/college-football-playoff-bracket-schedule-rankings-seeds">NCAA.com, Dec 6</a>, <a href="https://www.ncaa.com/news/football/article/2026-12-06/georgia-utah-notre-dame-and-wake-forest-lead-final-college-football-playoff-rankings">NCAA.com rankings, Dec 6</a>, <a href="https://www.nbcsports.com/college-football/news/college-football-playoff-12-team-bracket-byes-for-georgia-utah-notre-dame-wake-forest-indiana-on-road">NBC Sports</a>, <a href="https://www.profootballnetwork.com/cfb/indiana-hc-curt-cignetti-cfp-committee/">Pro Football Network (Cignetti)</a>, <a href="https://www.si.com/fannation/college/cfb-hq/news/rece-davis-calls-out-curt-cignetti-big-ten-final-cfp-rankings">Sports Illustrated (Davis)</a> <em>(Read through search excerpts; NFL Week 14 recaps could not be date-verified and are omitted.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Premier League &middot; Matchweek 14</span>
+          <h2 class="story-headline">Ten-man Newcastle lose the Tyne-Wear derby 1&ndash;0 to Sunderland on a Hume penalty, and Everton are booed off after Tete&rsquo;s late header earns Fulham a 2&ndash;2 draw</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>At St James&rsquo; Park on Sunday, Trai Hume scored a penalty just before half-time after Amar Dedic was sent off for bringing down Wilson Isidor. Sunderland held on to win 1&ndash;0, even though Newcastle had 69 percent of the ball with ten men. ESPN reports it is Sunderland&rsquo;s ninth win in their last ten Premier League meetings, and Newcastle are now 12 league derbies without a win. Manager Matthias Jaissle was angry about the refereeing. At the Hill Dickinson Stadium, Everton led twice through Thierno Barry and Kiernan Dewsbury-Hall, after Hugo Larsson had equalized for Fulham. Kenny Tete&rsquo;s 82nd-minute header from a Shea Charles corner made it 2&ndash;2. Everton outshot Fulham 20&ndash;15 and hit the post, and the home crowd booed at full time, including at David Moyes&rsquo;s substitutions. Everton are now four games without a win.</p>
+          <p>The weekend helped the leaders. Manchester City drew 1&ndash;1 at Brentford on Saturday, so Arsenal stay four points clear on 31 despite their own draw. City are second on 27, Liverpool third on 25 after their 3&ndash;0 defeat at Chelsea, and Brighton fourth on 24.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.espn.com/soccer/report/_/gameId/401878748">ESPN match report (Newcastle 0&ndash;1 Sunderland, Dec 6, 2026)</a>, <a href="https://www.nbcsports.com/soccer/live/newcastle-vs-sunderland-live-updates-score-goals-highlights-stats-2026-december-6">NBC Sports, Dec 6</a>, <a href="https://www.nerdsports.com/2026/12/06/everton-fulham-tete-late-header-draw/">NerdSports, Dec 6</a>, <a href="https://www.kuwaittimes.com/article/55109">Kuwait Times (AFP)</a> <em>(BBC Sport could not be reached from this environment; table positions below second are moderately confident.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Arsenal &middot; North London Derby</span>
+          <h2 class="story-headline">&ldquo;Gabriel&rsquo;s great header rescues a point&rdquo;: Arsenal draw 1&ndash;1 at Spurs after Kudus&rsquo;s acrobatic opener, a fifth straight draw that still leaves them four clear</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Arseblog&rsquo;s verdict on Sunday&rsquo;s 200th north London derby is in its headline: &ldquo;Gabriel&rsquo;s great header rescues a point.&rdquo; Mohammed Kudus gave Spurs the lead in the 37th minute, &ldquo;acrobatically hooking the ball home&rdquo; after Jurrien Timber lost Andy Robertson at a cross, the blog said. In the 74th minute, Eberechi Eze won a free kick, and Declan Rice&rsquo;s &ldquo;superb inswinging delivery&rdquo; was &ldquo;crashed home at the near post&rdquo; by Gabriel. Pedro Porro hit the post and the bar in a single late move for Spurs, and several reports said Tottenham deserved more. Arseblog News pointed out that Arsenal &ldquo;registered their lowest xG of the league campaign.&rdquo; The quotes round-up described the side as &ldquo;too slow from back to front.&rdquo; The ratings called it a poor performance, and the site acknowledged growing frustration among fans.</p>
+          <p>It is Arsenal&rsquo;s fourth league draw and fifth in all competitions in a row, with eight league points dropped in four games. Because City also drew, they remain top on 31, four points clear. &ldquo;We certainly wanted the three points&hellip; looking at the faces of the players, obviously we are not happy celebrating a point,&rdquo; Mikel Arteta said. He also stressed that Arsenal have lost only once in 90 minutes all season. Rice, quoted by Arseblog News, said the team must &ldquo;create more chaos, create more actions to score&rdquo; and &ldquo;be braver,&rdquo; and said that applies to him too. Real Madrid visit the Emirates in the Champions League this week. Reuters-style match copy corroborates the result and the scorers. The Athletic&rsquo;s Arsenal coverage could not be reached.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://arseblog.com/2026/12/sprs-1-1-arsenal-gabriels-great-header-rescues-a-point/">Arseblog</a>, <a href="https://arseblog.news/2026/12/report-sprs-1-1-arsenal-inc-goals-2/">Arseblog News report</a>, <a href="https://arseblog.news/2026/12/arteta-reacts-spurs-dec-2026/">Arseblog News (Arteta)</a>, <a href="https://arseblog.news/2026/12/rice-calls-for-more-chaos-as-arsenals-winless-run-continues/">Arseblog News (Rice)</a>, <a href="https://cyprus-mail.com/2026/12/06/gabriel-equaliser-earns-arsenal-derby-draw-at-spurs">Cyprus Mail (Reuters), Dec 6</a>, <a href="https://www.espn.co.uk/football/story/_/id/50703697/tottenham-arsenal-player-ratings">ESPN ratings</a> <em>(Read through search excerpts; The Athletic unavailable.)</em></div>
+      </div>
+    </details>
+  </section>
+
+<!-- MORNING:END -->
+
+  <footer class="colophon">
+    <div>Tailored News &middot; A personal front page</div>
+    <div>Facts from Tier-1 wire/news desks; Left/Right takes synthesized from opinion outlets and never used to select stories.</div>
+    <div><a href="history-and-ideas.html">History &amp; Ideas &rarr;</a></div>
+  </footer>
+
+</main>
+
+<script>
+  /* Theme toggle: overrides prefers-color-scheme and persists the choice. */
+  (function () {
+    var btn = document.querySelector('.theme-toggle');
+    var label = btn.querySelector('.theme-toggle-label');
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    function current() {
+      var explicit = document.documentElement.getAttribute('data-theme');
+      return explicit || (mq.matches ? 'dark' : 'light');
+    }
+    function sync() { label.textContent = current() === 'dark' ? 'Dark' : 'Light'; }
+    btn.addEventListener('click', function () {
+      var next = current() === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('brief-theme', next); } catch (e) {}
+      sync();
+    });
+    mq.addEventListener('change', sync);
+    sync();
+  })();
+</script>
+</body>
+</html>
