@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tailored News — Daily Brief</title>
+<script>
+  /* Set the reader's saved theme before first paint (no flash). */
+  try { var t = localStorage.getItem('brief-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+</script>
+<style>
+  /* ============================================================
+     TAILORED NEWS — canonical template (design handoff v1)
+     Self-contained: system fonts, inline CSS, no dependencies.
+     ============================================================ */
+  :root {
+    --paper:        #f4efe4;
+    --paper-raised: #faf6ec;
+    --ink:          #211c15;
+    --ink-soft:     #57503f;
+    --ink-faint:    #8a8272;
+    --rule:         #ddd4c0;
+    --rule-soft:    #e7dfce;
+    --accent:       #9a4a2f;   /* muted sienna — links, dividers */
+    --take-left:    #5a6b7a;   /* cool slate edge */
+    --take-right:   #8a7350;   /* warm stone edge */
+    --take-left-bg:  #eef0ef;
+    --take-right-bg: #f3ede1;
+
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua",
+             Georgia, Cambria, "Times New Roman", Times, serif;
+    --mono:  ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas,
+             "Liberation Mono", monospace;
+
+    --measure: 34rem;
+    --pad: clamp(1.25rem, 5vw, 2.5rem);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper:#17140f; --paper-raised:#201c15; --ink:#ece5d6; --ink-soft:#b3aa96;
+      --ink-faint:#7c7361; --rule:#3a3427; --rule-soft:#2c281f; --accent:#d68a5f;
+      --take-left:#7f92a3; --take-right:#b39a6f; --take-left-bg:#1c1f22; --take-right-bg:#221d13;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper:#17140f; --paper-raised:#201c15; --ink:#ece5d6; --ink-soft:#b3aa96;
+    --ink-faint:#7c7361; --rule:#3a3427; --rule-soft:#2c281f; --accent:#d68a5f;
+    --take-left:#7f92a3; --take-right:#b39a6f; --take-left-bg:#1c1f22; --take-right-bg:#221d13;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: var(--serif); font-size: 1.125rem; line-height: 1.62;
+    text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased;
+    font-feature-settings: "kern" 1, "liga" 1;
+  }
+  .page { max-width: calc(var(--measure) + var(--pad) * 2); margin: 0 auto; padding: 0 var(--pad) 5rem; }
+
+  /* ---------- Masthead ---------- */
+  .masthead { text-align: center; padding: 2.75rem 0 1.5rem; }
+  .masthead-title { font-size: clamp(2.5rem, 11vw, 4rem); line-height: 0.95; font-weight: 700; letter-spacing: 0.01em; margin: 0; }
+  .masthead-rule { border: 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); height: 4px; margin: 1.25rem auto 0; }
+  .masthead-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; margin-top: 0.75rem; font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-faint); }
+  .masthead-date { white-space: nowrap; }
+  .masthead-link { color: var(--accent); text-decoration: none; border-bottom: 1px solid transparent; white-space: nowrap; transition: border-color 0.15s; }
+  .masthead-link:hover { border-bottom-color: var(--accent); }
+
+  /* ---------- Edition band (Evening / Morning dividers) ---------- */
+  .edition-band { text-align: center; margin: 1.25rem 0 2.5rem; }
+  .edition-band .kick { display: block; font-family: var(--mono); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); }
+  .edition-band .big { display: block; font-size: 1.7rem; font-weight: 700; letter-spacing: -0.01em; margin-top: 0.3rem; }
+  .edition-band .when { display: block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-top: 0.4rem; }
+  .edition-band .barred { display: flex; align-items: center; gap: 1rem; justify-content: center; }
+  .edition-band .barred::before, .edition-band .barred::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+  .edition-return { margin-top: 3.5rem; padding-top: 1.5rem; border-top: 4px double var(--rule); text-align: center; font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); }
+
+  /* ---------- Section ---------- */
+  .section { margin-top: 3.25rem; }
+  .section-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+  .section-label { font-family: var(--mono); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); white-space: nowrap; }
+  .section-header::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+
+  /* ---------- Story ---------- */
+  .story { border-top: 1px solid var(--rule-soft); padding: 0.35rem 0; }
+  .story:first-of-type { border-top: 0; }
+  .story > summary { list-style: none; cursor: pointer; padding: 0.9rem 0; display: grid; grid-template-columns: 1fr auto; align-items: start; gap: 1rem; }
+  .story > summary::-webkit-details-marker { display: none; }
+  .story-headline { font-size: clamp(1.4rem, 5vw, 1.7rem); line-height: 1.18; font-weight: 600; letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+  .story-kicker { display: block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 0.45rem; }
+  .story-toggle { font-family: var(--mono); font-size: 1.4rem; line-height: 1; color: var(--ink-faint); margin-top: 0.15rem; transition: transform 0.2s ease; user-select: none; }
+  .story[open] .story-toggle { transform: rotate(45deg); }
+  .story-body { padding-bottom: 1.5rem; }
+  .story-body p { margin: 0 0 1rem; }
+  .story-body p:last-child { margin-bottom: 0; }
+  .facts { color: var(--ink); }
+  .sources { font-family: var(--mono); font-size: 0.64rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-faint); margin-top: 1.1rem; padding-top: 0.6rem; border-top: 1px dashed var(--rule); }
+  .sources a { color: var(--accent); text-decoration: none; }
+
+  /* ---------- Takes ---------- */
+  .takes { margin-top: 1.4rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
+  @media (max-width: 33rem) { .takes { grid-template-columns: 1fr; } }
+  .take { padding: 0.9rem 1.1rem; border-radius: 2px; font-size: 1rem; line-height: 1.55; }
+  .take p { margin: 0 0 0.7rem; }
+  .take p:last-child { margin-bottom: 0; }
+  .take-label { display: block; font-family: var(--mono); font-size: 0.64rem; font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; color: var(--ink-soft); }
+  .take--left { background: var(--take-left-bg); border-left: 2px solid var(--take-left); }
+  .take--left .take-label { color: var(--take-left); }
+  .take--right { background: var(--take-right-bg); border-left: 2px solid var(--take-right); }
+  .take--right .take-label { color: var(--take-right); }
+
+  /* ---------- Columnist aside ---------- */
+  .columnist { margin-top: 1.4rem; padding-left: 1.1rem; border-left: 1px solid var(--rule); font-style: italic; color: var(--ink-soft); font-size: 1rem; line-height: 1.55; }
+  .columnist p { margin: 0; }
+  .columnist-byline { display: block; font-family: var(--mono); font-style: normal; font-size: 0.64rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 0.4rem; }
+
+  /* ---------- Footer ---------- */
+  .colophon { margin-top: 4rem; padding-top: 1.5rem; border-top: 4px double var(--rule); font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-faint); text-align: center; line-height: 1.8; }
+  .colophon a { color: var(--accent); text-decoration: none; }
+
+  @media (min-width: 720px) { body { font-size: 1.1875rem; } }
+
+  /* ---------- Theme toggle ---------- */
+  .theme-toggle { position: fixed; top: 0.9rem; right: 0.9rem; z-index: 20; display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.8rem; font-family: var(--mono); font-size: 0.62rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); background: var(--paper-raised); border: 1px solid var(--rule); border-radius: 999px; line-height: 1; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: color 0.15s, border-color 0.15s; }
+  .theme-toggle:hover { color: var(--accent); border-color: var(--accent); }
+  .theme-toggle-dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; border: 1px solid currentColor; background: linear-gradient(90deg, currentColor 0 50%, transparent 50% 100%); }
+</style>
+</head>
+<body>
+
+  <button class="theme-toggle" type="button" aria-label="Toggle light or dark theme">
+    <span class="theme-toggle-dot" aria-hidden="true"></span>
+    <span class="theme-toggle-label">Light</span>
+  </button>
+
+<main class="page">
+
+  <!-- ===================== MASTHEAD ===================== -->
+  <header class="masthead">
+    <h1 class="masthead-title">Tailored News</h1>
+    <hr class="masthead-rule">
+    <div class="masthead-meta">
+      <span class="masthead-date">Tuesday, December 8, 2026</span>
+      <a class="masthead-link" href="history-and-ideas.html">This week in History &amp; Ideas &rarr;</a>
+    </div>
+  </header>
+
+<!-- EVENING:SLOT:START -->
+  <div class="edition-band"><span class="kick">The Evening Edition</span><span class="big">Evening Briefing</span><span class="when">Updated Tuesday, December 8, 2026</span></div>
+
+  <section class="section" id="evening-politics">
+    <div class="section-header"><span class="section-label">Politics &amp; Current Events</span></div>
+
+    <details class="story story--politics" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Congress &middot; Shutdown &middot; Iran War</span>
+          <h2 class="story-headline">Duckworth says Democrats are &ldquo;very close&rdquo; to a deal with the White House on Iran war limits, but Thune calls defunding the blockade &ldquo;a bridge too far&rdquo; as House Republicans release a stopgap with no Iran limits</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Tuesday Sen. Tammy Duckworth (D-Ill.), who is leading the effort, told reporters that Democrats are &ldquo;very close&rdquo; to agreeing with the Trump administration on stopgap language that would cut off funding for offensive operations against Iran unless Congress approves them. Some defensive operations would still be funded, but the White House would have to report to Congress within three days. The language would also bar the administration from moving money from other accounts into offensive operations. Duckworth said the White House sent edits Monday night and Democrats sent revisions back Tuesday morning. She said the Iran language is now largely settled and that other parts of the package are bigger obstacles. Sen. Tim Kaine said disagreement over defense funding was making it harder to include the language.</p>
+          <p>The main open question is the naval blockade of Iranian ports. Majority Leader John Thune said Republicans and the administration are open to limiting the bill to defensive operations, but that explicitly barring enforcement of the blockade is likely &ldquo;a bridge too far.&rdquo; Duckworth argues that a blockade counts as an offensive operation under the law of war, so a general ban would already cover it. Meanwhile, House Appropriations Chair Tom Cole released a narrower Republican bill. It would fund the government through March 19, include full-year bills for the legislative branch and for military construction and VA, and contain no Iran restrictions. Speaker Mike Johnson said it would &ldquo;take the bullet out of the gun.&rdquo; It could go to the Rules Committee as soon as Wednesday. It is unclear whether the Senate would take it up. Funding runs out at the end of Friday.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window piece turned up at Mother Jones, Vox, Slate or Guardian Opinion. Progressive groups outside the designated list, quoted by Common Dreams and The Intercept, urged Senate Democrats to hold out for an explicit ban on funding the blockade, which they call &ldquo;an act of war.&rdquo; The Intercept warned that Republicans could use transfer authority to fund the war anyway. Demand Progress says a general ban on offensive operations is not enough.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window piece turned up at National Review, The Dispatch, Reason or the WSJ editorial page. (The WSJ editorial board&rsquo;s &ldquo;Democrats May Defund the Troops&rdquo; is from November and is outside the window.) Jewish Insider, outside the designated list, reports the hawkish objection: ending the blockade would give Tehran economic relief while U.S. forces are still exposed near Hormuz. Thune&rsquo;s position is that Republicans can accept a limit to defensive operations but not one that defunds the blockade.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.washingtonpost.com/business/2026/12/08/democrats-say-theyre-close-deal-with-white-house-stop-funding-iran-war/">Washington Post, Dec 8</a>, <a href="https://www.bloomberg.com/news/articles/2026-12-08/house-gop-offers-stopgap-to-avert-shutdown-omits-iran-war-limit">Bloomberg, Dec 8</a>, <a href="https://thehill.com/homenews/senate/6266433-duckworth-white-house-iran-war-funding-deal/">The Hill</a>, <a href="https://thehill.com/homenews/house/6266374-house-proposes-march-stopgap/">The Hill</a>, <a href="https://x.com/burgessev/status/2130037547606868201">Burgess Everett (Semafor) on X</a>, <a href="https://theintercept.com/2026/12/08/iran-war-offensive-funding-democrats-republicans/">The Intercept, Dec 8</a>, <a href="https://www.commondreams.org/news/thune-iran-embargo">Common Dreams</a>, <a href="https://jewishinsider.com/2026/12/tammy-duckworth-tim-kaine-war-blockade-iranian-ports-funding/">Jewish Insider</a> <em>(Read through search excerpts; article pages could not be fetched from this environment.)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">Supreme Court &middot; Voting Rights</span>
+          <h2 class="story-headline">At argument, the justices appear split along familiar lines on Arizona&rsquo;s proof-of-citizenship and voter-purge rules, with Kavanaugh and Barrett pressing both sides</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>The Court heard <em>Republican National Committee v. Mi Familia Vota</em> on Tuesday. The case asks whether the National Voter Registration Act or a 2018 consent decree stops Arizona from requiring documentary proof of citizenship from people who register with the <em>state</em> form, and whether the state may remove suspected noncitizens from the rolls within 90 days of a federal election. AP and Gray DC reported that four conservative justices seemed sympathetic to the RNC and the three liberals seemed opposed. Justices Brett Kavanaugh and Amy Coney Barrett asked hard questions of both sides. Justice Sonia Sotomayor asked how a state can require more than the federal form does, and raised the burden on eligible voters who lack documents. An amicus brief estimates that 21 million people lack easy access to proof of citizenship. Justice Clarence Thomas asked how far Washington can go in controlling what a state does about noncitizens on its rolls. Justice Neil Gorsuch questioned how a noncitizen could count as a &ldquo;voter&rdquo; under the NVRA. Mi Familia Vota&rsquo;s lawyer, Danielle Lang, faced skeptical questioning from several justices.</p>
+          <p>Arizona&rsquo;s Democratic attorney general, Kris Mayes, defended the citizenship requirement but not the late purges. Outlets read the argument differently. The Washington Examiner said the Court seemed &ldquo;dubious&rdquo; of the challenge, TPM said the majority, especially Gorsuch, seemed to line up behind the restrictions, and AP called the bench split. A ruling is expected by the end of June.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window piece turned up at Mother Jones, Vox, Slate or Guardian Opinion. Talking Points Memo, outside the designated list, argued that the Court seems ready to back the GOP restrictions. It noted that Arizona&rsquo;s new Democratic trifecta could repeal them regardless of the ruling. The broader progressive case is that documentation requirements and last-minute purges disenfranchise eligible citizens far more often than they stop noncitizen voting, which is rare.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window piece turned up at National Review, The Dispatch, Reason or the WSJ editorial page. RedState and the Washington Examiner, outside the designated list, argue that everyone agrees only citizens should vote. On this view, the Constitution leaves voter qualifications to the states, and a federal registration law should not stop a state from verifying citizenship or removing people who were never eligible.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.local10.com/news/politics/2026/12/08/supreme-court-wrestles-with-arizona-law-requiring-citizenship-proof-and-voter-roll-purges/">AP via Local10, Dec 8</a>, <a href="https://www.29news.com/2026/12/08/justices-appear-split-arizona-proof-of-citizenship-voting-case/">Gray DC via 29News, Dec 8</a>, <a href="https://www.nbcnews.com/politics/supreme-court/supreme-court-weighs-proof-citizenship-register-vote-arizona-rcna610229">NBC News</a>, <a href="https://www.votebeat.org/arizona/2026/12/08/supreme-court-rnc-mi-familia-vota-voter-registration-citizenship-nvra/">Votebeat, Dec 8</a>, <a href="https://washingtonexaminer.com/news/supreme-court/4826287/supreme-court-arizona-proof-of-citizenship-noncitizen-voting-law">Washington Examiner</a>, <a href="https://talkingpointsmemo.com/news/democratic-trifecta-supreme-court-arizona-voter-restriction">TPM</a>, <a href="https://redstate.com/joesquire/2026/12/08/supreme-court-arizona-noncitizen-voting-law-n2210240">RedState, Dec 8</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+  </section>
+
+  <section class="section" id="evening-foreign">
+    <div class="section-header"><span class="section-label">Global Affairs</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Germany &middot; Far Right &middot; Aftermath</span>
+          <h2 class="story-headline">Siegmund is sworn in as Saxony-Anhalt&rsquo;s premier, and Merz calls it a &ldquo;profound turning point&rdquo; while denying that CDU lawmakers put him over the top</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Hours after winning the second ballot, the AfD&rsquo;s Ulrich Siegmund took the oath of office as minister-president of Saxony-Anhalt. A fire alarm in the building delayed the oath by several minutes. Chancellor Friedrich Merz called the result a &ldquo;profound turning point for our country&rdquo; and said he understood that many people are &ldquo;worried and afraid.&rdquo; He insisted that Germany&rsquo;s institutions are &ldquo;vigilant and capable of defending themselves&rdquo; and that &ldquo;democracy had not been voted out.&rdquo; He congratulated Siegmund in writing and rejected suggestions that CDU lawmakers voted for him. Still, at least five votes came from outside the AfD in the secret ballot. CDU Secretary General Franziska Hoppermann demanded that any conservatives who backed Siegmund say so publicly. Left Party co-chair Luigi Pantisano called for Merz to resign, and Bavarian premier Markus S&ouml;der called it a &ldquo;black day.&rdquo; Protesters clashed with police outside the chamber.</p>
+          <p><strong>Analysis:</strong> The election itself was covered this morning. What has changed tonight is that the CDU&rsquo;s problem is now internal. The &ldquo;firewall&rdquo; against working with the AfD was breached by votes no one will claim, and that gives Merz&rsquo;s critics on both flanks something to use. Siegmund now controls policing, schools and deportation enforcement in the state. He has promised a &ldquo;deportation offensive&rdquo; and a move to pull the state out of the regional public broadcaster. Both will test how far a state government can go within federal law, and they will be the first real signs of what AfD governance looks like.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.npr.org/2026/12/08/g-s1-158050/germany-far-right-party">NPR, Dec 8</a>, <a href="https://www.rte.ie/news/europe/2026/1208/1602118-germany-politics/">RT&Eacute;, Dec 8</a>, <a href="https://www.aljazeera.com/news/2026/12/8/far-right-afds-ulrich-siegmund-elected-premier-in-germanys-saxony-anhalt">Al Jazeera, Dec 8</a>, <a href="https://www.euronews.com/2026/12/08/saxony-anhalt-parliament-votes-on-afds-siegmund-as-state-premier-amid-protests">Euronews, Dec 8</a>, <a href="https://www.zdfheute.de/politik/deutschland/ministerpraesidentenwahl-sachsen-anhalt-afd-ulrich-siegmund-liveblog-100.html">ZDFheute live blog</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">NATO &middot; Shutdown Threat &middot; Ukraine</span>
+          <h2 class="story-headline">NATO&rsquo;s Rutte says he retains &ldquo;every trust&rdquo; in the Trump administration after the threat to pull U.S. troops from Europe if the government shuts down</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>In a Reuters interview on Tuesday, NATO Secretary General Mark Rutte responded to the Pentagon&rsquo;s draft order, reported this morning, that would halt support for Ukraine and begin redeploying forces from Europe once a shutdown starts. He said he still had &ldquo;every trust in this American administration,&rdquo; called the budget talks &ldquo;hard work,&rdquo; and praised what Washington has done for NATO and Ukraine. According to Reuters, the draft memo is addressed to the Joint Chiefs chairman, the service chiefs and the combatant commands. It would not need to take effect if Congress passes a spending bill or stopgap before the deadline.</p>
+          <p><strong>Analysis:</strong> Rutte&rsquo;s response follows his usual approach of avoiding public confrontation with Trump, but it does not say what allies would do if the order were signed. No European government has responded publicly on the record in the coverage found. The threat now depends on the Senate. If the Iran-language deal described above holds and a bill passes by Friday, the memo stays a negotiating lever. If not, Europe could see its first U.S. force-posture change driven by a budget dispute.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.usnews.com/news/world/articles/2026-12-08/natos-rutte-retains-every-trust-in-trump-after-troop-threat-over-budget-deal">Reuters via U.S. News, Dec 8</a>, <a href="https://thedailyscout.com/s/cn9zmIRdvhM">Daily Scout summary</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+  </section>
+
+  <div class="edition-return">Earlier today &mdash; the Morning Brief &darr;</div>
+<!-- EVENING:SLOT:END -->
+
+<!-- MORNING:START -->
+
+  <!-- ===================== POLITICS ===================== -->
+  <section id="politics">
+    <div class="section-header"><span class="section-label">Politics &amp; Current Events</span></div>
+
+    <details class="story story--politics" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Congress &middot; Shutdown &middot; Iran War</span>
+          <h2 class="story-headline">The Senate postpones its first stopgap vote with no new time set, as talks hang on Democratic limits on Iran war funding four days before Friday&rsquo;s deadline</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Late Monday, Sen. Jon Husted (R-Ohio) won unanimous consent to postpone the Senate&rsquo;s first procedural vote on a stopgap funding bill. It had been scheduled for 5:30 p.m. No new time was set, and the press gallery said there would be no more votes that night. The vote was on H.R. 2913, a Ukraine security bill that Majority Leader John Thune planned to use as a shell for whatever deal emerges. Government funding runs out at the end of Friday, December 11. Any bill needs 60 votes, so Democrats are needed to pass it.</p>
+          <p>The sticking point is Iran. Sens. Tammy Duckworth, Tim Kaine and Jeff Merkley want to bar stopgap money from being used for offensive operations against Iran, including the naval blockade, until Congress authorizes them. Their language has exceptions for defense against attacks on U.S. forces. Kaine has offered Republicans more money for non-offensive needs, such as rebuilding munitions stocks, in return. Thune has said the question is whether there is a &ldquo;landing spot.&rdquo; Speaker Mike Johnson opposes limiting the president&rsquo;s options. AP reports that Democrats are divided on whether to force a shutdown if the limits are left out. Separately, Reuters reports that the Pentagon has drafted an unsigned order to halt Ukraine support and pull forces from Europe if the government shuts down (see Foreign Affairs). Outlets disagree on whether Thune postponed the vote or pulled it.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window piece turned up at Mother Jones, Vox, Slate or Guardian Opinion. The progressive case, as Kaine and Pocan put it in news coverage, is that appropriations are the only lever left after Congress rejected war-powers resolutions. On this view, letting the war run on autopilot through March would mean Congress gives up its constitutional role. The left disagrees about tactics, though: some say to force the issue now, and others say to wait until Democrats control both chambers in January.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window piece turned up at National Review, The Dispatch, Reason or the WSJ editorial page. Republican senators quoted in news coverage argue that tying a must-pass funding bill to restrictions on an active military operation is political theater. In their view, it would tie the commander-in-chief&rsquo;s hands while U.S. forces are under fire near Hormuz, and war-policy fights belong in a separate defense bill. Some GOP appropriators, including Susan Collins, have signaled openness to &ldquo;reasonable restrictions.&rdquo;</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://news.bgov.com/bloomberg-government-news/senate-punts-test-vote-on-stopgap-as-shutdown-deadline-nears">Bloomberg Government</a>, <a href="https://www.yahoo.com/news/politics/article/with-a-government-shutdown-deadline-looming-congress-struggles-to-settle-a-dispute-over-iran-war-funding-222528763.html">AP via Yahoo</a>, <a href="https://qncnews.com/2026/12/08/senate-postpones-stopgap-vote-after-husted-secures-unanimous-consent/">QNC News, Dec 8</a>, <a href="https://www.hngn.com/articles/274070/20261207/iran-war-limits-emerge-price-shutdown-deal.htm">HNGN, Dec 7</a>, <a href="https://www.washingtonsun.com/congress/senate-leaders-government-funding-shutdown-weeklong-stopgap-iran-war">Washington Sun</a> <em>(Read through search excerpts; article pages could not be fetched from this environment.)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">Supreme Court &middot; Voting &middot; Parental Rights</span>
+          <h2 class="story-headline">Justices hear Arizona&rsquo;s proof-of-citizenship voting case today, a day after the conservative majority seemed open to letting parents challenge Washington&rsquo;s law on transgender runaways</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Tuesday the Supreme Court hears <em>Republican National Committee v. Mi Familia Vota</em>. The case asks whether federal law or a consent decree stops Arizona from requiring documentary proof of citizenship from people who register with the state form, and whether the state can remove suspected noncitizens from the rolls within 90 days of an election. The RNC, backed by the Trump administration, defends both rules. Arizona&rsquo;s attorney general defends the citizenship requirement but not the late purges. In 2013 the Court ruled 7&ndash;2 that Arizona could not add that requirement to the <em>federal</em> registration form. A 2024 emergency order lets the state rule stand while the case is pending.</p>
+          <p>On Monday the Court heard <em>International Partners for Ethical Care v. Ferguson</em>. It is a challenge by five sets of parents, suing under pseudonyms, and two groups to Washington&rsquo;s 2023 changes to how licensed shelters notify parents about runaway minors seeking gender-affirming or reproductive care. The question is standing, not whether the law is constitutional. Lower courts dismissed the suit because none of the plaintiffs&rsquo; children had run away. AP and NBC reported that the conservative majority seemed open to letting the suit go forward, perhaps on narrower grounds. Courthouse News stressed that most justices doubted the plaintiffs&rsquo; broadest arguments, and Justice Gorsuch suggested a ruling tailored to the facts. Rulings in both cases are expected by the end of June.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window piece turned up at Mother Jones, Vox, Slate or Guardian Opinion. The New Republic, outside the designated list, argued that the Court &ldquo;is afraid of transgender children.&rdquo; Voting-rights advocates such as Democracy Docket call the Arizona case a bid to allow last-minute voter purges and paperwork barriers that block eligible citizens far more often than they stop noncitizen voting, which is rare.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window piece turned up at National Review, The Dispatch, Reason or the WSJ editorial page. The conservative position, set out in a Heritage Foundation report on the case, is that states have the constitutional authority to enforce voter qualifications. On the Washington case, the conservative argument is that parents should not have to wait until a child is gone before they can challenge a law that cuts them out of decisions about that child.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.washingtonpost.com/politics/2026/12/07/supreme-court-wrestles-with-parents-right-challenge-law-involving-runaway-trans-minors/">Washington Post, Dec 7</a>, <a href="https://www.washingtonpost.com/politics/2026/12/07/supreme-court-case-could-let-states-tighten-voter-proof-of-citizenship-laws/">Washington Post, Dec 7</a>, <a href="https://spokesman.com/stories/2026/dec/07/supreme-courts-majority-seems-open-to-letting-pare">AP via Spokesman-Review, Dec 7</a>, <a href="https://www.nbcnews.com/politics/supreme-court/supreme-court-weighs-whether-parents-can-challenge-state-rules-transge-rcna610300">NBC News</a>, <a href="https://www.courthousenews.com/supreme-court-hears-anti-trans-parents-fears-of-runaway-youth/">Courthouse News</a>, <a href="https://www.kuow.org/governing/2026-12-07/u-s-supreme-court-hears-parental-rights-challenge-to-washington-laws-on-transgender-runaways">KUOW, Dec 7</a>, <a href="https://www.scotusblog.com/2026/12/justices-to-consider-voting-requirements-in-arizona/">SCOTUSblog</a>, <a href="https://newrepublic.com/article/218737/supreme-court-afraid-transgender-children">New Republic</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">Nvidia &middot; Export Controls &middot; Congress</span>
+          <h2 class="story-headline">House committees release the Nvidia general counsel&rsquo;s testimony: the company cannot say where every export-controlled chip it shipped abroad ended up</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Monday the House Foreign Affairs Committee and the House Select Committee on the CCP released a 183-page transcript of a December 2 closed-door interview with Nvidia general counsel Tim Teter. Asked whether Nvidia knows where every export-controlled GPU it has shipped overseas is now, Teter answered &ldquo;No.&rdquo; He blamed multiple sales channels and chips without built-in tracking. He said he was not aware of any post-shipment checks inside China to confirm that H200s went only to authorized customers. On whether all H200 shipments had been verified, he said, &ldquo;I don&rsquo;t think we have.&rdquo; He described ordering a sales block on Singapore-based Megaspeed after Nvidia staff could not complete an inspection in Malaysia. According to the transcript, his account of when CEO Jensen Huang learned of that block differs from Huang&rsquo;s.</p>
+          <p>The release adds to pressure on Commerce Secretary Howard Lutnick. Critics in both parties say his department waited months before blacklisting Megaspeed. On Sunday, Sen. Chris Van Hollen, who is expected to chair the Commerce appropriations subcommittee in January, said he was &ldquo;absolutely&rdquo; prepared to withhold Commerce funding. Attorney General Todd Blanche said the Justice Department has seen no evidence that Nvidia or Huang broke the law and is not investigating Lutnick. He said of the delay, &ldquo;That&rsquo;s not a crime.&rdquo;</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window piece turned up at Mother Jones, Vox, Slate or Guardian Opinion. Democrats&rsquo; argument, made by Van Hollen in news coverage, is that the administration traded national-security export controls for revenue-sharing deals with chipmakers. In this view, Commerce&rsquo;s slow response to warnings about Megaspeed calls for using appropriations to force accountability.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window piece turned up at National Review, The Dispatch, Reason or the WSJ editorial page. The right is split on this story. China hawks such as Sens. Tom Cotton, Thom Tillis and John Kennedy have been among Lutnick&rsquo;s harshest critics, and Tillis has called for his resignation. Administration allies, including Blanche and Vance, argue that enforcement has worked and that a bureaucratic delay is not wrongdoing.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.cnbc.com/2026/12/07/nvidia-tim-teter-congress-jensen-huang.html">CNBC, Dec 7</a>, <a href="https://www.brecorder.com/news/40452581/takeaways-from-nvidia-lawyers-testimony-on-china-chip-sales">Reuters via Business Recorder</a>, <a href="https://www.nbcnews.com/politics/congress/van-hollen-commerce-funding-nvidia-chips-lutnick-huang-rcna613074">NBC News</a>, <a href="https://www.washingtonpost.com/nation/2026/12/06/howard-lutnick-draws-growing-scrutiny-nvidia-probe/">Washington Post, Dec 6</a>, <a href="https://thehill.com/homenews/senate/6255404-howard-lutnick-senate-republicans-nvidia-scandal/">The Hill</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+  <!-- ===================== FOREIGN AFFAIRS ===================== -->
+  <section id="foreign-affairs">
+    <div class="section-header"><span class="section-label">Foreign Affairs</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Germany &middot; Far Right &middot; Saxony-Anhalt</span>
+          <h2 class="story-headline">The AfD&rsquo;s Ulrich Siegmund is elected premier of Saxony-Anhalt on a second ballot, the first time a far-right party will lead a German state since the Nazi era</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Saxony-Anhalt&rsquo;s state parliament elected Ulrich Siegmund of the Alternative for Germany as minister-president on Tuesday in a secret ballot. In the first round he got 41 votes, one short of the 42 needed for an absolute majority. On the second ballot later the same day he won 44. One tally has the CDU&rsquo;s Tamara Zieschang at 25, the Left&rsquo;s Eva von Angern at 9, and 5 abstentions. The AfD holds 39 seats, so at least five lawmakers from other parties must have backed him. Suspicion has fallen immediately on rebel CDU members, though the ballot was secret. The BSW had said it would abstain. Thousands protested outside the chamber.</p>
+          <p>The AfD won 43.8 percent in September&rsquo;s state election but fell short of a majority of seats. Germany&rsquo;s domestic intelligence agency classifies the party&rsquo;s Saxony-Anhalt branch as &ldquo;right-wing extremist.&rdquo; Siegmund&rsquo;s platform includes deporting rejected asylum seekers, &ldquo;citizen patrols&rdquo; to support police, and revising school history texts. The result breaks the mainstream parties&rsquo; postwar &ldquo;firewall&rdquo; at state level and puts heavy pressure on Chancellor Friedrich Merz, whose CDU did badly in the state. Reports differ on some details, including the size of the chamber (83 or 89 seats) and the breakdown for the other candidates, so treat the figures as preliminary.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://rte.ie/news/world/2026/1208/1602118-germany-politics">RT&Eacute;, Dec 8</a>, <a href="https://www.inquirer.com/news/nation-world/germany-far-right-party-candidate-win-20261208.html">AP via Philadelphia Inquirer, Dec 8</a>, <a href="https://www.euronews.com/2026/12/08/saxony-anhalt-parliament-votes-on-afds-siegmund-as-state-premier-amid-protests">Euronews, Dec 8</a>, <a href="https://aljazeera.com/news/2026/12/8/afd-loses-first-vote-to-put-far-right-party-in-control-of-german-state">Al Jazeera, Dec 8</a>, <a href="https://www.israelhayom.com/2026/12/08/afd-ulrich-siegmund-saxony-anhalt-premier">Israel Hayom, Dec 8</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Pentagon &middot; Ukraine &middot; NATO</span>
+          <h2 class="story-headline">Hegseth has an unsigned order ready to halt all Ukraine support and redeploy U.S. forces out of Europe the moment a shutdown begins, Reuters reports</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Reuters, citing a Pentagon official, reports that Defense Secretary Pete Hegseth has prepared an unsigned memo. It would order U.S. European Command and other Pentagon components to suspend all activities supporting Ukraine and to begin redeploying forces from Europe if Congress fails to pass a spending deal. The memo would be signed immediately once a shutdown begins. It cites &ldquo;insufficient funding for the Joint Force.&rdquo; It also tells European Command to carry out the fifth of the drawdown options it submitted in the Pentagon&rsquo;s review of its European force posture. About 80,000 U.S. personnel are stationed in Europe.</p>
+          <p>The memo puts into practice Trump&rsquo;s Monday Truth Social threat that a Democratic-forced shutdown would mean moving troops out of &ldquo;Asia, Europe (including Ukraine and NATO), Africa.&rdquo; CNN described it as a public signal that the Pentagon is ready to act. The threat comes as Kyiv says Russia has carried out more than 1,500 attacks on its energy system since September, and as U.S.-mediated talks remain stalled over territory and security guarantees. It is not clear whether the memo is a negotiating lever aimed at Senate Democrats or a real plan. Either way, European capitals now face the possibility that a U.S. budget dispute could abruptly change NATO&rsquo;s posture.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.irishexaminer.com/world/arid-41947666.html">Reuters via Irish Examiner</a>, <a href="https://theprint.in/world/pentagon-readies-ukraine-aid-halt-european-troop-drawdown-if-no-budget-deal-in-congress-memo-says/3120435/?amp=">Reuters via ThePrint</a>, <a href="https://www.kten.com/news/politics/draft-pentagon-order-threatens-to-cut-off-ukraine-pull-troops-from-europe-if-government-shuts/article_caafbce7-331c-5b97-8b99-67edb3c7d448.html">CNN via KTEN</a>, <a href="https://uk.news.yahoo.com/ukraine-russia-war-latest-uk-051500089.html">Yahoo News UK live, Dec 8</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Iran War &middot; Strait of Hormuz</span>
+          <h2 class="story-headline">An LNG carrier burns off Oman after a projectile strike as Iran&rsquo;s Guards claim three more tankers hit mines, and Tehran says the &ldquo;ball is in America&rsquo;s court&rdquo;</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>The UK Maritime Trade Operations centre said Monday that an outbound LNG tanker was hit by an unidentified projectile about nine nautical miles northeast of Khasab, Oman. The fire was not fully contained at the time of the alert, and the crew is safe. A second tanker was also struck the same day, without damage. Iran&rsquo;s Revolutionary Guard navy separately claimed on state TV that three tankers hit mines, one in the eastern strait and two west of Al-Ghanam Island, while using what it called an &ldquo;unauthorized route.&rdquo; It named none of the ships. Reuters and AP could not verify the claims, and it is unclear whether they describe the same incidents UKMTO reported. CENTCOM says it disabled the Angola-flagged tanker <em>Fogas</em> on Sunday. It counts 166 vessels redirected and seven disabled since the blockade resumed in July.</p>
+          <p>Diplomacy remains stalled. Foreign Minister Abbas Araghchi said Tehran would reopen the strait soon after Washington met its seven demands, and that &ldquo;the ball is entirely in the Americans&rsquo; court.&rdquo; Accounts differ on whether he said within two days or the day after. Vice President Vance said the threat to U.S. forces does not justify major combat operations, and his office said no negotiations are under way. Qatar, the UAE and Pakistan are still trying to revive talks. Markets are watching closely, but Brent fell below $90 on Monday for a fourth straight decline (see Science, Tech, Energy &amp; Climate).</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.local10.com/business/2026/12/07/israels-parliament-to-vote-within-7-days-on-a-coalition-government-and-other-mideast-news/">AP via Local10, Dec 7</a>, <a href="https://www.cnbc.com/2026/12/07/iran-trump-war-hormuz-oil.html">AP via CNBC, Dec 7</a>, <a href="https://maritime-executive.com/article/lng-carrier-burns-in-strait-of-hormuz">Maritime Executive</a>, <a href="https://www.aa.com.tr/en/middle-east/lng-tanker-catches-fire-after-projectile-strike-in-strait-of-hormuz-off-oman/4151162">Anadolu</a>, <a href="https://abcnews.com/International/live-updates/iran-live-updates-ball-americas-court-araghchi-amid/?id=138715944">ABC News live</a>, <a href="https://www.hngn.com/articles/274071/20261207/vance-says-iran-threat-doesnt-justify-major-combat-operations.htm">HNGN, Dec 7</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+  <!-- ===================== SCIENCE, TECH, ENERGY & CLIMATE ===================== -->
+  <section id="science-tech">
+    <div class="section-header"><span class="section-label">Science, Tech, Energy &amp; Climate</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Space &middot; Astronomy</span>
+          <h2 class="story-headline">NASA&rsquo;s Roman Space Telescope delivers its first seven images, including a Milky Way panorama of more than 10 billion pixels</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>NASA released the first seven images from the Nancy Grace Roman Space Telescope on Monday at the American Geophysical Union meeting in San Francisco. They include the Milky Way&rsquo;s core, a mosaic of some 300 million stars, the Carina and Orion nebulae, the Large Magellanic Cloud and the radio galaxy Fornax A. The Fornax A view took only nine hours and is the only first image that includes spectra. The largest panorama has more than 10 billion pixels. Roman&rsquo;s 300-megapixel camera covers a field of view roughly 100 times Hubble&rsquo;s at similar sharpness.</p>
+          <p>The telescope launched in late summer and starts full science operations on January 1. Its data will be made public once processed. Its main survey goals are dark energy, using millions of distant galaxies and supernovae, and a microlensing census of exoplanets toward the galactic center. Wide-field coverage at this resolution means Roman can map large areas of sky that Hubble or Webb could only sample. Astronomers say it will also produce a steady flow of transient events for other observatories to follow up.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.npr.org/2026/12/07/nx-s1-6062505/nasa-roman-space-telescope-first-seven-images-cosmos">NPR, Dec 7</a>, <a href="https://www.upi.com/Top_News/US/2026/12/07/nasa-releases-first-images-from-nancy-grace-roman-telescope/5281796694094">UPI, Dec 7</a>, <a href="https://abcnews.com/US/nasa-unveils-1st-images-new-roman-space-telescope/story?id=138730361">ABC News</a>, <a href="https://petapixel.com/2026/12/07/the-300-megapixel-roman-space-telescopes-first-seven-photos/">PetaPixel, Dec 7</a>, <a href="https://www.aljazeera.com/news/2026/12/8/nasa-reveals-breathtaking-first-images-from-roman-space-telescope">Al Jazeera, Dec 8</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Tech &middot; Tesla &middot; SpaceX</span>
+          <h2 class="story-headline">Tesla and SpaceX call off merger talks over valuation, and Tesla shares close down about 10 percent</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>In SEC filings on Monday, Tesla and SpaceX said the special committees negotiating a combination of Elon Musk&rsquo;s two largest companies &ldquo;have been unable to reach agreement on the terms, including&hellip; valuation,&rdquo; and that both committees have been dissolved. The merger would have created a company worth about $3.5 trillion. Tesla shares fell almost 12 percent in early trading and closed down about 10 percent, near $368. Reports of SpaceX&rsquo;s share move vary.</p>
+          <p>Analysts cited a gap over the price for Tesla shares. They also cited a complication: SpaceX&rsquo;s U.S. defense and intelligence contracts reportedly would have forced Tesla to sell its China operations. TechCrunch and Yahoo Finance describe the collapse as a setback for Musk&rsquo;s long-floated plan for a single holding company spanning cars, rockets, satellites and AI. Baird&rsquo;s Ben Kallo told CNBC he does not think the idea is dead for good.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.cnbc.com/2026/12/07/spacex-and-tesla-terminate-merger-talks.html">CNBC, Dec 7</a>, <a href="https://techcrunch.com/2026/12/07/tesla-spacex-call-off-merger-over-disagreements-on-valuation/">TechCrunch, Dec 7</a>, <a href="https://abcnews.com/Business/spacex-tesla-end-merger-discussions-sec-filing/story?id=138718160">ABC News</a>, <a href="https://electrek.co/2026/12/07/tesla-tsla-stock-crashes-spacex-merger-talks-end/">Electrek, Dec 7</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Energy &middot; Oil Markets</span>
+          <h2 class="story-headline">Brent slips below $90 for a fourth straight loss as traders look past the Hormuz attacks toward an expected supply glut</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Brent crude fell below $90 a barrel, to about $89.3&ndash;89.8, and WTI fell to about $81, the lowest levels since late November. It was a fourth straight daily decline, even as the Revolutionary Guards claimed new mine strikes and an LNG carrier burned off Oman. Analysts said oil traders are discounting the attacks unless physical flows are disrupted. Their focus is on forecasts of a 2027 surplus, and Saudi Aramco cut its January prices for Asian buyers. One market report says U.S. Strategic Petroleum Reserve stocks have fallen to about 267 million barrels, the lowest in records going back to 1982. That figure comes from a single source.</p>
+          <p>Prices are still well below the levels above $100 seen in March, early in the Hormuz disruption. That gap matters this week. Analysts quoted by AP and Reuters say the energy price path is one of the main things Fed Chair Kevin Warsh is likely to address after Wednesday&rsquo;s widely expected rate hike. Falling crude would point to fewer hikes in 2027.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://oilprice.com/Latest-Energy-News/World-News/Brent-Crude-Slips-Below-90-as-Traders-Shrug-Off-Tanker-Attacks.html">OilPrice.com</a>, <a href="https://hdfcsky.com/news/brent-crude-oil-price-today-december-8-2026-brent-slips-below-90-as-supply-glut-looms">HDFC Sky, Dec 8</a>, <a href="https://piqmarkets.com/story/brent-falls-0-61-to-89-34-as-supply-surplus-signs-outweigh-hormuz-risk">PiQ Markets</a>, <a href="https://www.news4jax.com/news/politics/2026/12/07/fed-interest-rate-hike-anticipated-with-inflation-remaining-stubbornly-persistent/">AP via News4Jax, Dec 7</a> <em>(Read through search excerpts; Tier-1 energy desks not directly reachable.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">EVs &middot; Trade &middot; Congress</span>
+          <h2 class="story-headline">The House takes up a bipartisan 15-year ban on Chinese-linked cars this week, one that would cover vehicles built in the U.S.</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>The House is scheduled to vote this week on the Connected Vehicle Security Act (H.R. 8730), a bipartisan, bicameral deal led by Reps. John Moolenaar and Debbie Dingell. It would bar Chinese-controlled companies from building, importing or selling vehicles in the United States, including at U.S. plants. It would also bar anyone from selling vehicles &ldquo;primarily designed or manufactured&rdquo; in China, Russia, Iran or North Korea. The bill comes up under suspension of the rules, which means no amendments and a two-thirds majority to pass, and it would still need Senate passage and the president&rsquo;s signature.</p>
+          <p>The ban would last 15 years, and the Commerce Secretary could extend it in five-year increments. Restrictions on foreign-adversary software begin with model year 2027 and on connected hardware in 2030. A Chinese ownership stake above 20 percent counts as control through 2029, and above 15 percent after that. Reports differ on some start dates. The bill would make permanent in law the Commerce Department&rsquo;s earlier rules on connected-vehicle technology. It would also block the path Chinese EV makers such as BYD have been considering: building cars in North America to get around tariffs.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://electrek.co/2026/12/07/house-vote-chinese-car-ban-connected-vehicle-security-act/">Electrek, Dec 7</a>, <a href="https://chinaselectcommittee.house.gov/media/press-releases/moolenaar-dingell-lead-bipartisan-bicameral-agreement-to-ban-chinese-vehicles-from-the-us-strengthen-american-auto-industry">House Select Committee on the CCP</a>, <a href="https://time.news/u-s-lawmakers-advance-bill-to-ban-chinese-linked-vehicles/">Time News</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+  <!-- ===================== SPORTS ===================== -->
+  <section id="sports">
+    <div class="section-header"><span class="section-label">Sports</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">NFL &middot; Monday Night Football</span>
+          <h2 class="story-headline">Seahawks 36, Cowboys 10: Charbonnet runs for two scores and Seattle scores on all five first-half drives as Prescott turns it over three times</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Dallas scored first at Lumen Field on a 67-yard Dak Prescott touchdown pass to CeeDee Lamb and later led 10&ndash;7. Seattle then scored on each of its five first-half possessions and led 30&ndash;10 at halftime. Its four first-half rushing touchdowns tied a franchise record. Zach Charbonnet ran 23 times for 111 yards and two scores, and tight end AJ Barner added two rushing touchdowns. Seattle rushed for about 208 yards (Athlon says 202) and finished with 336 total yards. Jason Myers added fourth-quarter field goals. Sam Darnold went 10 of 14 for 137 yards in his first turnover-free game of the season.</p>
+          <p>Prescott threw two interceptions and lost a fumble. Dallas drew seven defensive offside penalties in the first half alone. Seattle moves to 7&ndash;5 and stays in the NFC playoff race. Dallas falls to 5&ndash;8, and its postseason chances are close to gone.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.cbssports.com/nfl/gametracker/recap/NFL_20261207_DAL@SEA/">CBS Sports recap, Dec 7</a>, <a href="https://www.espn.com/nfl/story/_/id/50719173/cowboys-seahawks-mnf-week-13-sam-darnold-defense">ESPN</a>, <a href="https://www.timesleader.com/sports/1767507/zach-charbonnet-leads-dominant-seahawks-running-game-in-36-10-rout-of-cowboys">AP via Times Leader</a>, <a href="https://www.seattletimes.com/sports/seahawks/seahawks-vs-dallas-cowboys-live-updates-how-to-watch/">Seattle Times</a>, <a href="https://nerdsports.com/2026/12/07/cowboys-seahawks-week-13-recap/">NerdSports, Dec 7</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">English Football &middot; Champions League</span>
+          <h2 class="story-headline">Three English clubs play in Europe tonight: Maresca&rsquo;s City face Rodri at Camp Nou, Villa host PSG and United welcome Leipzig</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Champions League Matchday 6 brings three English clubs into action Tuesday night, all at 8 p.m. UK time. The headline game is Barcelona v Manchester City. Enzo Maresca&rsquo;s City have won only one of their last six games and travel to face Rodri for the first time since he left the Etihad. He is one of four former City players in Barcelona&rsquo;s squad, alongside Gabriel Jesus, Jo&atilde;o Cancelo and Eric Garc&iacute;a. Rodri said Barcelona must &ldquo;show the best of our faces&rdquo; against the big teams. Lamine Yamal is injured. At Villa Park, Unai Emery called Paris Saint-Germain favourites for the trophy. He said Villa, 11th on nine points, are &ldquo;not favourites&rdquo; for the top eight after back-to-back away defeats. He hinted teenager Ibrahim Mbay&eacute; could start, and Tyrone Mings is a doubt. Manchester United host RB Leipzig, coming off a 3&ndash;1 league win over Coventry.</p>
+          <p>Back home, Sunday&rsquo;s round left Arsenal four points clear at the top. Bookmakers and the sack-race columns are focused on Ipswich&rsquo;s Gary O&rsquo;Neil, who is without a win in seven, and Sunderland&rsquo;s R&eacute;gis Le Bris. No Premier League manager lost his job in the latest round.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.skysports.com/football/news/13621154/champions-league-talking-points-man-citys-rodri-reunion-antonio-nusas-audition-and-aston-villas-brian-madjo-misses-out-vs-psg">Sky Sports</a>, <a href="https://www.avfc.co.uk/news/2026/december/07/prematch-emery-looks-ahead-to-european-encounter/">Aston Villa, Dec 7</a>, <a href="https://sports.yahoo.com/soccer/articles/emery-feels-psg-showdown-critical-163340639.html">dpa via Yahoo Sports</a>, <a href="https://thefalse9.com/2026/12/aston-villa-news-today-8-december-2026.html">The False 9, Dec 8</a>, <a href="https://www.archysport.com/2026/12/rodri-faces-former-club-manchester-city-at-camp-nou-in-champions-league/">Archysport</a>, <a href="https://tribuna.com/en/blogs/202627-premier-league-manager-sack-ranking-after-matchday-13/">Tribuna</a> <em>(BBC Sport not reachable from this environment; read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Arsenal</span>
+          <h2 class="story-headline">&ldquo;Confirmed&rdquo;: Declan Rice signs a new deal to 2031 and reportedly joins Saka as Arsenal&rsquo;s top earner, on the eve of Real Madrid&rsquo;s visit</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Arseblog News led Tuesday with the news fans had been expecting since November&rsquo;s reports of an agreement. Declan Rice has signed a contract extension that ties him to the club until 2031, with a club option for one more year. The club&rsquo;s own announcement gave no length and said the deal is subject to regulatory processes. Reports put his new wage at between &pound;300,000 (Press Association) and &pound;350,000 a week, which would match Bukayo Saka at the top of the wage bill. His previous deal ran to 2028. Arseblog says Rice is aiming for &ldquo;legend&rdquo; status and more trophies. The Athletic-sourced reports say Arsenal want new deals next for Jurri&euml;n Timber, David Raya and Piero Hincapi&eacute;.</p>
+          <p>The timing is welcome after five straight draws, most recently Sunday&rsquo;s 1&ndash;1 at Tottenham. Next up is Wednesday night&rsquo;s league-phase game against Real Madrid at the Emirates. Both teams are unbeaten in the competition. Madrid top the table with 15 points and Arsenal are seventh with 11. Previews from Tuesday say Saka and Mart&iacute;n Zubimendi are out and Martin &Oslash;degaard has been ill. For Madrid, Kylian Mbapp&eacute; is a doubt with a thigh problem, and reports conflict on whether he trained fully.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://arseblog.news/2026/12/confirmed-declan-rice-signs-arsenal-contract-extension/">Arseblog News, Dec 8</a>, <a href="https://arseblog.news/2026/12/rice-new-deal-wants-trophies/">Arseblog News</a>, <a href="https://arseblog.news/2026/11/report-timber-deal-close-as-rice-agrees-stay-until-2031/">Arseblog News (Nov)</a>, <a href="https://www.goal.com/en/news/declan-rice-signs-new-arsenal-contract-until-2031/blt81efb7582a2c9e51">Goal</a>, <a href="https://www.forbes.com/sites/samleveridge/2026/12/08/real-madrid-expected-lineup-and-team-news-vs-arsenal-champions-league/">Forbes, Dec 8</a>, <a href="https://thefalse9.com/2026/12/arsenal-vs-real-madrid-lineups-team-news-odegaard-mbappe-9-december.html">The False 9</a> <em>(The Athletic not directly reachable; its reporting is cited via other outlets. Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+<!-- MORNING:END -->
+
+  <footer class="colophon">
+    <div>Tailored News &middot; A personal front page</div>
+    <div>Facts from Tier-1 wire/news desks; Left/Right takes synthesized from opinion outlets and never used to select stories.</div>
+    <div><a href="history-and-ideas.html">History &amp; Ideas &rarr;</a></div>
+  </footer>
+
+</main>
+
+<script>
+  /* Theme toggle: overrides prefers-color-scheme and persists the choice. */
+  (function () {
+    var btn = document.querySelector('.theme-toggle');
+    var label = btn.querySelector('.theme-toggle-label');
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    function current() {
+      var explicit = document.documentElement.getAttribute('data-theme');
+      return explicit || (mq.matches ? 'dark' : 'light');
+    }
+    function sync() { label.textContent = current() === 'dark' ? 'Dark' : 'Light'; }
+    btn.addEventListener('click', function () {
+      var next = current() === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('brief-theme', next); } catch (e) {}
+      sync();
+    });
+    mq.addEventListener('change', sync);
+    sync();
+  })();
+</script>
+</body>
+</html>
