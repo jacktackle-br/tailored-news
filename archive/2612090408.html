@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tailored News — Daily Brief</title>
+<script>
+  /* Set the reader's saved theme before first paint (no flash). */
+  try { var t = localStorage.getItem('brief-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+</script>
+<style>
+  /* ============================================================
+     TAILORED NEWS — canonical template (design handoff v1)
+     Self-contained: system fonts, inline CSS, no dependencies.
+     ============================================================ */
+  :root {
+    --paper:        #f4efe4;
+    --paper-raised: #faf6ec;
+    --ink:          #211c15;
+    --ink-soft:     #57503f;
+    --ink-faint:    #8a8272;
+    --rule:         #ddd4c0;
+    --rule-soft:    #e7dfce;
+    --accent:       #9a4a2f;   /* muted sienna — links, dividers */
+    --take-left:    #5a6b7a;   /* cool slate edge */
+    --take-right:   #8a7350;   /* warm stone edge */
+    --take-left-bg:  #eef0ef;
+    --take-right-bg: #f3ede1;
+
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua",
+             Georgia, Cambria, "Times New Roman", Times, serif;
+    --mono:  ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas,
+             "Liberation Mono", monospace;
+
+    --measure: 34rem;
+    --pad: clamp(1.25rem, 5vw, 2.5rem);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper:#17140f; --paper-raised:#201c15; --ink:#ece5d6; --ink-soft:#b3aa96;
+      --ink-faint:#7c7361; --rule:#3a3427; --rule-soft:#2c281f; --accent:#d68a5f;
+      --take-left:#7f92a3; --take-right:#b39a6f; --take-left-bg:#1c1f22; --take-right-bg:#221d13;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper:#17140f; --paper-raised:#201c15; --ink:#ece5d6; --ink-soft:#b3aa96;
+    --ink-faint:#7c7361; --rule:#3a3427; --rule-soft:#2c281f; --accent:#d68a5f;
+    --take-left:#7f92a3; --take-right:#b39a6f; --take-left-bg:#1c1f22; --take-right-bg:#221d13;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: var(--serif); font-size: 1.125rem; line-height: 1.62;
+    text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased;
+    font-feature-settings: "kern" 1, "liga" 1;
+  }
+  .page { max-width: calc(var(--measure) + var(--pad) * 2); margin: 0 auto; padding: 0 var(--pad) 5rem; }
+
+  /* ---------- Masthead ---------- */
+  .masthead { text-align: center; padding: 2.75rem 0 1.5rem; }
+  .masthead-title { font-size: clamp(2.5rem, 11vw, 4rem); line-height: 0.95; font-weight: 700; letter-spacing: 0.01em; margin: 0; }
+  .masthead-rule { border: 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); height: 4px; margin: 1.25rem auto 0; }
+  .masthead-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; margin-top: 0.75rem; font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-faint); }
+  .masthead-date { white-space: nowrap; }
+  .masthead-link { color: var(--accent); text-decoration: none; border-bottom: 1px solid transparent; white-space: nowrap; transition: border-color 0.15s; }
+  .masthead-link:hover { border-bottom-color: var(--accent); }
+
+  /* ---------- Edition band (Evening / Morning dividers) ---------- */
+  .edition-band { text-align: center; margin: 1.25rem 0 2.5rem; }
+  .edition-band .kick { display: block; font-family: var(--mono); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); }
+  .edition-band .big { display: block; font-size: 1.7rem; font-weight: 700; letter-spacing: -0.01em; margin-top: 0.3rem; }
+  .edition-band .when { display: block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-top: 0.4rem; }
+  .edition-band .barred { display: flex; align-items: center; gap: 1rem; justify-content: center; }
+  .edition-band .barred::before, .edition-band .barred::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+  .edition-return { margin-top: 3.5rem; padding-top: 1.5rem; border-top: 4px double var(--rule); text-align: center; font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); }
+
+  /* ---------- Section ---------- */
+  .section { margin-top: 3.25rem; }
+  .section-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+  .section-label { font-family: var(--mono); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); white-space: nowrap; }
+  .section-header::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+
+  /* ---------- Story ---------- */
+  .story { border-top: 1px solid var(--rule-soft); padding: 0.35rem 0; }
+  .story:first-of-type { border-top: 0; }
+  .story > summary { list-style: none; cursor: pointer; padding: 0.9rem 0; display: grid; grid-template-columns: 1fr auto; align-items: start; gap: 1rem; }
+  .story > summary::-webkit-details-marker { display: none; }
+  .story-headline { font-size: clamp(1.4rem, 5vw, 1.7rem); line-height: 1.18; font-weight: 600; letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+  .story-kicker { display: block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 0.45rem; }
+  .story-toggle { font-family: var(--mono); font-size: 1.4rem; line-height: 1; color: var(--ink-faint); margin-top: 0.15rem; transition: transform 0.2s ease; user-select: none; }
+  .story[open] .story-toggle { transform: rotate(45deg); }
+  .story-body { padding-bottom: 1.5rem; }
+  .story-body p { margin: 0 0 1rem; }
+  .story-body p:last-child { margin-bottom: 0; }
+  .facts { color: var(--ink); }
+  .sources { font-family: var(--mono); font-size: 0.64rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-faint); margin-top: 1.1rem; padding-top: 0.6rem; border-top: 1px dashed var(--rule); }
+  .sources a { color: var(--accent); text-decoration: none; }
+
+  /* ---------- Takes ---------- */
+  .takes { margin-top: 1.4rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
+  @media (max-width: 33rem) { .takes { grid-template-columns: 1fr; } }
+  .take { padding: 0.9rem 1.1rem; border-radius: 2px; font-size: 1rem; line-height: 1.55; }
+  .take p { margin: 0 0 0.7rem; }
+  .take p:last-child { margin-bottom: 0; }
+  .take-label { display: block; font-family: var(--mono); font-size: 0.64rem; font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; color: var(--ink-soft); }
+  .take--left { background: var(--take-left-bg); border-left: 2px solid var(--take-left); }
+  .take--left .take-label { color: var(--take-left); }
+  .take--right { background: var(--take-right-bg); border-left: 2px solid var(--take-right); }
+  .take--right .take-label { color: var(--take-right); }
+
+  /* ---------- Columnist aside ---------- */
+  .columnist { margin-top: 1.4rem; padding-left: 1.1rem; border-left: 1px solid var(--rule); font-style: italic; color: var(--ink-soft); font-size: 1rem; line-height: 1.55; }
+  .columnist p { margin: 0; }
+  .columnist-byline { display: block; font-family: var(--mono); font-style: normal; font-size: 0.64rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 0.4rem; }
+
+  /* ---------- Footer ---------- */
+  .colophon { margin-top: 4rem; padding-top: 1.5rem; border-top: 4px double var(--rule); font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-faint); text-align: center; line-height: 1.8; }
+  .colophon a { color: var(--accent); text-decoration: none; }
+
+  @media (min-width: 720px) { body { font-size: 1.1875rem; } }
+
+  /* ---------- Theme toggle ---------- */
+  .theme-toggle { position: fixed; top: 0.9rem; right: 0.9rem; z-index: 20; display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.8rem; font-family: var(--mono); font-size: 0.62rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); background: var(--paper-raised); border: 1px solid var(--rule); border-radius: 999px; line-height: 1; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: color 0.15s, border-color 0.15s; }
+  .theme-toggle:hover { color: var(--accent); border-color: var(--accent); }
+  .theme-toggle-dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; border: 1px solid currentColor; background: linear-gradient(90deg, currentColor 0 50%, transparent 50% 100%); }
+</style>
+</head>
+<body>
+
+  <button class="theme-toggle" type="button" aria-label="Toggle light or dark theme">
+    <span class="theme-toggle-dot" aria-hidden="true"></span>
+    <span class="theme-toggle-label">Light</span>
+  </button>
+
+<main class="page">
+
+  <!-- ===================== MASTHEAD ===================== -->
+  <header class="masthead">
+    <h1 class="masthead-title">Tailored News</h1>
+    <hr class="masthead-rule">
+    <div class="masthead-meta">
+      <span class="masthead-date">Wednesday, December 9, 2026</span>
+      <a class="masthead-link" href="history-and-ideas.html">This week in History &amp; Ideas &rarr;</a>
+    </div>
+  </header>
+
+<!-- EVENING:SLOT:START -->
+<!-- EVENING:SLOT:END -->
+
+<!-- MORNING:START -->
+
+  <!-- ===================== POLITICS ===================== -->
+  <section id="politics">
+    <div class="section-header"><span class="section-label">Politics &amp; Current Events</span></div>
+
+    <details class="story story--politics" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Congress &middot; Shutdown &middot; Iran War</span>
+          <h2 class="story-headline">Democrats say they are &ldquo;very close&rdquo; to a White House deal barring new offensive strikes on Iran, but Thune calls the blockade language &ldquo;a bridge too far&rdquo; and House Republicans file a stopgap with no Iran limits</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Tuesday, Sen. Tammy Duckworth said Democrats were &ldquo;very close&rdquo; to an agreement with the White House that would bar the administration from launching new offensive strikes against Iran. The Washington Post reports that settling Iran war funding would clear one of the largest obstacles to passing a stopgap before government funding lapses at the end of Friday, December 11. Democrats want the stopgap to run through late March. Majority Leader John Thune still called Democrats a &ldquo;willing partner&rdquo; and said there is room for a deal. He also said language that would cut off funding for the naval blockade of Iranian ports is &ldquo;a bridge too far.&rdquo; This follows Thune&rsquo;s cancellation of Monday&rsquo;s procedural vote.</p>
+          <p>Also on Tuesday, House Republicans introduced their own stopgap, which contains no Iran restrictions. That leaves the two chambers on different tracks with three days to go. Sen. Tim Kaine said the lack of agreement on defense funding levels is complicating any attempt to attach the Iran provision. Any Senate bill needs 60 votes. Accounts of the possible deal differ: Democrats describe new offensive strikes and the blockade as covered, while Republican leaders have signaled they would accept limits on strikes but not on the blockade. No text has been released.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window piece turned up at Mother Jones, Vox, Slate or Guardian Opinion. Progressive groups quoted by Common Dreams, an outlet outside the designated list, argue that &ldquo;a naval blockade is an act of war.&rdquo; On their view, a deal that stops new strikes but leaves the blockade funded would give up most of Democrats&rsquo; leverage, so Senate Democrats should hold out for the full restriction.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window piece turned up at National Review, The Dispatch, Reason or the WSJ editorial page. Republican leaders argue in news coverage that the blockade is the main source of pressure on Tehran. In their view, defunding it in a must-pass spending bill would weaken the commander-in-chief in the middle of an operation, which is why Thune drew a line between strikes and the blockade. A Washington Post editorial, which is center-left rather than right, took a related position: the war needs congressional authorization, but a shutdown is the wrong way to force that.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://washingtonpost.com/business/2026/12/08/democrats-say-theyre-close-deal-with-white-house-stop-funding-iran-war">Washington Post, Dec 8</a>, <a href="https://thehill.com/homenews/senate/6267375-defense-spending-iran-strike-debate/">The Hill</a>, <a href="https://thehill.com/homenews/senate/6266433-duckworth-white-house-iran-war-funding-deal/">The Hill (Duckworth)</a>, <a href="https://political.org/2026/12/08/senators-unveil-stopgap-agreements-as-friday-shutdown-deadline-nears-but-house-conservatives-push-back/">Political.org, Dec 8</a>, <a href="https://www.commondreams.org/news/thune-iran-embargo">Common Dreams</a>, <a href="https://tribtown.com/2026/12/02/guest-editorial-a-government-shutdown-wont-stop-the-iran-war/">WaPo editorial via Seymour Tribune</a> <em>(Read through search excerpts; article pages could not be fetched from this environment.)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">Supreme Court &middot; Voting &middot; Immigration</span>
+          <h2 class="story-headline">The justices seem more open to Arizona&rsquo;s proof-of-citizenship rule than to its late voter purges, and today they hear the challenge to third-country deportations</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Tuesday the Court heard <em>Republican National Committee v. Mi Familia Vota</em>. The case concerns two 2022 Arizona laws. One requires documentary proof of citizenship on the state voter-registration form. The other directs officials to remove suspected noncitizens from the rolls, including within 90 days of an election. Coverage of how the Court leans differs. The Washington Examiner and HNGN reported that the conservatives seemed receptive to the citizenship requirement, with Justice Gorsuch doubting the challengers&rsquo; reading of the National Voter Registration Act. CBS said it was hard to tell whether a majority would uphold that rule, and ABC called the bench narrowly divided. Reports agree that the purges drew more skepticism. Justice Barrett asked why Arizona needed a &ldquo;systematic non-citizenship purge within 90 days, as opposed to just doing it 180 days before,&rdquo; and Justice Kavanaugh also pushed back. The three liberal justices appeared ready to side with the voting-rights groups on both questions.</p>
+          <p>On Wednesday the December sitting closes with <em>Department of Homeland Security v. D.V.D.</em>, a challenge to the administration&rsquo;s practice of deporting people to countries other than their own. As NBC frames it, the question is not whether such removals are allowed. It is how much notice migrants must get to raise fears of torture or persecution. DHS says notice is not required when the State Department has diplomatic assurances of safety, and argues that courts cannot review these decisions. In September the Court allowed the policy to continue while the case proceeds. Citing AP, NewsNation reports that nearly 30,000 people have been sent to third countries since 2025. Decisions in both cases are expected by the end of June.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window piece turned up at Mother Jones, Vox, Slate or Guardian Opinion. Voting-rights advocates and immigrant-rights lawyers make related arguments in news coverage. They say purges close to an election and paperwork requirements keep eligible citizens from voting far more often than they catch noncitizens, who rarely vote. They also say deporting people to countries where they have no ties, with little notice, effectively removes the protection against being returned to torture.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window piece turned up at National Review, The Dispatch, Reason or the WSJ editorial page. Conservative outlets such as the Washington Examiner present the Arizona case as a test of whether states may verify that the people who vote are eligible to vote, which the Constitution leaves to the states. They present the deportation case as a question of executive discretion that Congress deliberately did not restrict, and of whether individual district courts can block immigration policy for an entire class of noncitizens.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.washingtonpost.com/politics/2026/12/08/supreme-court-proof-of-citizenship-arizona/ddcd38b8-f331-11f1-86fa-1c77a3d526b5_story.html">Washington Post, Dec 8</a>, <a href="https://abcnews.com/Politics/supreme-court-weighs-arizona-proof-citizenship-rule-voter/story?id=138726839">ABC News</a>, <a href="https://www.cbsnews.com/news/supreme-court-arizona-proof-of-citizenship-non-citizens/">CBS News</a>, <a href="https://azcapitoltimes.com/news/2026/12/08/u-s-supreme-court-hears-arguments-in-arizona-election-law-case/">Arizona Capitol Times, Dec 8</a>, <a href="https://www.washingtonexaminer.com/news/supreme-court/4826287/supreme-court-arizona-proof-of-citizenship-noncitizen-voting-law/">Washington Examiner</a>, <a href="https://www.nbcnews.com/politics/supreme-court/supreme-court-scrutinizes-trumps-policy-deporting-people-third-countri-rcna610235">NBC News</a>, <a href="https://kwsn.com/2026/12/09/supreme-court-weighs-trump-deportations-to-countries-where-migrants-have-no-ties/">AP via KWSN, Dec 9</a>, <a href="https://www.newsnationnow.com/us-news/immigration/supreme-court-third-country-deportations/">NewsNation</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">Justice Department &middot; Export Controls &middot; Nvidia</span>
+          <h2 class="story-headline">Prosecutors charge a Chinese executive with financing Nvidia-chip servers for Megaspeed, the first time the Singapore firm is named in a smuggling case</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Tuesday the Justice Department unsealed a superseding indictment against Shuwei &ldquo;Sam&rdquo; Shao, a Chinese electronics executive. He faces three conspiracy counts tied to export-control violations and smuggling. Prosecutors say Shao acted for Megaspeed, the Singapore-based cloud company, and paid for Super Micro servers containing Nvidia AI chips that were then diverted to China. The case expands a March 2026 indictment of Super Micro figures Yih-Shyan &ldquo;Wally&rdquo; Liaw, who is awaiting trial, and Ruei-Tsang &ldquo;Steven&rdquo; Chang. Shao and Chang have not been arrested. Axios and others note that this is the first time federal prosecutors have directly named Megaspeed&rsquo;s role. Super Micro has not been charged and says it was never a target.</p>
+          <p>The charges do not accuse Nvidia or CEO Jensen Huang of wrongdoing. Nvidia has been subpoenaed as a witness, and the Justice Department has said it has no evidence that Huang broke the law. Reuters separately reported that two Chinese men are in custody in an unrelated case over H100 and H200 chips, one of them allegedly tied to at least $160 million in controlled chips. The indictments land as Congress scrutinizes how long the Commerce Department took to blacklist Megaspeed.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window piece turned up at Mother Jones, Vox, Slate or Guardian Opinion. Democrats argue in news coverage that the indictment supports what they have said for months: Megaspeed was a known diversion channel, and the Commerce Department&rsquo;s slow response, not only individual smugglers, deserves accountability through the appropriations process.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window piece turned up at National Review, The Dispatch, Reason or the WSJ editorial page. Administration allies point to the charges as proof that export-control enforcement works. China hawks in the GOP, including senators who have criticized Commerce Secretary Lutnick, say the case shows how porous the controls have been and want stricter verification of chip shipments.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://fortune.com/2026/12/08/doj-charges-chinese-tech-executives-in-nvidia-chip-smuggling-scheme-involving-megaspeed/">Fortune, Dec 8</a>, <a href="https://www.axios.com/2026/12/08/nvidia-megaspeed-doj-jensen-huang-charges">Axios, Dec 8</a>, <a href="https://thehill.com/policy/technology/6266248-doj-charges-megaspeed-chip-smuggling-conspiracy/">The Hill</a>, <a href="https://www.aljazeera.com/news/2026/12/8/us-government-accuses-executive-of-diverting-nvidia-ai-chips-to-china">Al Jazeera, Dec 8</a>, <a href="https://uk.marketscreener.com/news/us-justice-department-accuses-two-chinese-men-of-trying-to-smuggle-nvidia-chips-ce7d51d2db8af122">Reuters via MarketScreener</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+  <!-- ===================== FOREIGN AFFAIRS ===================== -->
+  <section id="foreign-affairs">
+    <div class="section-header"><span class="section-label">Foreign Affairs</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Ukraine &middot; NATO &middot; U.S. Shutdown</span>
+          <h2 class="story-headline">Trump says a shutdown would force troop moves &ldquo;including Ukraine and NATO&rdquo; and end foreign aid, and Zelenskyy answers from Helsinki that it is time to squeeze Russia, not Kyiv</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>President Trump wrote on Truth Social that &ldquo;if the Democrats force a Shutdown, we will be forced to move our Troops from Asia, Europe (including Ukraine and NATO), Africa, and other parts of the World.&rdquo; He added that the U.S. would not be able to give further foreign aid, including to Ukraine. The post follows reports from Reuters and the Wall Street Journal of an unsigned draft order from Defense Secretary Pete Hegseth to halt all Ukraine support and withdraw thousands of troops from Europe. A senior Pentagon official told USA Today the administration is &ldquo;100% serious.&rdquo; The Washington Post notes it is unclear what Trump meant by moving troops from Ukraine.</p>
+          <p>Speaking in Helsinki, Volodymyr Zelenskyy said this was not the first U.S. threat to cut aid. He argued that American forces in Europe deter Russia and that &ldquo;it&rsquo;s time to switch on something for Russia.&rdquo; He thanked the UK, the Netherlands and Norway for new support. Asked whether Trump is a friend, he said, &ldquo;I&rsquo;m not sure he is.&rdquo; Republican Sen. John Curtis called the threat cause for concern. Democratic Sen. Jeanne Shaheen noted that the 2026 defense authorization law bars using funds to cut U.S. forces in Europe below 76,000 for more than 45 days. Analysis: the threat links U.S. alliance commitments directly to a domestic budget fight, three days before the deadline.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.washingtonpost.com/world/2026/12/08/trump-threatens-halt-ukraine-aid-withdraw-troops-case-shutdown/">Washington Post, Dec 8</a>, <a href="https://nbcnews.com/world/ukraine/trump-threatens-pull-ukraine-aid-government-shutdown-rcna613445">NBC News</a>, <a href="https://www.abc.net.au/news/2026-12-09/us-threatens-to-withdraw-ukraine-aid-russia-government-shutdown/107477618">ABC (Australia), Dec 9</a>, <a href="https://www.military.com/zelenskyy-urges-pressure-on-russia-after-trump-threatened-to-cut-us-aid-to-ukraine">AP via Military.com</a>, <a href="https://cbc.ca/news/world/us-defence-memo-shutdown-ukraine-war-9.7452167">CBC</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Iran &middot; Sanctions &middot; Iraq</span>
+          <h2 class="story-headline">Bessent says Iran is &ldquo;in a depression&rdquo; at 100 days of &ldquo;Operation Economic Outcast&rdquo; and enlists Turkey and Pakistan, as Araghchi flies to Baghdad to keep Iraq from tightening the squeeze</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Tuesday, Treasury Secretary Scott Bessent and national intelligence official Jay Clayton marked 100 days of the administration&rsquo;s economic campaign against Iran, which runs alongside the naval blockade. They announced sanctions on a global network of what they called &ldquo;illicit shipping facilitators.&rdquo; Bessent said Iran&rsquo;s economy is &ldquo;in a depression,&rdquo; estimated its GDP will fall about 25 percent over the Iranian year, and said Iran has no oil on the water to export. He said Treasury officials in Turkey, Pakistan, Central Asia and Europe are coordinating with Washington to go after Iranian elites&rsquo; assets abroad. These are U.S. government figures and have not been independently checked.</p>
+          <p>Foreign Minister Abbas Araghchi arrived in Baghdad on Tuesday evening and was due to meet his Iraqi counterpart, Fuad Hussein, on Wednesday. He accused Washington of pressing Iraq and other neighbors to tighten the blockade and sanctions and said he was confident Baghdad would not give in. U.S. officials want Iraq to rein in armed groups and stop sanctions evasion. Baghdad has recently moved to take control of border crossings in the Kurdistan region and some oil fields in a crackdown on smuggling. Analysis: Iraq is Iran&rsquo;s most important economic outlet, so Washington&rsquo;s campaign increasingly depends on whether Baghdad, which relies on both capitals, goes along.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.washingtontimes.com/news/2026/dec/8/scott-bessent-warns-iran-brace-harsh-winter-us-ramps-economic/">Washington Times, Dec 8</a>, <a href="https://www.ksl.com/article/51650581/us-sanctions-global-network-it-says-helped-transport-iranian-oil-in-latest-economic-pressure-tactic">AP via KSL</a>, <a href="https://political.org/2026/12/08/bessent-says-iran-is-in-a-depression-as-u-s-ratchets-up-economic-pressure/">Political.org, Dec 8</a>, <a href="https://www.aljazeera.com/news/2026/12/9/irans-araghchi-visits-iraq-amid-us-war-why-it-matters">Al Jazeera, Dec 9</a>, <a href="https://english.alarabiya.net/News/middle-east/2026/12/07/iran-s-araghchi-to-visit-iraq-amid-us-pressure-on-baghdad-to-curb-ties-with-tehran">Al Arabiya, Dec 7</a>, <a href="https://www.arabnews.com/middle-east/why-iran-needs-iraq-as-us-pressure-mounts-on-baghdad-to-curb-ties-with-tehran-3015636">Arab News</a> <em>(Read through search excerpts; no Tier-1 wire copy of the Baghdad visit was reachable.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+  <!-- ===================== SCIENCE / TECH / ENERGY / CLIMATE ===================== -->
+  <section id="science-tech">
+    <div class="section-header"><span class="section-label">Science, Tech, Energy &amp; Climate</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Paleontology</span>
+          <h2 class="story-headline">There was never just one <em>Velociraptor</em>: a PNAS study splits the Gobi fossils into three species and a new feathered genus</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>A Stony Brook&ndash;led team reports in the <em>Proceedings of the National Academy of Sciences</em> (online December 7) that the Mongolian fossils long filed as <em>Velociraptor mongoliensis</em> belong to a &ldquo;polyphyletic species complex.&rdquo; That complex contains three <em>Velociraptor</em> species: <em>V. mongoliensis</em> plus the new <em>V. galtuul</em> (from the Mongolian word for volcano) and <em>V. djadokhtari</em> (after the Djadokhta Formation). A fourth animal, known from a fragmentary skull, gets a new genus of its own, <em>Pterolestes fenex</em>. The genus name means roughly &ldquo;feather thief&rdquo; and refers to its quill knobs. It does not appear closely related to any <em>Velociraptor</em>.</p>
+          <p>The method is the main contribution. The researchers built a statistical test using trait variation in living animals such as alligators, focused on skull features that form early and stay stable as an animal grows, and used it to separate real species differences from individual or age-related variation. Caveats: the new species differ by a small number of subtle features, and the approach needs several specimens per species, which few dinosaurs have. Even so, it offers a way to look for &ldquo;cryptic species&rdquo; in other well-sampled fossil groups.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://news.stonybrook.edu/university/stony-brook-led-study-multiple-species-of-the-fearsome-velociraptor-existed/">Stony Brook University</a>, <a href="https://phys.org/news/2026-12-gobi-fossils-reveal-multiple-velociraptor.html">Phys.org, Dec 2026</a>, <a href="https://www.natureworldnews.com/articles/74302/20261208/velociraptor-was-really-several-species-including-new-genus-pnas-study-gobi-fossils-finds.htm">Nature World News, Dec 8</a>, <a href="https://www.iflscience.com/clever-girl-3-new-species-of-velociraptors-described-from-the-original-species-85396">IFLScience</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Tech &middot; AI Infrastructure</span>
+          <h2 class="story-headline">Samsung agrees to buy data-center cooling maker Modexus for $14.5 billion, its biggest acquisition ever</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Samsung Electronics will pay $267.35 a share in cash for Modexus Solutions (NYSE: MOD), an equity value of about $14.5 billion, Bloomberg reported Tuesday. Modexus also carries about $867 million of debt. Both boards approved the deal unanimously, and it is expected to close in the third quarter of 2027 if shareholders and regulators sign off. The price nearly doubles Samsung&rsquo;s previous record, the $8 billion purchase of Harman in 2017. Modexus makes chillers that produce the cold water used to pull heat out of AI data centers. It reported fiscal-2026 revenue of $3.18 billion, up 23 percent, with data-center revenue up 72.6 percent to $1.11 billion, mostly from large North American cloud companies.</p>
+          <p>Samsung plans to combine Modexus with FlaktGroup, the German HVAC firm it bought last year, to build a global cooling business for data centers. Modexus shares jumped more than 20 percent after hours. Samsung shares fell about 2.5 percent in Seoul on Wednesday, CNBC reports. Analysts noted that the deal ties another part of Samsung, along with its memory chips, to the AI infrastructure spending cycle.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.bloomberg.com/news/articles/2026-12-08/samsung-to-buy-modexus-for-14-5-billion-in-data-center-push">Bloomberg, Dec 8</a>, <a href="https://www.cnbc.com/2026/12/09/samsung-modexus-data-center-ai-cooling-.html">CNBC, Dec 9</a>, <a href="https://siliconangle.com/2026/12/08/samsung-to-buy-data-center-cooling-tech-supplier-modexus-solutions-for-14-5b-in-its-largest-ever-acquisition/">SiliconANGLE, Dec 8</a>, <a href="https://www.koreatimes.co.kr/business/companies/20261209/samsung-to-acquire-data-center-cooling-system-firm-modexus-in-largest-deal">Korea Times, Dec 9</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Grid &middot; Electrification</span>
+          <h2 class="story-headline">California makes &ldquo;flexible&rdquo; grid hookups standard at its three big utilities, so EV-charging hubs and heat pumps can connect before costly upgrades are built</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Canary Media reported Wednesday on a recent California Public Utilities Commission decision, adopted 4&ndash;0 on December 3. It requires PG&amp;E, Southern California Edison and San Diego Gas &amp; Electric to offer &ldquo;flexible service connections&rdquo; as a standard option. Under these connections, a customer can plug into capacity the local grid already has by agreeing to a cap on how much power it draws. The utility can reduce that draw when the grid is strained, instead of making the customer wait for new wires and transformers. The decision extends a February order covering PG&amp;E and SCE to SDG&amp;E. The commission said the approach would be &ldquo;particularly valuable&rdquo; for EV charging, where waits for grid connections have slowed new sites.</p>
+          <p>Participation is voluntary. The utilities must submit implementation plans early next year, followed by 12 to 15 months of filings and workshops. Residential pilots such as PG&amp;E&rsquo;s ChargeBoost and PanelBoost apply the same idea to homes, using smart panels to limit chargers and appliances during peak demand. Note: the vote itself took place about a week ago. This item is included because the first detailed coverage appeared within the window.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.canarymedia.com/articles/electrification/california-flexible-service-connections-ev-charging">Canary Media</a> (syndicated via <a href="https://www.yahoo.com/news/us/articles/california-speed-grid-connections-ev-083000266.html">Yahoo, Dec 9</a>), <a href="https://www.evinfrastructurenews.com/ev-fleet-charging/cpuc-directs-california-utilities-to-offer-flexible-service-connections-for-ev-charging">EV Infrastructure News</a>, <a href="https://www.marketminute.com/article/bizwire-2026-12-8-span-welcomes-cpuc-action-to-lower-bills-and-speed-home-electrification-by-avoiding-costly-grid-upgrades">SPAN statement via BusinessWire, Dec 8</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+  <!-- ===================== SPORTS ===================== -->
+  <section id="sports">
+    <div class="section-header"><span class="section-label">Sports</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">English Football &middot; Champions League</span>
+          <h2 class="story-headline">No English wins on Tuesday: Raphinha sinks City 2&ndash;1 at Camp Nou, Pacho&rsquo;s 88th-minute equalizer denies Villa against PSG, and United hang on for 1&ndash;1 with Leipzig</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Ferm&iacute;n L&oacute;pez headed Barcelona in front on 34 minutes after Gianluigi Donnarumma failed to deal with a cross. Erling Haaland headed City level on 73, and Raphinha scored the winner five minutes later. The result puts Barcelona top of the league-phase table and leaves City outside the top eight with two games left. Enzo Maresca called the defeat &ldquo;too much punishment for the effort,&rdquo; listing a post and chances for Cherki, O&rsquo;Reilly and Doku. His side have now won two of their last 11 matches. At Villa Park, Leon Goretzka put Aston Villa ahead and Unai Emery&rsquo;s side were the better team for long stretches, but Willian Pacho equalized for the holders in the 88th minute to make it 1&ndash;1.</p>
+          <p>At Old Trafford, Mason Mount scored his first Champions League goal since 2022, on 33 minutes from Joshua Zirkzee&rsquo;s pass. Ridle Baku equalized on 63 minutes with a shot through Senne Lammens&rsquo;s legs. Leipzig had 28 attempts, Lammens made six saves, and most reports said a draw flattered United. Sky Sports noted that Mauricio Pochettino&rsquo;s side showed fight after fan protests. United sit 19th, one point above Leipzig, with two league-phase games left.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.beinsports.com/en-us/soccer/uefa-champions-league/articles/barcelona-2-1-manchester-city-raphinha-takes-hosts-top-of-champions-league-standings-2026-12-08">beIN Sports, Dec 8</a>, <a href="https://www.skysports.com/football/news/13621471/barcelona-2-1-man-city-barca-underline-champions-league-credentials-with-statement-win">Sky Sports</a>, <a href="https://sports.yahoo.com/soccer/articles/too-much-punishment-effort-enzo-083032271.html">Yahoo Sports (Maresca)</a>, <a href="https://www.espn.in/football/story/_/id/50723148/aston-villa-psg-champions-league-updates-score-result-commentary">ESPN (Villa&ndash;PSG)</a>, <a href="https://www.espn.com/soccer/report/_/gameId/401915371">ESPN report, Man Utd&ndash;Leipzig, Dec 8</a>, <a href="https://www.skysports.com/football/manchester-united-vs-rb-leipzig/report/577691">Sky Sports (Utd&ndash;Leipzig)</a>, <a href="https://malaymail.com/news/sports/2026/12/09/fragile-man-united-withstand-28-shot-leipzig-onslaught-in-1-1-champions-league-stalemate/246517">AFP via Malay Mail, Dec 9</a> <em>(BBC Sport not reachable from this environment; read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Arsenal</span>
+          <h2 class="story-headline">&ldquo;If there is a game to turn this around, it&rsquo;s this one&rdquo;: Arteta asks the Emirates to recreate April 2025 as Real Madrid visit tonight with Arsenal on five straight draws</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Arseblog News leads with Mikel Arteta&rsquo;s view of Wednesday night&rsquo;s match: after a month without a win and five draws in a row, this is the game to end the run. He wants the crowd to bring back the atmosphere of the 3&ndash;0 quarter-final win over Madrid in April 2025 (&ldquo;We want to replicate that feeling&rdquo;). He called Madrid the club with the biggest name and most trophies in history. Arteta also said Declan Rice was &ldquo;fully convinced&rdquo; Arsenal was his home when he signed his new deal. Arseblog notes that the extension, with its option, could keep Rice at the club until 2032. Despite the poor run, Arsenal remain four points clear at the top of the Premier League.</p>
+          <p>On team news, Arteta said Mart&iacute;n Zubimendi is &ldquo;not fit enough to be involved&rdquo; even though he did part of Tuesday&rsquo;s session. Predicted line-ups differ, so treat them as guesses. Arsenal are unbeaten in the league phase and sit seventh. Madrid, also unbeaten, top the table. The Athletic&rsquo;s Arsenal reporting was not directly reachable; the details here come from Arseblog and DAZN.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://arseblog.news/2026/12/arteta-if-there-is-a-game-to-turn-this-around-its-this-one/">Arseblog News, Dec 2026</a>, <a href="https://arseblog.news/2026/12/arteta-rice-was-fully-convinced-arsenal-was-his-home/">Arseblog News</a>, <a href="https://www.dazn.com/en-US/news/soccer/arsenal-vs-real-madrid-champions-league-mikel-arteta-replicate/1cf3sa274gczc1dg15u9dmsfi7">DAZN</a>, <a href="https://www.givemesport.com/arsenal-real-madrid-team-news-starting-lineups-champions-league-26-27/">GiveMeSport</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">NBA &middot; NBA Cup</span>
+          <h2 class="story-headline">Celtics and Spurs reach Friday&rsquo;s NBA Cup final: Tatum scores 33 in a 111&ndash;97 win at Atlanta, and Wembanyama posts 35 and 14 as San Antonio beat short-handed Memphis</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>In Atlanta, Jayson Tatum had 33 points and 10 rebounds. Boston led by 22, and the Hawks cut the lead to six in the third quarter. The Celtics then held Atlanta to 14 fourth-quarter points on 3-of-21 shooting. Nickeil Alexander-Walker led the Hawks with 20. Boston, which had never reached a Cup semifinal before this season, is now in its first Cup final.</p>
+          <p>In San Antonio, Victor Wembanyama had 35 points, 14 rebounds and three blocks in a 109&ndash;91 win over a Grizzlies team missing starters Ty Jerome (hamstring) and Cameron Boozer (ankle). The Spurs lost Dylan Harper to an ankle injury in the first quarter, and Keldon Johnson left with a hamstring problem. San Antonio reaches the Cup final for the second straight season. The final is Friday, December 11, in Indianapolis.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.nba.com/news/emirates-nba-cup-live-updates-semifinals-december-8">NBA.com, Dec 8</a>, <a href="https://www.nbcboston.com/nba/boston-celtics/live-updates-hawks-highlights-score-nba-cup/4061288/">NBC Boston</a>, <a href="https://sports.yahoo.com/nba/live/celtics-hawks-nba-cup-live-updates-score-semifinals-stats-highlights-231713589.html">Yahoo Sports</a>, <a href="https://www.dazn.com/en-US/news/basketball/spurs-grizzlies-nba-cup-semifinal-ty-jerome-victor-wembanyama-dylan-harper/1l5qs1mf60df91mnmdsyqb5dng">DAZN</a>, <a href="https://www.espn.com/nba/story/_/id/49577473/2026-nba-season-tournament-cup-semifinal-highlights-updates">ESPN</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+<!-- MORNING:END -->
+
+  <footer class="colophon">
+    <div>Tailored News &middot; A personal front page</div>
+    <div>Facts from Tier-1 wire/news desks; Left/Right takes synthesized from opinion outlets and never used to select stories.</div>
+    <div><a href="history-and-ideas.html">History &amp; Ideas &rarr;</a></div>
+  </footer>
+
+</main>
+
+<script>
+  /* Theme toggle: overrides prefers-color-scheme and persists the choice. */
+  (function () {
+    var btn = document.querySelector('.theme-toggle');
+    var label = btn.querySelector('.theme-toggle-label');
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    function current() {
+      var explicit = document.documentElement.getAttribute('data-theme');
+      return explicit || (mq.matches ? 'dark' : 'light');
+    }
+    function sync() { label.textContent = current() === 'dark' ? 'Dark' : 'Light'; }
+    btn.addEventListener('click', function () {
+      var next = current() === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('brief-theme', next); } catch (e) {}
+      sync();
+    });
+    mq.addEventListener('change', sync);
+    sync();
+  })();
+</script>
+</body>
+</html>
