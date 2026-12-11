@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tailored News — Daily Brief</title>
+<script>
+  /* Set the reader's saved theme before first paint (no flash). */
+  try { var t = localStorage.getItem('brief-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+</script>
+<style>
+  /* ============================================================
+     TAILORED NEWS — canonical template (design handoff v1)
+     Self-contained: system fonts, inline CSS, no dependencies.
+     ============================================================ */
+  :root {
+    --paper:        #f4efe4;
+    --paper-raised: #faf6ec;
+    --ink:          #211c15;
+    --ink-soft:     #57503f;
+    --ink-faint:    #8a8272;
+    --rule:         #ddd4c0;
+    --rule-soft:    #e7dfce;
+    --accent:       #9a4a2f;   /* muted sienna — links, dividers */
+    --take-left:    #5a6b7a;   /* cool slate edge */
+    --take-right:   #8a7350;   /* warm stone edge */
+    --take-left-bg:  #eef0ef;
+    --take-right-bg: #f3ede1;
+
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua",
+             Georgia, Cambria, "Times New Roman", Times, serif;
+    --mono:  ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas,
+             "Liberation Mono", monospace;
+
+    --measure: 34rem;
+    --pad: clamp(1.25rem, 5vw, 2.5rem);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper:#17140f; --paper-raised:#201c15; --ink:#ece5d6; --ink-soft:#b3aa96;
+      --ink-faint:#7c7361; --rule:#3a3427; --rule-soft:#2c281f; --accent:#d68a5f;
+      --take-left:#7f92a3; --take-right:#b39a6f; --take-left-bg:#1c1f22; --take-right-bg:#221d13;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper:#17140f; --paper-raised:#201c15; --ink:#ece5d6; --ink-soft:#b3aa96;
+    --ink-faint:#7c7361; --rule:#3a3427; --rule-soft:#2c281f; --accent:#d68a5f;
+    --take-left:#7f92a3; --take-right:#b39a6f; --take-left-bg:#1c1f22; --take-right-bg:#221d13;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: var(--serif); font-size: 1.125rem; line-height: 1.62;
+    text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased;
+    font-feature-settings: "kern" 1, "liga" 1;
+  }
+  .page { max-width: calc(var(--measure) + var(--pad) * 2); margin: 0 auto; padding: 0 var(--pad) 5rem; }
+
+  /* ---------- Masthead ---------- */
+  .masthead { text-align: center; padding: 2.75rem 0 1.5rem; }
+  .masthead-title { font-size: clamp(2.5rem, 11vw, 4rem); line-height: 0.95; font-weight: 700; letter-spacing: 0.01em; margin: 0; }
+  .masthead-rule { border: 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); height: 4px; margin: 1.25rem auto 0; }
+  .masthead-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; margin-top: 0.75rem; font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-faint); }
+  .masthead-date { white-space: nowrap; }
+  .masthead-link { color: var(--accent); text-decoration: none; border-bottom: 1px solid transparent; white-space: nowrap; transition: border-color 0.15s; }
+  .masthead-link:hover { border-bottom-color: var(--accent); }
+
+  /* ---------- Edition band (Evening / Morning dividers) ---------- */
+  .edition-band { text-align: center; margin: 1.25rem 0 2.5rem; }
+  .edition-band .kick { display: block; font-family: var(--mono); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); }
+  .edition-band .big { display: block; font-size: 1.7rem; font-weight: 700; letter-spacing: -0.01em; margin-top: 0.3rem; }
+  .edition-band .when { display: block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-top: 0.4rem; }
+  .edition-band .barred { display: flex; align-items: center; gap: 1rem; justify-content: center; }
+  .edition-band .barred::before, .edition-band .barred::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+  .edition-return { margin-top: 3.5rem; padding-top: 1.5rem; border-top: 4px double var(--rule); text-align: center; font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); }
+
+  /* ---------- Section ---------- */
+  .section { margin-top: 3.25rem; }
+  .section-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+  .section-label { font-family: var(--mono); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); white-space: nowrap; }
+  .section-header::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+
+  /* ---------- Story ---------- */
+  .story { border-top: 1px solid var(--rule-soft); padding: 0.35rem 0; }
+  .story:first-of-type { border-top: 0; }
+  .story > summary { list-style: none; cursor: pointer; padding: 0.9rem 0; display: grid; grid-template-columns: 1fr auto; align-items: start; gap: 1rem; }
+  .story > summary::-webkit-details-marker { display: none; }
+  .story-headline { font-size: clamp(1.4rem, 5vw, 1.7rem); line-height: 1.18; font-weight: 600; letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+  .story-kicker { display: block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 0.45rem; }
+  .story-toggle { font-family: var(--mono); font-size: 1.4rem; line-height: 1; color: var(--ink-faint); margin-top: 0.15rem; transition: transform 0.2s ease; user-select: none; }
+  .story[open] .story-toggle { transform: rotate(45deg); }
+  .story-body { padding-bottom: 1.5rem; }
+  .story-body p { margin: 0 0 1rem; }
+  .story-body p:last-child { margin-bottom: 0; }
+  .facts { color: var(--ink); }
+  .sources { font-family: var(--mono); font-size: 0.64rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-faint); margin-top: 1.1rem; padding-top: 0.6rem; border-top: 1px dashed var(--rule); }
+  .sources a { color: var(--accent); text-decoration: none; }
+
+  /* ---------- Takes ---------- */
+  .takes { margin-top: 1.4rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
+  @media (max-width: 33rem) { .takes { grid-template-columns: 1fr; } }
+  .take { padding: 0.9rem 1.1rem; border-radius: 2px; font-size: 1rem; line-height: 1.55; }
+  .take p { margin: 0 0 0.7rem; }
+  .take p:last-child { margin-bottom: 0; }
+  .take-label { display: block; font-family: var(--mono); font-size: 0.64rem; font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; color: var(--ink-soft); }
+  .take--left { background: var(--take-left-bg); border-left: 2px solid var(--take-left); }
+  .take--left .take-label { color: var(--take-left); }
+  .take--right { background: var(--take-right-bg); border-left: 2px solid var(--take-right); }
+  .take--right .take-label { color: var(--take-right); }
+
+  /* ---------- Columnist aside ---------- */
+  .columnist { margin-top: 1.4rem; padding-left: 1.1rem; border-left: 1px solid var(--rule); font-style: italic; color: var(--ink-soft); font-size: 1rem; line-height: 1.55; }
+  .columnist p { margin: 0; }
+  .columnist-byline { display: block; font-family: var(--mono); font-style: normal; font-size: 0.64rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 0.4rem; }
+
+  /* ---------- Footer ---------- */
+  .colophon { margin-top: 4rem; padding-top: 1.5rem; border-top: 4px double var(--rule); font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-faint); text-align: center; line-height: 1.8; }
+  .colophon a { color: var(--accent); text-decoration: none; }
+
+  @media (min-width: 720px) { body { font-size: 1.1875rem; } }
+
+  /* ---------- Theme toggle ---------- */
+  .theme-toggle { position: fixed; top: 0.9rem; right: 0.9rem; z-index: 20; display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.8rem; font-family: var(--mono); font-size: 0.62rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); background: var(--paper-raised); border: 1px solid var(--rule); border-radius: 999px; line-height: 1; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: color 0.15s, border-color 0.15s; }
+  .theme-toggle:hover { color: var(--accent); border-color: var(--accent); }
+  .theme-toggle-dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; border: 1px solid currentColor; background: linear-gradient(90deg, currentColor 0 50%, transparent 50% 100%); }
+</style>
+</head>
+<body>
+
+  <button class="theme-toggle" type="button" aria-label="Toggle light or dark theme">
+    <span class="theme-toggle-dot" aria-hidden="true"></span>
+    <span class="theme-toggle-label">Light</span>
+  </button>
+
+<main class="page">
+
+  <!-- ===================== MASTHEAD ===================== -->
+  <header class="masthead">
+    <h1 class="masthead-title">Tailored News</h1>
+    <hr class="masthead-rule">
+    <div class="masthead-meta">
+      <span class="masthead-date">Thursday, December 10, 2026</span>
+      <a class="masthead-link" href="history-and-ideas.html">This week in History &amp; Ideas &rarr;</a>
+    </div>
+  </header>
+
+<!-- EVENING:SLOT:START -->
+  <div class="edition-band"><span class="kick">The Evening Edition</span><span class="big">Evening Briefing</span><span class="when">Updated Thursday, December 10, 2026</span></div>
+
+  <section class="section" id="evening-politics">
+    <div class="section-header"><span class="section-label">Politics &amp; Current Events</span></div>
+
+    <details class="story story--politics" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Congress &middot; Shutdown</span>
+          <h2 class="story-headline">Schumer backs the House stopgap, and the Senate drops the Iran fight to clear a path to funding through March 19 before Friday&rsquo;s midnight deadline</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>New since this morning: Senate Minority Leader Chuck Schumer endorsed the House-passed continuing resolution on the floor Thursday. He called it &ldquo;far from perfect&rdquo; but a &ldquo;viable solution,&rdquo; and said the broader package had no bipartisan agreement on &ldquo;its scope, substance, or path forward.&rdquo; Majority Leader John Thune filed cloture on the House bill and set up a Friday vote. He said passing the stopgap and &ldquo;leaving everything else on the cutting-room floor is certainly the easier path,&rdquo; and that the Senate would be ready to act before funding lapses at 11:59 p.m. Friday. Reports say he may try to hold the vote late Thursday.</p>
+          <p>The House bill funds most of the government at current levels through March 19. It also carries full-year bills for Veterans Affairs, military construction and the legislative branch, and it has no limits on the Iran war. Senate Democrats had blocked Thune&rsquo;s broader package, 45&ndash;50, on Wednesday over the lack of a deal to restrict offensive strikes on Iran. They now say they will accept the clean bill and push the defense authorization and farm bill into 2027. Sources disagree on the House tally: 344&ndash;74 in some reports, 344&ndash;77 in others. If the Senate passes the bill unchanged, it goes straight to the president.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window piece turned up at Mother Jones, Vox, Slate or Guardian Opinion. HuffPost, which is outside the designated list, framed the day as Democrats &ldquo;relenting&rdquo; on defunding the Iran war. In that framing, Democrats gave up the war-powers fight to avoid a shutdown and bet on more leverage next year.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window piece with a verifiable link turned up at National Review, The Dispatch, Reason or the WSJ editorial page. In news coverage, Republican leaders present the clean stopgap as the responsible way to keep the government open without war riders. Thune said he has not entirely given up on the broader package.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.npr.org/2026/12/09/nx-s1-6070659/government-funding-congress-shutdown">NPR, Dec 9</a>, <a href="https://thehill.com/homenews/senate/6271911-schumer-endorses-house-funding-bill/">The Hill (Schumer), Dec 10</a>, <a href="https://thehill.com/homenews/senate/6271842-senate-set-vote-shutdown/">The Hill (Thune), Dec 10</a>, <a href="https://www.govexec.com/management/2026/12/house-passes-stopgap-spending-bill-avert-government-shutdown/417676/">Government Executive</a>, <a href="https://www.washingtonpost.com/business/2026/12/08/democrats-say-theyre-close-deal-with-white-house-stop-funding-iran-war/">Washington Post, Dec 8 (background)</a>, <a href="https://huffpost.com/entry/government-shutdown-senate-house-cr_n_6b1ae208e4b0043a1fe3e72e">HuffPost</a> <em>(Read through search excerpts; article pages could not be fetched from this environment.)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">National Security &middot; Iran War</span>
+          <h2 class="story-headline">The Times reveals that CENTCOM&rsquo;s Adm. Brad Cooper warned Trump&rsquo;s senior aides 13 days before the Iran war that there was no viable plan for what came after the strikes</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>The New York Times reported Thursday on a confidential email that Central Command chief Adm. Brad Cooper sent on Feb. 15, 13 days before U.S. strikes on Iran began on Feb. 28. Cooper urged senior advisers to plan more rigorously for the post-strike period, warning that the war could produce a more radical regime or a failed state. He laid out four possible outcomes and rated the one Israel favored, a popular uprising that installs a friendly government, as the least likely. He wrote that, to his knowledge, no plan could shape the desired outcome beyond backing proxies. He also argued that the Revolutionary Guard would keep a role in governing Iran in some form.</p>
+          <p>According to the reports, the email was forwarded at Defense Secretary Pete Hegseth&rsquo;s request to Vice President JD Vance, Secretary of State Marco Rubio and then-chief of staff Susie Wiles. The Times says it is unclear whether Trump saw it. Pentagon spokesman Tim Hawkins called it &ldquo;not newsworthy at all,&rdquo; describing planning discussions among commanders as routine and the command as aligned with its chain of command. The disclosure comes as Senate Democrats&rsquo; push to restrict funding for offensive operations against Iran stalls in the shutdown fight.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window piece on the email turned up at Mother Jones, Vox, Slate or Guardian Opinion. Commentators outside the designated list read it as proof that the administration was warned and went ahead anyway. Some call for congressional subpoenas of any later planning for the post-war phase.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>This is intra-right disagreement, not the mainstream-right position. The Bulwark, an anti-Trump conservative outlet, ran a segment calling the email a &ldquo;bombshell&rdquo; warning that the White House ignored. On the libertarian side, Reason published a same-day piece blaming the war&rsquo;s path on earlier Democratic hawks, based on separate leaked Obama- and Biden-era emails. The Daily Caller&rsquo;s news account says the email was a request for more planning, not a prediction that the war would fail. No in-window piece turned up at National Review, The Dispatch or the WSJ editorial page.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.seattletimes.com/nation-world/nation-politics/top-commander-pushed-for-more-planning-in-secret-message-before-war/">NYT via Seattle Times</a>, <a href="https://www.freemalaysiatoday.com/category/world/2026/12/10/top-us-commander-urged-more-planning-before-iran-war-nyt-reports">Free Malaysia Today (wire), Dec 10</a>, <a href="https://dailycaller.com/2026/12/10/top-us-commander-warned-no-clear-objecrives-iran/">Daily Caller, Dec 10</a>, <a href="https://www.thebulwark.com/p/bombshell-secret-memo-revealed-dire">The Bulwark</a>, <a href="https://reason.com/2026/12/10/leaked-emails-show-how-democratic-hawks-laid-the-tripwire-for-trumps-iran-war/">Reason, Dec 10</a> <em>(Read through search excerpts; NYT original paywalled/unreachable &mdash; partial.)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">Supreme Court &middot; Immigration</span>
+          <h2 class="story-headline">Justices across the spectrum question the 24-hour notice in Trump&rsquo;s third-country deportation policy, but the court looks split on whether to rule against it</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>The Supreme Court heard argument Wednesday in <em>Department of Homeland Security v. D.V.D.</em> The case challenges the administration&rsquo;s practice of deporting migrants to countries other than their own, sometimes with as little as 24 hours&rsquo; notice and no hearing before an immigration judge. It is the first full argument on the policy. The court had let it proceed three times on its emergency docket, most recently in September. Justices Gorsuch and Kavanaugh questioned whether the notice is adequate. Justice Kagan cited reports that as many as 40% of people removed ended up in unintended places, which Solicitor General John Sauer called untested.</p>
+          <p>Several justices also signaled limits on what they would do. Chief Justice Roberts raised concerns about second-guessing the executive in diplomatic matters. Justice Alito defended the policy and warned that removal proceedings &ldquo;could go on forever.&rdquo; Gorsuch suggested migrants could bring challenges one at a time rather than as a class. Sauer argued that the district court erred in granting classwide relief. Outlets read the argument differently: ABC suggested the court is likely to uphold the removals, SCOTUSblog called it split, and Law Dork saw broad skepticism. A decision is expected by the end of the term in June.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>Mother Jones noted that several justices who had repeatedly allowed the policy now seemed uncomfortable with parts of it. It stressed that the court had approved the deportations through unexplained emergency orders before ever hearing the case in full.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window piece turned up at National Review, The Dispatch or the WSJ editorial page. National Review&rsquo;s stated position, from an October piece written before the argument, is that Congress wrote a statute that explicitly allows third-country removal and that courts should simply enforce it. On the libertarian side, Reason&rsquo;s Volokh Conspiracy has long called the court&rsquo;s emergency orders on this policy a due-process failure.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.washingtonpost.com/politics/2026/12/09/supreme-court-hear-arguments-trumps-third-country-deportations/">Washington Post, Dec 9</a>, <a href="https://www.scotusblog.com/2026/12/supreme-court-appears-split-over-trump-administrations-policy-for-deportation-of-immigrants-to-t/">SCOTUSblog</a>, <a href="https://www.cbsnews.com/news/supreme-court-third-country-deportations/">CBS News</a>, <a href="https://abcnews.com/Politics/justices-divided-trump-policy-rapid-deportations-3rd-countries/story?id=138793697">ABC News</a>, <a href="https://www.lawdork.com/p/supreme-court-third-country-policy-arguments">Law Dork</a>, <a href="https://documentedny.com/2026/12/09/supreme-court-third-country-deportation/">Documented, Dec 9</a>, <a href="https://www.motherjones.com/politics/2026/12/supreme-court-third-country-removals/">Mother Jones</a>, <a href="https://www.nationalreview.com/2026/10/the-left-conveniently-forgets-who-writes-immigration-law/">National Review (Oct.)</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+  </section>
+
+  <section class="section" id="evening-foreign">
+    <div class="section-header"><span class="section-label">Global Affairs</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Israel &middot; Government</span>
+          <h2 class="story-headline">The Knesset ousts Netanyahu, 58&ndash;50, and Gadi Eisenkot is sworn in as Israel&rsquo;s prime minister at the head of a minority government</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Israel&rsquo;s parliament approved Gadi Eisenkot&rsquo;s government 58&ndash;50 on Thursday, ending Benjamin Netanyahu&rsquo;s rule. Eisenkot, the centrist former army chief of staff, was sworn in minutes later as the 15th prime minister. Accounts of the abstentions differ: AP-based reports count 11 abstentions and one absence, while CBS says 12 abstained. Neither bloc won a majority in the Oct. 27 election. Eisenkot&rsquo;s government depends on the ultra-Orthodox United Torah Judaism, which broke with Netanyahu to join a government not led by Likud for the first time in 27 years. The Arab Joint List abstained and will stay outside the coalition, but promised a &ldquo;political safety net.&rdquo; Former prime minister Naftali Bennett, who split from Eisenkot&rsquo;s bloc last week, voted against.</p>
+          <p><strong>Analysis:</strong> A government that falls short of 61 seats and relies on abstentions from both the Haredi right and Arab parties is fragile. Budgets and military-draft legislation could test it quickly. For Washington, the change comes in the middle of the Iran war and the fallout from Houthi strikes in the Gulf. Eisenkot, a former general, is expected to differ from Netanyahu more on style and coalition politics than on core security policy. How he handles Gaza, Iran and the U.S. relationship will be the first test of that expectation.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.axios.com/2026/12/10/israel-eisenkot-new-government-sworn-in">Axios, Dec 10</a>, <a href="https://www.yahoo.com/news/world/article/gadi-eisenkot-sworn-in-as-israeli-prime-minister-after-parliamentary-vote-to-replace-netanyahu-204813100.html">AP via Yahoo News</a>, <a href="https://www.cbsnews.com/news/israel-benjamin-netanyahu-gadi-eisenkot-united-torah-judaism-government/">CBS News</a>, <a href="https://www.haaretz.com/israel-news/israel-politics/2026-12-10/ty-article-live/knesset-to-convene-thursday-for-confidence-vote-in-new-govt-headed-by-eisenkot/000001a2-5d87-d619-adb3-7d9f7dd60000">Haaretz live, Dec 10</a>, <a href="https://www.washingtonpost.com/the-seven/2026/12/10/what-know-start-your-day/">Washington Post, Dec 10</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Russia &middot; Ukraine</span>
+          <h2 class="story-headline">At a four-hour year-end news conference, Putin says the war ends only when Russia holds all of Donbas and boasts of a tactical nuclear arsenal larger than NATO&rsquo;s</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>New since this morning&rsquo;s report on Kyiv&rsquo;s coordination with the U.S. and Europe: Vladimir Putin held his annual year-end news conference Thursday. He said the war will end only when Russia fully controls Ukraine&rsquo;s Donbas region, and that it would end within months if the West stopped backing Kyiv. He gave no timeline. He claimed Russia took about 3,000 square miles this year, though CBS notes independent analyses show much smaller gains. He said Russia&rsquo;s tactical nuclear arsenal is many times larger than the combined potential of all NATO countries, and that some warheads are several times more powerful than the Hiroshima and Nagasaki bombs. He also said &ldquo;any nuclear weapon poses an enormous threat to humanity.&rdquo; Other topics included Kaliningrad&rsquo;s defenses and possible U.S.&ndash;Russia cooperation on AI data centers and LNG.</p>
+          <p><strong>Analysis:</strong> The Donbas demand is the main obstacle to a deal. It comes a day after Kyiv, Washington and eight European partners said they had agreed positions for the next round of talks, and after Jared Kushner said &ldquo;serious challenges remain&rdquo; on security guarantees. Pairing a maximalist territorial position with nuclear boasting leaves little room for the U.S.-brokered process. The question now is whether Washington presses Kyiv on territory or Moscow on its terms.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.cnbc.com/2026/12/10/russia-putin-annual-news-conference-ukraine-war.html">CNBC, Dec 10</a>, <a href="https://abcnews.com/International/putin-hold-annual-press-conference-ukraine-war-topics/story?id=138782845">ABC News</a>, <a href="https://www.yahoo.com/news/world/articles/putin-touts-nuclear-arsenal-during-172525106.html">Yahoo News (wire)</a>, <a href="https://www.aljazeera.com/news/2026/12/10/ukraine-us-and-europe-weigh-peace-talks-with-russia">Al Jazeera, Dec 10</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+  </section>
+
+  <div class="edition-return">Earlier today &mdash; the Morning Brief &darr;</div>
+<!-- EVENING:SLOT:END -->
+
+<!-- MORNING:START -->
+
+  <!-- ===================== POLITICS ===================== -->
+  <section id="politics">
+    <div class="section-header"><span class="section-label">Politics &amp; Current Events</span></div>
+
+    <details class="story story--politics" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Congress &middot; Shutdown &middot; Iran War</span>
+          <h2 class="story-headline">Thune&rsquo;s year-end package fails 45&ndash;50 in the Senate, and with funding set to lapse at the end of Friday, the House&rsquo;s clean stopgap is now the likeliest way out</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Wednesday the Senate rejected a procedural vote, 45&ndash;50, on Majority Leader John Thune&rsquo;s broad year-end package, which paired a stopgap with other priorities. Democrats refused to advance it without final text and without language barring offensive military action against Iran. Thune himself voted no, a procedural step that lets him bring the measure back. Earlier the same day the House passed its own continuing resolution, 344&ndash;74, funding the government through March 19 with no Iran limits. Bloomberg reports the Senate is now split on whether to take up that House bill.</p>
+          <p>Talks with the White House on a Democratic amendment led by Sen. Tammy Duckworth continue. It would bar money in the stopgap from paying for offensive operations against Iran until Congress authorizes them, with exceptions for defensive operations and evacuating Americans. Sen. Tim Kaine said negotiators were &ldquo;in shouting distance.&rdquo; Pentagon funding levels and the naval blockade remain the sticking points. Funding expires at 11:59 p.m. Friday, December 11. Before then, the Senate must agree on text, hold a cloture vote and pass the bill, and if the Senate changes the House bill, the House must vote again. Reports differ on whether Thune will attach the Iran language to the House bill or drop it until January.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window piece turned up at Mother Jones, Vox, Slate or Guardian Opinion. Two outlets outside the designated list made the antiwar case. In Responsible Statecraft, Trita Parsi and Rawan Abhari argue that Democrats will &ldquo;own&rdquo; the war if they give up on defunding it and ending the blockade. The Intercept warns that even a strike ban could be sidestepped if Republicans shift offensive funding through other accounts. Both conclude that the Senate is Democrats&rsquo; last real point of leverage this year.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window piece turned up at National Review, The Dispatch, Reason or the WSJ editorial page. The American Conservative, which is restraint-minded and outside the designated list, predicts that Democrats are preparing to &ldquo;cave&rdquo; and that Congress will not defund the war this month. In news coverage, Republican leaders argue that a clean stopgap without war riders is the responsible way to keep the government open.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.bloomberg.com/news/articles/2026-12-09/house-passes-shutdown-stopgap-while-iran-war-fight-stalls-senate">Bloomberg, Dec 9</a>, <a href="https://www.nbcnews.com/politics/trump-administration/live-blog/trump-supreme-court-deportations-congress-shutdown-live-updates-rcna613652">NBC News live blog, Dec 9</a>, <a href="https://thursdaytimes.com/2026/12/10/news/international/us-senate-blocks-funding-package-shutdown-deadline-friday/">Thursday Times, Dec 10</a>, <a href="https://www.archyde.com/house-passes-stopgap-funding-bill-344-74-senate-cloture-vote-fails-45-50-on-sweeping-package-with-iran-limits/">Archyde</a>, <a href="https://thehill.com/homenews/senate/6270156-trump-administration-government-shutdown-risk/">The Hill</a>, <a href="https://www.iranintl.com/en/202612105918">Iran International, Dec 10</a>, <a href="https://responsiblestatecraft.org/iran-funding-continuing-resolution/">Responsible Statecraft</a>, <a href="https://theintercept.com/2026/12/08/iran-war-offensive-funding-democrats-republicans/">The Intercept, Dec 8</a>, <a href="https://www.theamericanconservative.com/the-democrats-prepare-to-cave-on-iran/">The American Conservative</a> <em>(Read through search excerpts; article pages could not be fetched from this environment.)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">Economy &middot; Federal Reserve</span>
+          <h2 class="story-headline">Warsh&rsquo;s Fed raises rates a quarter point to 4&ndash;4.25% in a unanimous vote and projects more hikes in 2027, hours after Trump posted that &ldquo;there is no Inflation&rdquo;</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Wednesday the Federal Reserve raised its benchmark rate by a quarter point to a range of 4% to 4.25%, its second increase this year after September. The vote was unanimous. Chair Kevin Warsh, whom Trump picked to succeed Jerome Powell in May, said inflation &ldquo;has been elevated&rdquo; but is not deteriorating. He described the hike as removing a &ldquo;second dose of accommodation.&rdquo; The PCE price index was up 3.8% year over year in October, and coverage ties part of the pressure to the Iran war. Officials&rsquo; projections point to further increases in 2027. Bloomberg reports nine of 19 officials expect another 50 basis points, and CNBC notes the move surprised some given recent softness in the labor market.</p>
+          <p>The decision went against the president. Trump wrote on Truth Social that &ldquo;there is no Inflation and, even if there is, we shouldn&rsquo;t stifle our Growth,&rdquo; and AP called the claim false. Trump aide Natalie Harp had emailed Fed governors urging lower rates. Warsh said he did not receive the email, though his colleagues did, and that the decision was independent.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window piece turned up at Mother Jones, Vox, Slate or Guardian Opinion. The Washington Post editorial board, which is center-left rather than left, backed the hike under the headline that the Fed &ldquo;answers to its mandate, not Trump.&rdquo; It credits Warsh with keeping his commitments despite pressure from the president. It also blames heavy fiscal stimulus under both Trump and Biden, plus Trump&rsquo;s tariffs, for the inflation the Fed is now fighting.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>A Wall Street Journal editorial titled &ldquo;The Working Man&rsquo;s Interest Rate Hike&rdquo; appears to argue, from its headline and a secondary summary, that bringing inflation down helps wage earners most, even though the hike goes against the president&rsquo;s demands <em>(partial &mdash; paywalled)</em>. No in-window piece turned up at National Review, The Dispatch or Reason.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.bloomberg.com/news/articles/2026-12-09/fed-raises-rates-projects-two-additional-hikes-in-2027">Bloomberg, Dec 9</a>, <a href="https://www.bloomberg.com/news/articles/2026-12-10/warsh-shrugs-off-trump-and-delivers-strong-message-on-inflation">Bloomberg, Dec 10</a>, <a href="https://www.cnbc.com/2026/12/09/fed-rate-decision-warshs-press-conference-takeaways.html">CNBC, Dec 9</a>, <a href="https://www.aljazeera.com/economy/2026/12/9/us-federal-reserve-raises-interest-rates-in-final-meeting-of-the-year">Al Jazeera, Dec 9</a>, <a href="https://www.upi.com/Top_News/US/2026/12/09/trump-harp-demands-federal-reserve-interest-rate-cut/5791796828158">UPI, Dec 9</a>, <a href="https://abcnews.com/US/wireStory/latest-rubio-plans-year-end-news-conference-trump-138784205">AP via ABC News</a>, <a href="https://www.washingtonpost.com/opinions/2026/12/09/fed-isnt-done-fighting-inflation/">Washington Post editorial, Dec 9</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">Law &middot; Higher Education</span>
+          <h2 class="story-headline">The Education Department ends the American Bar Association&rsquo;s 74-year role as the federal accreditor of law schools, and the ABA says it will appeal</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Wednesday the Education Department terminated federal recognition of the ABA&rsquo;s Council of the Section of Legal Education and Admissions to the Bar, &ldquo;effective immediately.&rdquo; Under Secretary Nicholas Kent cited at least 26 instances of noncompliance with federal rules, said the council lacked independence from the ABA, and said it was too slow to repeal diversity requirements after the Supreme Court&rsquo;s 2023 admissions ruling. Law schools have up to 18 months to obtain accreditation from another federally recognized agency to stay eligible for federal student aid. AP reports the move is part of a wider administration campaign against DEI policies in higher education.</p>
+          <p>Council chair Carla Pratt said the decision has &ldquo;no legal basis&rdquo; and that the council will appeal, which puts it before Education Secretary Linda McMahon. Schools can still hold ABA accreditation, which most states require for admission to the bar. Bar admission is controlled by state supreme courts, not the department, and ABA supporters warn the decision could lead to a patchwork of state rules.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window piece turned up at Mother Jones, Vox, Slate or Guardian Opinion. As reported in news coverage, the ABA and its defenders see the move as political retaliation against an independent professional body that has clashed with the administration. They argue that dropping a single national standard will weaken legal education and make it harder for lawyers to move between states.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window piece turned up at National Review, The Dispatch, Reason or the WSJ editorial page. The administration&rsquo;s case, as reported, is that the ABA was a politically tilted gatekeeper that controlled federal aid and kept DEI mandates in place after the Supreme Court ruled. Conservative outlets such as the Washington Examiner present the decision as an overdue end to a monopoly.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://abcnews.com/Politics/wireStory/trump-administration-strips-american-bar-associations-authority-accredit-138805753">AP via ABC News, Dec 9</a>, <a href="https://www.nbcnews.com/politics/trump-administration/education-department-american-bar-association-law-school-accreditor-rcna613837">NBC News</a>, <a href="https://www.ed.gov/about/news/press-release/us-department-of-education-terminates-council-of-section-of-legal-education-and-admissions-bar-of-american-bar-association-federally-recognized">Education Department release</a>, <a href="https://www.washingtonexaminer.com/policy/education/4829134/education-department-aba-law-school-accrediting/">Washington Examiner</a>, <a href="https://www.universityherald.com/articles/80776/20261210/us-education-department-strips-american-bar-association-its-74-year-role-law-school-accreditor.htm">University Herald, Dec 10</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+  <!-- ===================== FOREIGN AFFAIRS ===================== -->
+  <section id="foreign-affairs">
+    <div class="section-header"><span class="section-label">Foreign Affairs</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Ukraine &middot; Diplomacy</span>
+          <h2 class="story-headline">A day after Rubio&rsquo;s &ldquo;ungrateful&rdquo; jab, Umerov says Ukraine, the US and eight European partners have agreed positions for the next round of talks with Russia</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>After Wednesday&rsquo;s weekly video call in the Ukraine&ndash;US&ndash;E8 format, Kyiv&rsquo;s chief negotiator Rustem Umerov said, &ldquo;We have agreed positions on the future of the talks process.&rdquo; Participants reviewed draft documents on security guarantees and discussed Ukraine&rsquo;s postwar recovery blueprint, the &ldquo;Prosperity Plan.&rdquo; Technical teams are due to continue in Brussels. US, Ukrainian and European military representatives are expected to meet at NATO headquarters to plan postwar security arrangements. US-sponsored three-way talks with Russia resumed last month in Abu Dhabi after a nine-month break.</p>
+          <p>Analysis: the announcement covers process, not substance. No report describes what the guarantees contain or any agreement on territory. It also follows a public falling-out, in which Secretary of State Marco Rubio called Zelenskyy&rsquo;s claim that Washington does not want Ukraine to win &ldquo;ungrateful&rdquo; and said the war is &ldquo;not on the verge of a resolution.&rdquo; Kyiv appears to want to show that working-level coordination with Washington is still on track, whatever the tone at the top.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://en.lb.ua/news/2026/12/09/53694_umerov_ukraine_us_european.html">LB.ua, Dec 9</a>, <a href="https://www.ukrinform.net/rubric-polytics/4193541-ukraine-us-and-european-partners-agree-on-positions-for-further-talks-umerov-says.html">Ukrinform</a>, <a href="https://en.interfax.com.ua/news/general/1249791.html">Interfax-Ukraine</a>, <a href="https://www.kyivpost.com/post/92521">Kyiv Post</a>, <a href="https://uk.marketscreener.com/news/ukraine-us-and-european-negotiators-discuss-further-peace-talks-security-guarantees-ce7850dbda8ef722">Reuters via MarketScreener</a>, <a href="https://www.cp24.com/news/world/2026/12/09/rubio-calls-zelenskyy-ungrateful-and-offers-a-grim-view-of-talks-on-the-russia-ukraine-war/">AP via CP24, Dec 9</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Yemen &middot; Saudi Arabia &middot; Gulf</span>
+          <h2 class="story-headline">The Saudi-led coalition pounds Sanaa after the Houthi strike on Riyadh&rsquo;s Kingdom Tower, with the two sides giving very different counts of the raids</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>The Saudi-led coalition and Yemen&rsquo;s internationally recognized government hit Houthi positions in Sanaa, Taiz and Saada. Houthi-run media also reported strikes on Hodeidah and Dhamar on Thursday. The figures conflict. Yemen&rsquo;s government says 133 airstrikes hit Houthi targets in Sanaa over 24 hours, and Houthi spokesman Yahya Saree says Saudi forces carried out 68 air and missile strikes across Sanaa and eight provinces. Reported targets include a site in the Beit Baws area that government sources say produces missile fuel and assembles drones. A Houthi-run health ministry says eight people were killed in a strike on a Sanaa power station. None of these claims has been independently verified, and Riyadh had not commented publicly as of Al Jazeera&rsquo;s latest report.</p>
+          <p>Analysis: the strikes are retaliation for Wednesday&rsquo;s Houthi strike on Riyadh&rsquo;s Kingdom Tower, which wounded 13. That followed an earlier drone hit on the Faisaliah Tower. The two sides have traded fire almost daily since their truce collapsed in July. The fighting is a second front in the Gulf crisis, alongside the US blockade of Iranian ports. It also tests Iraq&rsquo;s new offer to bring Iran and the Gulf states together for security talks.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://thursdaytimes.com/2026/12/10/saudi/saudi-led-coalition-strikes-sanaa-after-riyadh-tower-attack/">Thursday Times, Dec 10</a>, <a href="https://qncnews.com/2026/12/10/saudi-led-coalition-and-yemen-government-strike-houthi-positions-in-sanaa-taiz-and-saada/">QNC News, Dec 10</a>, <a href="https://en.bd-pratidin.com/international/2026/12/10/74558">Bangladesh Pratidin (Al Jazeera wire), Dec 10</a>, <a href="https://www.latintimes.com/houthis-claim-128-saudi-strikes-yemen-602422">Latin Times</a>, <a href="https://www.nbcnews.com/world/saudi-arabia/missile-hits-central-riyadh-houthis-threaten-attack-tower-reuters-witn-rcna613613">NBC News</a>, <a href="https://abcnews.com/International/wireStory/skyscraper-saudi-arabias-capital-hit-attack-claimed-iran-138703931">AP via ABC News</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+  <!-- ===================== SCIENCE, TECH, ENERGY & CLIMATE ===================== -->
+  <section id="science-tech">
+    <div class="section-header"><span class="section-label">Science, Tech, Energy &amp; Climate</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Tech &middot; Semiconductors</span>
+          <h2 class="story-headline">TSMC&rsquo;s November revenue jumps 63.5% to a record for the month, while it and Samsung reportedly halt some advanced car-chip work for Chinese clients</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Taiwan Semiconductor Manufacturing Co. reported November revenue of NT$561.9 billion, about US$17 billion. That is up 63.5% from a year earlier and the best November in its history, though down 4.3% from October. Bloomberg attributes the growth to continued demand for AI computing. AI and high-performance computing make up roughly two-thirds of TSMC&rsquo;s revenue, and analysts expect about 63% growth for the quarter. Some coverage notes the shares kept falling despite the numbers.</p>
+          <p>Meanwhile, TSMC and Samsung have reportedly suspended some advanced-node automotive chip projects for Chinese customers. TSMC has also paused certain China-bound shipments while it waits for US export licenses under a Commerce Department interim rule that took effect November 19. Together the two reports show the US push to restrict China&rsquo;s access to advanced chips now reaching beyond AI accelerators.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.bloomberg.com/news/articles/2026-12-10/tsmc-s-revenue-jumps-64-in-sign-of-strong-ai-demand-momentum">Bloomberg, Dec 10</a>, <a href="https://www.techinasia.com/news/tsmc-revenue-jumps-635-november-record-ai-demand">Tech in Asia</a>, <a href="https://seekingalpha.com/news/4681050-tsmcs-november-sales-jump-64-as-ai-chip-demand-remains-strong">Seeking Alpha</a>, <a href="https://dataconomy.com/2026/12/09/tsmc-and-samsung-halt-advanced-car-chip-projects-for">Dataconomy, Dec 9</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Tech &middot; Quantum Computing</span>
+          <h2 class="story-headline">Google will put its first on-premises quantum computer at MIT, a break from cloud-only access</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Google Quantum AI and MIT announced a multiyear commercial agreement on Wednesday. Google will build, operate and maintain a superconducting quantum computer in Building 39, MIT&rsquo;s new Quantum Systems Laboratory in Cambridge, Massachusetts. Until now Google has offered its quantum hardware only over the cloud. The agreement includes a path to upgrades, so MIT gets newer Google processors as they mature. Researchers will be able to connect the machine directly to lab equipment such as quantum sensors.</p>
+          <p>The planned research covers simulating quantum physics, error correction, and algorithms for chemistry and materials science. MIT researchers and eligible outside collaborators will have access. Reports differ slightly on timing: installation could begin in 2027, with operations expected in 2028 when the lab opens.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://thequantuminsider.com/2026/12/09/google-quantum-computer-to-be-installed-at-mits-bew-quantum-systems-laboratory/">The Quantum Insider, Dec 9</a>, <a href="https://interestingengineering.com/science/google-commercial-quantum-computer-mit-2028">Interesting Engineering</a>, <a href="https://www.digitimes.com/news/a20261210VL223/mit-google-quantum-computer-commercial-quantum.html">DigiTimes, Dec 10</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Energy &middot; Grid &middot; Data Centers</span>
+          <h2 class="story-headline">PJM opens bidding in a capacity auction that its market monitor says data-center load will push to the price cap, as consumer advocates&rsquo; bid to delay it sits at FERC</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Bidding opened Wednesday in PJM Interconnection&rsquo;s base residual auction for June 2029 through May 2030. PJM is the grid operator for 13 states and D.C. Bidding closes December 15 and results are due around December 22. The load forecast includes more than 22 gigawatts of large-load adjustments, mostly data centers. PJM&rsquo;s independent market monitor says keeping that load in &ldquo;effectively ensures that the auction will clear at the maximum price&rdquo; of about $338 per megawatt-day. It estimates data-center demand could add $5 billion to $10 billion in costs that ratepayers would share.</p>
+          <p>Consumer advocates from Ohio, Maryland, Pennsylvania, Delaware and Illinois have asked FERC to delay the auction until speculative data-center load is removed from the forecast. PJM&rsquo;s board declined to seek a delay, and no FERC ruling had been reported when bidding opened. Separately, a larger-than-expected rise in US crude inventories pushed Brent down about $1 on Wednesday, to roughly $90 a barrel, even with continued attacks on tankers near Hormuz.</p>
+        </div>
+        <div class="sources">Sources: <a href="http://paenvironmentdaily.blogspot.com/2026/12/pjm-interconnection-opened-electricity.html">PA Environment Digest, Dec 2026</a>, <a href="https://dailyenergyinsider.com/news/54608-consumer-advocates-ask-ferc-to-delay-pjm-capacity-auction-over-data-center-demand-concerns-2/">Daily Energy Insider</a>, <a href="https://www.latitudemedia.com/news/pjms-most-awkward-capacity-auction-yet/">Latitude Media</a>, <a href="https://www.aixenergy.io/pjm-2029-2030-capacity-auction-explainer/">AIx Energy</a>, <a href="https://www.cnbc.com/2026/12/09/oil-wti-brent-prices-hormuz.html">CNBC, Dec 9</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+  <!-- ===================== SPORTS ===================== -->
+  <section id="sports">
+    <div class="section-header"><span class="section-label">Sports</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">English Football &middot; Champions League</span>
+          <h2 class="story-headline">Porto stun Liverpool 2&ndash;1 at Anfield with two late goals, completing a matchday in which none of England&rsquo;s five Champions League clubs won</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Florian Wirtz put Liverpool ahead around the hour mark, but Pepe equalized about 10 minutes from time and Borja Sainz scored the winner at the end of the match (Sky Sports has it on 89 minutes, other reports in stoppage time). It was Porto&rsquo;s first win in England in any UEFA competition and Liverpool&rsquo;s second Champions League defeat of the season. This Is Anfield blamed &ldquo;careless&rdquo; defending for the lost lead. Liverpool are seventh on 12 points, inside the automatic top eight only on goal difference.</p>
+          <p>Across the week, Premier League clubs went winless: Barcelona 2&ndash;1 Manchester City, Aston Villa 1&ndash;1 PSG, Manchester United 1&ndash;1 RB Leipzig, Arsenal 2&ndash;4 Real Madrid and Liverpool 1&ndash;2 Porto. With two league-phase games left, City, United and now Arsenal are outside the top eight, and Liverpool are holding on.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.aljazeera.com/sports/2026/12/9/porto-rally-to-stun-liverpool-in-2-1-champions-league-comeback-win">Al Jazeera, Dec 9</a>, <a href="https://www.skysports.com/football/liverpool-vs-fc-porto/report/577700">Sky Sports</a>, <a href="https://www.thisisanfield.com/2026/12/liverpool-porto-1-2-match-report-champions-league/">This Is Anfield, Dec 2026</a>, <a href="https://www.liverpoolfc.com/news/champions-league-match-report-porto-anfield">Liverpool FC</a>, <a href="https://sports.yahoo.com/soccer/articles/mbappe-excels-premier-league-falters-223440014.html">Yahoo Sports</a>, <a href="https://foot-africa.com/en/news/champions-league-nightmare-not-a-single-premier-league-club-wins-in-matchday-6-1445105/">Foot Africa</a> <em>(BBC Sport not reachable from this environment; read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Arsenal</span>
+          <h2 class="story-headline">&ldquo;What the hell was that?!&rdquo;: Mbapp&eacute; scores twice as Real Madrid hit four in the first half at the Emirates and Arsenal lose 4&ndash;2, now six without a win</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Arseblog&rsquo;s verdict, under the headline &ldquo;What the hell was that?!&rdquo;, is that the problem was not effort but that Arsenal &ldquo;seemed to play with a lack of intelligence that is totally counter to who we usually are.&rdquo; All six goals came before half-time. Kylian Mbapp&eacute; scored inside two minutes and Yan Diomande made it 2&ndash;0 almost immediately, making Arsenal the first team in Champions League history to trail by two inside the first four minutes. Martin &Oslash;degaard pulled one back from Myles Lewis-Skelly&rsquo;s pass, Mbapp&eacute; restored the two-goal lead, Viktor Gy&ouml;keres scored again for Arsenal, and Jude Bellingham finished in first-half stoppage time. ESPN reports that Mbapp&eacute;&rsquo;s brace broke Champions League records held by Messi and Ronaldo.</p>
+          <p>Arteta called the start &ldquo;impossible to imagine&rdquo; and said his side &ldquo;did so much to contribute to Madrid&rsquo;s victory.&rdquo; He still insisted Arsenal can compete with Europe&rsquo;s best. It is Arsenal&rsquo;s first Champions League defeat of the season, ending a 20-match unbeaten run in regular time in the competition, and their first home loss since April. They are now winless in six for the first time since November 2019. Jos&eacute; Mourinho&rsquo;s Madrid have won six out of six and secured a round-of-16 place. Arsenal drop to ninth, with Real Betis and Sabah left to play. The Athletic&rsquo;s Arsenal reporting was not reachable directly; ESPN and the club&rsquo;s own report corroborate the details.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://arseblog.com/2026/12/arsenal-2-4-real-madrid-what-the-hell-was-that/">Arseblog, Dec 2026</a>, <a href="https://arseblog.news/2026/12/report-arsenal-2-4-real-madrid-inc-goals/">Arseblog News (report)</a>, <a href="https://arseblog.news/2026/12/arsenal-2-4-real-madrid-player-ratings/">Arseblog News (ratings)</a>, <a href="https://www.espn.com/soccer/story/_/id/50735971/arsenal-real-madrid-start-mikel-arteta-champions-league">ESPN (Arteta)</a>, <a href="https://www.espn.com/soccer/story/_/id/50734545/kylian-mbappe-lionel-messi-real-madrid-arsenal">ESPN (Mbapp&eacute;)</a>, <a href="https://www.aljazeera.com/sports/liveblog/2026/12/9/arsenal-vs-real-madrid-live-uefa-champions-league">Al Jazeera, Dec 9</a>, <a href="https://www.skysports.com/football/arsenal-vs-real-madrid/report/577696">Sky Sports</a>, <a href="https://www.arsenal.com/news/report-arsenal-2-4-real-madrid-axYRH7U4gQti">Arsenal.com</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+<!-- MORNING:END -->
+
+  <footer class="colophon">
+    <div>Tailored News &middot; A personal front page</div>
+    <div>Facts from Tier-1 wire/news desks; Left/Right takes synthesized from opinion outlets and never used to select stories.</div>
+    <div><a href="history-and-ideas.html">History &amp; Ideas &rarr;</a></div>
+  </footer>
+
+</main>
+
+<script>
+  /* Theme toggle: overrides prefers-color-scheme and persists the choice. */
+  (function () {
+    var btn = document.querySelector('.theme-toggle');
+    var label = btn.querySelector('.theme-toggle-label');
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    function current() {
+      var explicit = document.documentElement.getAttribute('data-theme');
+      return explicit || (mq.matches ? 'dark' : 'light');
+    }
+    function sync() { label.textContent = current() === 'dark' ? 'Dark' : 'Light'; }
+    btn.addEventListener('click', function () {
+      var next = current() === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('brief-theme', next); } catch (e) {}
+      sync();
+    });
+    mq.addEventListener('change', sync);
+    sync();
+  })();
+</script>
+</body>
+</html>
