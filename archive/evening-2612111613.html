@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tailored News — Daily Brief</title>
+<script>
+  /* Set the reader's saved theme before first paint (no flash). */
+  try { var t = localStorage.getItem('brief-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+</script>
+<style>
+  /* ============================================================
+     TAILORED NEWS — canonical template (design handoff v1)
+     Self-contained: system fonts, inline CSS, no dependencies.
+     ============================================================ */
+  :root {
+    --paper:        #f4efe4;
+    --paper-raised: #faf6ec;
+    --ink:          #211c15;
+    --ink-soft:     #57503f;
+    --ink-faint:    #8a8272;
+    --rule:         #ddd4c0;
+    --rule-soft:    #e7dfce;
+    --accent:       #9a4a2f;   /* muted sienna — links, dividers */
+    --take-left:    #5a6b7a;   /* cool slate edge */
+    --take-right:   #8a7350;   /* warm stone edge */
+    --take-left-bg:  #eef0ef;
+    --take-right-bg: #f3ede1;
+
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua",
+             Georgia, Cambria, "Times New Roman", Times, serif;
+    --mono:  ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas,
+             "Liberation Mono", monospace;
+
+    --measure: 34rem;
+    --pad: clamp(1.25rem, 5vw, 2.5rem);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper:#17140f; --paper-raised:#201c15; --ink:#ece5d6; --ink-soft:#b3aa96;
+      --ink-faint:#7c7361; --rule:#3a3427; --rule-soft:#2c281f; --accent:#d68a5f;
+      --take-left:#7f92a3; --take-right:#b39a6f; --take-left-bg:#1c1f22; --take-right-bg:#221d13;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper:#17140f; --paper-raised:#201c15; --ink:#ece5d6; --ink-soft:#b3aa96;
+    --ink-faint:#7c7361; --rule:#3a3427; --rule-soft:#2c281f; --accent:#d68a5f;
+    --take-left:#7f92a3; --take-right:#b39a6f; --take-left-bg:#1c1f22; --take-right-bg:#221d13;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: var(--serif); font-size: 1.125rem; line-height: 1.62;
+    text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased;
+    font-feature-settings: "kern" 1, "liga" 1;
+  }
+  .page { max-width: calc(var(--measure) + var(--pad) * 2); margin: 0 auto; padding: 0 var(--pad) 5rem; }
+
+  /* ---------- Masthead ---------- */
+  .masthead { text-align: center; padding: 2.75rem 0 1.5rem; }
+  .masthead-title { font-size: clamp(2.5rem, 11vw, 4rem); line-height: 0.95; font-weight: 700; letter-spacing: 0.01em; margin: 0; }
+  .masthead-rule { border: 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); height: 4px; margin: 1.25rem auto 0; }
+  .masthead-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; margin-top: 0.75rem; font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-faint); }
+  .masthead-date { white-space: nowrap; }
+  .masthead-link { color: var(--accent); text-decoration: none; border-bottom: 1px solid transparent; white-space: nowrap; transition: border-color 0.15s; }
+  .masthead-link:hover { border-bottom-color: var(--accent); }
+
+  /* ---------- Edition band (Evening / Morning dividers) ---------- */
+  .edition-band { text-align: center; margin: 1.25rem 0 2.5rem; }
+  .edition-band .kick { display: block; font-family: var(--mono); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); }
+  .edition-band .big { display: block; font-size: 1.7rem; font-weight: 700; letter-spacing: -0.01em; margin-top: 0.3rem; }
+  .edition-band .when { display: block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-top: 0.4rem; }
+  .edition-band .barred { display: flex; align-items: center; gap: 1rem; justify-content: center; }
+  .edition-band .barred::before, .edition-band .barred::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+  .edition-return { margin-top: 3.5rem; padding-top: 1.5rem; border-top: 4px double var(--rule); text-align: center; font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); }
+
+  /* ---------- Section ---------- */
+  .section { margin-top: 3.25rem; }
+  .section-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+  .section-label { font-family: var(--mono); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); white-space: nowrap; }
+  .section-header::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+
+  /* ---------- Story ---------- */
+  .story { border-top: 1px solid var(--rule-soft); padding: 0.35rem 0; }
+  .story:first-of-type { border-top: 0; }
+  .story > summary { list-style: none; cursor: pointer; padding: 0.9rem 0; display: grid; grid-template-columns: 1fr auto; align-items: start; gap: 1rem; }
+  .story > summary::-webkit-details-marker { display: none; }
+  .story-headline { font-size: clamp(1.4rem, 5vw, 1.7rem); line-height: 1.18; font-weight: 600; letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+  .story-kicker { display: block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 0.45rem; }
+  .story-toggle { font-family: var(--mono); font-size: 1.4rem; line-height: 1; color: var(--ink-faint); margin-top: 0.15rem; transition: transform 0.2s ease; user-select: none; }
+  .story[open] .story-toggle { transform: rotate(45deg); }
+  .story-body { padding-bottom: 1.5rem; }
+  .story-body p { margin: 0 0 1rem; }
+  .story-body p:last-child { margin-bottom: 0; }
+  .facts { color: var(--ink); }
+  .sources { font-family: var(--mono); font-size: 0.64rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-faint); margin-top: 1.1rem; padding-top: 0.6rem; border-top: 1px dashed var(--rule); }
+  .sources a { color: var(--accent); text-decoration: none; }
+
+  /* ---------- Takes ---------- */
+  .takes { margin-top: 1.4rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
+  @media (max-width: 33rem) { .takes { grid-template-columns: 1fr; } }
+  .take { padding: 0.9rem 1.1rem; border-radius: 2px; font-size: 1rem; line-height: 1.55; }
+  .take p { margin: 0 0 0.7rem; }
+  .take p:last-child { margin-bottom: 0; }
+  .take-label { display: block; font-family: var(--mono); font-size: 0.64rem; font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; color: var(--ink-soft); }
+  .take--left { background: var(--take-left-bg); border-left: 2px solid var(--take-left); }
+  .take--left .take-label { color: var(--take-left); }
+  .take--right { background: var(--take-right-bg); border-left: 2px solid var(--take-right); }
+  .take--right .take-label { color: var(--take-right); }
+
+  /* ---------- Columnist aside ---------- */
+  .columnist { margin-top: 1.4rem; padding-left: 1.1rem; border-left: 1px solid var(--rule); font-style: italic; color: var(--ink-soft); font-size: 1rem; line-height: 1.55; }
+  .columnist p { margin: 0; }
+  .columnist-byline { display: block; font-family: var(--mono); font-style: normal; font-size: 0.64rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 0.4rem; }
+
+  /* ---------- Footer ---------- */
+  .colophon { margin-top: 4rem; padding-top: 1.5rem; border-top: 4px double var(--rule); font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-faint); text-align: center; line-height: 1.8; }
+  .colophon a { color: var(--accent); text-decoration: none; }
+
+  @media (min-width: 720px) { body { font-size: 1.1875rem; } }
+
+  /* ---------- Theme toggle ---------- */
+  .theme-toggle { position: fixed; top: 0.9rem; right: 0.9rem; z-index: 20; display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.8rem; font-family: var(--mono); font-size: 0.62rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); background: var(--paper-raised); border: 1px solid var(--rule); border-radius: 999px; line-height: 1; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: color 0.15s, border-color 0.15s; }
+  .theme-toggle:hover { color: var(--accent); border-color: var(--accent); }
+  .theme-toggle-dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; border: 1px solid currentColor; background: linear-gradient(90deg, currentColor 0 50%, transparent 50% 100%); }
+</style>
+</head>
+<body>
+
+  <button class="theme-toggle" type="button" aria-label="Toggle light or dark theme">
+    <span class="theme-toggle-dot" aria-hidden="true"></span>
+    <span class="theme-toggle-label">Light</span>
+  </button>
+
+<main class="page">
+
+  <!-- ===================== MASTHEAD ===================== -->
+  <header class="masthead">
+    <h1 class="masthead-title">Tailored News</h1>
+    <hr class="masthead-rule">
+    <div class="masthead-meta">
+      <span class="masthead-date">Friday, December 11, 2026</span>
+      <a class="masthead-link" href="history-and-ideas.html">This week in History &amp; Ideas &rarr;</a>
+    </div>
+  </header>
+
+<!-- EVENING:SLOT:START -->
+  <div class="edition-band"><span class="kick">The Evening Edition</span><span class="big">Evening Briefing</span><span class="when">Updated Friday, December 11, 2026</span></div>
+
+  <section class="section" id="evening-politics">
+    <div class="section-header"><span class="section-label">Politics &amp; Current Events</span></div>
+
+    <details class="story story--politics" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Congress &middot; Shutdown</span>
+          <h2 class="story-headline">The Senate advances the clean stopgap 85&ndash;14 and Rick Scott drops his daylight-saving hold, clearing the way for final passage before midnight, while Republicans block Duckworth&rsquo;s Iran amendment</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Friday the Senate voted 85&ndash;14 to advance the House-passed continuing resolution, which funds most of the government at current levels through March 19. Sixty votes were needed. Four Republicans, including Sen. Rick Scott (R-Fla.), and ten Democrats voted no. Government Executive reports that the bill also carries full-year FY2027 spending bills for Veterans Affairs, military construction and the legislative branch. Scott had blocked a quick final vote while he demanded a vote on permanent daylight saving time. He lifted the hold Friday evening, hours before the 11:59 p.m. ET deadline, after Trump said that issue should not hold up funding. Trump has said he will sign the bill.</p>
+          <p>Republicans blocked Sen. Tammy Duckworth&rsquo;s last-minute push for a vote on an amendment cutting off money for offensive operations against Iran and for the U.S. naval blockade. Schumer said Democrats will take up the measure once they control Congress in January. As of this writing, the sources found do not yet confirm a tally for final passage. Some outlets describe the 85&ndash;14 vote as passage, but NPR, ABC and Government Executive call it a procedural step ahead of the final vote.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window piece turned up at Mother Jones, Vox, Slate or Guardian Opinion. From the left, Common Dreams, which is outside the designated list, says Democratic leaders &ldquo;caved.&rdquo; It argues they backed a bill that does nothing to stop what it calls an illegal war and left Duckworth to make a last-ditch stand mostly alone.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window piece turned up at National Review, The Dispatch, Reason or the WSJ editorial page. In news coverage, GOP leaders cast the clean stopgap as the responsible way to avoid a third shutdown this year. Thune warned that Scott&rsquo;s daylight-saving fight, which Trump supports on the merits, risked a &ldquo;dangerous delay.&rdquo;</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.npr.org/2026/12/11/nx-s1-6071977/government-funding-shutdown-deadline-senate-vote">NPR, Dec 11</a>, <a href="https://www.cnbc.com/2026/12/11/government-shutdown-senate.html">CNBC, Dec 11</a>, <a href="https://www.govexec.com/management/2026/12/stopgap-funding-bill-avert-government-shutdown-clears-early-senate-vote/417736/">Government Executive, Dec 11</a>, <a href="https://www.spokesman.com/stories/2026/dec/11/senate-tees-up-vote-to-avert-shutdown-but-daylight/">Spokesman-Review, Dec 11</a>, <a href="https://www.aljazeera.com/news/2026/12/11/us-dems-make-last-minute-push-to-stop-iran-war-funding-in-shutdown-standoff">Al Jazeera, Dec 11</a>, <a href="https://www.commondreams.org/news/duckworth-announces-last-ditch-push-to-defund-iran-war-as-democratic-leaders-cave">Common Dreams</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">Supreme Court &middot; Justice Department</span>
+          <h2 class="story-headline">The Supreme Court agrees to decide whether Trump can keep interim U.S. attorneys in charge without Senate confirmation, taking up the Nevada and upstate New York cases</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Friday the justices granted both of the administration&rsquo;s petitions, consolidated them and set one hour of argument, likely next year, with a decision expected by the end of June. One case involves Sigal Chattah in Nevada (<em>United States v. Jackson</em>). The Ninth Circuit unanimously upheld her disqualification from supervising several prosecutions. The other involves John Sarcone in New York&rsquo;s Northern District, where district judges declined to extend him after his 120-day interim term. The Justice Department then named him first assistant and &ldquo;special attorney.&rdquo; That dispute grew out of his office&rsquo;s investigations of state Attorney General Letitia James.</p>
+          <p>The legal question is under the Federal Vacancies Reform Act: whether the administration can make outgoing interim prosecutors acting U.S. attorneys by naming them first assistant after the 120-day statutory cap runs out. Lower courts have ruled against the government. It argues that nothing in the statute limits acting service to first assistants who held the post before the vacancy. AP notes that at least 10 U.S. attorney&rsquo;s offices are now led by first assistants or people with similar designations, so the ruling will affect pending prosecutions well beyond these two districts.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window piece turned up at Mother Jones, Vox, Slate or Guardian Opinion. As reported, critics of the workaround, including Schumer and the defendants challenging indictments, argue that it lets the president get around the Senate&rsquo;s advice-and-consent role and the judges&rsquo; statutory power to fill vacancies, and puts politically chosen prosecutors in charge of sensitive cases.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window piece turned up at National Review, The Dispatch, Reason or the WSJ editorial page. The administration&rsquo;s case, as reported, is that the text of the Vacancies Act allows the designations, that the executive cannot be forced to let district judges choose its prosecutors, and that a Senate slow-walking confirmations should not be able to leave offices without leaders.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.local10.com/news/politics/2026/12/11/supreme-court-to-weigh-trump-administration-moves-to-keep-us-attorneys-in-charge-without-senate-ok/">AP via Local10, Dec 11</a>, <a href="https://www.cnbc.com/2026/12/11/supreme-court-trump-prosecutors-doj-new-york-nevada.html">CNBC, Dec 11</a>, <a href="https://www.scotusblog.com/2026/12/court-agrees-to-hear-cases-on-governmental-power-in-horseracing-and-disputes-over-trumps-appoint/">SCOTUSblog, Dec 11</a>, <a href="https://www.cbsnews.com/news/supreme-court-trump-acting-us-attorney-appointments/">CBS News</a>, <a href="https://thehill.com/regulation/court-battles/6275866-supreme-court-trump-administration-us-attorneys/">The Hill</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">Oversight &middot; Spending</span>
+          <h2 class="story-headline">Senate Democratic appropriators open a probe into how $300 million in TikTok settlement money ended up in a Park Service account earmarked for Trump&rsquo;s D.C. arch</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Friday Sens. Patty Murray, Jack Reed, Jeff Merkley and Chris Van Hollen, the top Democrats on Appropriations and key subcommittees, sent letters to Attorney General Todd Blanche, Treasury Secretary Scott Bessent, Interior Secretary Doug Burgum and TikTok CEO Shou Zi Chew. They are asking why $300 million of a $400 million child-privacy settlement went into a National Park Service donations account instead of the Treasury, as they say the agreement required. The Washington Post had reported that officials steered the money there to pay for Trump&rsquo;s construction projects, including the planned triumphal arch, whose construction courts have blocked.</p>
+          <p>Trump says he is entitled to direct the funds and that none will go to the ballroom, which donors are paying for. Blanche says Congress gave the Justice Department control over settlements and calls questions about that authority &ldquo;absurd.&rdquo; The watchdog group PEER argues the money is not lawfully in Park Service accounts. Democrats lack subpoena power until they take the House in January.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window piece turned up at Mother Jones, Vox, Slate or Guardian Opinion. Democrats and watchdogs, as reported, call it an end-run around Congress&rsquo;s power of the purse: penalty money owed to taxpayers turned into a private construction fund for the president&rsquo;s &ldquo;vanity projects.&rdquo;</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window piece turned up at National Review, The Dispatch, Reason or the WSJ editorial page. The administration&rsquo;s position, as reported, is that settlement terms are the Justice Department&rsquo;s to set, that the defendant agreed to the routing, and that Vance&rsquo;s described &ldquo;legal mechanism&rdquo; makes the transfer lawful.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://washingtonpost.com/politics/2026/12/11/democrats-demand-doj-explain-why-tiktok-money-diverted-trump-construction-projects">Washington Post, Dec 11</a>, <a href="https://www.yahoo.com/news/politics/articles/senate-democrats-investigating-tiktok-settlement-191434657.html">AP via Yahoo, Dec 11</a>, <a href="https://murray.senate.gov/appropriators-demand-answers-from-trump-admin-tiktok-on-use-of-300-million-settlement-to-fund-trumps-vanity-projects">Sen. Murray release</a>, <a href="https://www.npr.org/2026/12/07/nx-s1-6067974/trump-arch-tiktok-settlement-money">NPR, Dec 7 (background)</a>, <a href="https://peer.org/national-park-service-cannot-legally-spend-tiktok-money-trump-arch/">PEER</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+  <section class="section" id="evening-foreign">
+    <div class="section-header"><span class="section-label">Global Affairs</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Russia &middot; Ukraine &middot; Diplomacy</span>
+          <h2 class="story-headline">Trump says Putin has agreed to two holiday ceasefires and a 3,404-prisoner exchange, and Zelensky signals support after a 50-minute call</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>After a call with Vladimir Putin on Friday, Trump posted that Russia had agreed to pause fighting from Dec. 31 through Jan. 2 and again from Jan. 6 through Jan. 8, for New Year&rsquo;s and Orthodox Christmas. He said an exchange of 3,404 prisoners negotiated in Abu Dhabi, 1,702 from each side, had been finalized. He said a pause over Dec. 24&ndash;26 &ldquo;is being considered by both sides.&rdquo; Kremlin aide Yuri Ushakov said the proposals were Putin&rsquo;s, made in a 45-minute call, the pair&rsquo;s seventh this year, and that Trump &ldquo;immediately supported&rdquo; them. Putin proposed carrying out the swap on Dec. 15&ndash;16. Putin also said Trump committed to freeing a Russian journalist detained by DHS this month.</p>
+          <p>Zelensky then spoke with Trump for about 50 minutes, with Rubio, Witkoff and Kushner on the line, and Al Jazeera reports that he backed the proposal. Early reports noted that Kyiv had not confirmed the specific terms. <strong>Analysis:</strong> This is the first concrete, if limited, outcome of the U.S.-brokered talks. Trump did not say whether the pauses cover strikes on energy infrastructure, and nothing has been said about monitoring. Russia broke the Easter truce Putin declared in April, and the windows skip Dec. 25 itself. The swap would be the largest of the war and the more tangible test of good faith. The ceasefires come the same day Russian missiles struck Kyiv&rsquo;s Dnipro bridge, a strike covered in the morning brief.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.bostonglobe.com/2026/12/11/nation/trump-says-putin-agreed-2-holiday-ceasefires-with-ukraine-finalized-prisoner-exchange/">Boston Globe (wire), Dec 11</a>, <a href="https://www.nbcnews.com/world/russia/trump-putin-holiday-ceasefires-ukraine-prisoner-exchange-rcna614095">NBC News</a>, <a href="https://www.aljazeera.com/news/2026/12/11/putin-and-zelenskyy-support-proposal-for-russia-ukraine-holiday-ceasefire">Al Jazeera, Dec 11</a>, <a href="https://www.cnbc.com/2026/12/11/trump-putin-russia-ceasefire-ukraine.html">CNBC, Dec 11</a>, <a href="https://kyivindependent.com/putin-agreed-to-holiday-ceasefire-over-new-year-and-orthodox-christmas-trump-says-despite-russias-repeated-truce-violations/">Kyiv Independent</a> <em>(Read through search excerpts; Reuters and AP not directly reachable.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Ukraine &middot; Security</span>
+          <h2 class="story-headline">A car bomb in central Kyiv kills Brigadier General Serhii Sirchenko and three others, and Ukraine calls it a Russian terrorist attack</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Friday afternoon a car exploded on Velyka Zhytomyrska Street in central Kyiv, killing four people. The most senior was Brig. Gen. Serhii Sirchenko, deputy commander of Operational Command North. Also killed were Lt. Col. Bohdan Kalyniuk, Maj. Viktor Romaniuk and a former National Guard member. The Prosecutor General&rsquo;s Office classified the blast as terrorism, and the SBU blamed Russia, but no suspects have been named and Moscow had no immediate comment. Early reports that a brigade commander was also killed were not confirmed. AP reported the bombing alongside a Russian strike on a bus that killed about 20 people. Outlets differ on the toll from that strike.</p>
+          <p><strong>Analysis:</strong> Reuters described this as a rare attack on senior security personnel in the capital. It is a reminder that the shadow war of assassinations and sabotage runs alongside the diplomacy. It came hours before Trump announced the holiday truces, and it will harden skepticism in Kyiv about Moscow&rsquo;s intentions, as some Russian military bloggers openly praised the killing.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.pbs.org/newshour/world/kyiv-car-bomb-kills-4-including-a-senior-military-commander-and-russian-bus-attack-kills-20">AP via PBS NewsHour</a>, <a href="https://meduza.io/en/news/2026/12/11/car-bomb-in-kyiv-kills-senior-military-officers-including-ukrainian-brigadier-general-serhiy-sirchenko">Meduza, Dec 11</a>, <a href="https://www.cbc.ca/news/world/car-bombing-ukraine-9.7457252">CBC</a>, <a href="https://www.irishexaminer.com/world/arid-41949499.html">Irish Examiner</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Japan &middot; Defense</span>
+          <h2 class="story-headline">Takaichi&rsquo;s government sets a record &yen;66.3 trillion five-year defense plan, up about 54%, aimed at China, Russia and North Korea</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Japan announced Friday that it will spend &yen;66.3 trillion (about $410 billion) on defense over the five years from fiscal 2027 to 2031, roughly 1.5 times the &yen;43 trillion in the current 2023&ndash;27 plan. Annual defense spending would rise from &yen;8.9 trillion in 2027 to about &yen;13.5 trillion in 2031. With about &yen;20 trillion in related security outlays, including costs of realigning U.S. forces, total security spending reaches about &yen;90 trillion, and Japan aims for security spending equal to about 3% of GDP by 2031. Prime Minister Sanae Takaichi said the figures came from calculating needs, not from a GDP target. The total falls short of the &yen;70&ndash;80 trillion the Defense Ministry sought. Of the funding increase, &yen;3.7 trillion is to come from higher tax revenue, spending reform and non-tax revenue, and about &yen;900 billion from new tax measures.</p>
+          <p><strong>Analysis:</strong> The plan is part of a broader security strategy Tokyo is finalizing, and it marks another step away from Japan&rsquo;s postwar restraint on defense. It lands days before Xi Jinping and Trump meet at the G20 in Miami and will likely draw a sharp response from Beijing. Paying for it through new taxes will be politically difficult at home.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.koreatimes.co.kr/world/20261212/japan-announces-record-defense-spending-to-build-up-its-military">AP via Korea Times, Dec 12</a>, <a href="https://jen.jiji.com/japan/politics/2026121101355/">Jiji Press, Dec 11</a>, <a href="https://en.sedaily.com/world/2026/12/11/japan-sets-record-663-trillion-yen-defense-budget-over-five">Seoul Economic Daily, Dec 11</a>, <a href="https://in.investing.com/news/economy-news/japan-sets-663-trillion-defense-budget-over-five-years-5753672">Reuters via Investing.com</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+  <div class="edition-return">Earlier today &mdash; the Morning Brief &darr;</div>
+<!-- EVENING:SLOT:END -->
+
+<!-- MORNING:START -->
+
+  <!-- ===================== POLITICS ===================== -->
+  <section id="politics">
+    <div class="section-header"><span class="section-label">Politics &amp; Current Events</span></div>
+
+    <details class="story story--politics" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Congress &middot; Shutdown &middot; Iran War</span>
+          <h2 class="story-headline">On deadline day, the Senate votes on the House&rsquo;s clean stopgap after Democrats back off Iran limits, a day after the House passed its fourth Iran war powers resolution, 213&ndash;208</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>The Senate is scheduled to vote Friday on the House-passed continuing resolution, which funds most of the government at current levels through March 19. Government funding expires at the end of the day. The bill carries no limits on the Iran war. Majority Leader John Thune dropped his effort to attach the defense authorization and other priorities after his larger package failed, and Minority Leader Chuck Schumer has endorsed the House bill. HuffPost reports that Senate Democrats have signaled they will vote for it without Iran restrictions, which makes a shutdown unlikely. Sen. Tammy Duckworth, who led talks with the White House on barring money for offensive operations, is reported to be voting no without urging colleagues to block the bill, and says those talks will continue next year. Reports disagree on whether the Iran language will get a separate amendment vote or is being put off until January.</p>
+          <p>On Thursday the House passed, 213&ndash;208, a resolution from Reps. Thomas Massie (R-Ky.) and Ro Khanna (D-Calif.) directing the president to remove U.S. forces from hostilities with Iran unless Congress authorizes them. Four Republicans joined every Democrat. This is the House&rsquo;s fourth such vote this year. According to the Washington Post, the White House and GOP leaders argue that such resolutions are unconstitutional and have signaled they will not abide by this one. The measure now goes to the Senate, which rejected the last House-passed version in November.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window piece turned up at Mother Jones, Vox, Slate or Guardian Opinion. The New Republic, which is outside the designated list, says the effort to cut off war funding has &ldquo;gone pffft.&rdquo; It argues that fear of being blamed for a shutdown drove Democrats&rsquo; retreat and left the war powers vote as a largely symbolic rebuke that the White House has already said it will ignore.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window piece turned up at National Review, The Dispatch, Reason or the WSJ editorial page. In news coverage, Republican leaders and the White House say the war powers resolution ignores the president&rsquo;s Article II authority and the threat from Iran. They argue that a clean stopgap without war riders is the responsible way to keep the government open.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.washingtonpost.com/politics/2026/12/10/house-votes-fourth-time-block-new-strikes-iran/">Washington Post, Dec 10</a>, <a href="https://washingtonpost.com/politics/2026/12/11/congress-tries-cram-it-all-years-end">Washington Post, Dec 11</a>, <a href="https://www.huffpost.com/entry/government-shutdown-senate-house-cr_n_6b1ae208e4b0043a1fe3e72e">HuffPost</a>, <a href="https://www.yahoo.com/news/politics/articles/thune-scuttles-megabill-senate-votes-210824299.html">Thune scuttles megabill (via Yahoo)</a>, <a href="https://www.aninews.in/news/world/us/us-house-passes-4th-iran-war-powers-resolution-in-213-208-vote20261211080210/">ANI, Dec 11</a>, <a href="https://www.cnbc.com/2026/12/11/trump-iran-war-hormuz-oil.html">CNBC, Dec 11</a>, <a href="https://newrepublic.com/post/218841/duckworth-iran-war-funding-shutdown">The New Republic</a> <em>(Read through search excerpts; AP, Reuters and NYT were not reachable from this environment.)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">Immigration &middot; Education</span>
+          <h2 class="story-headline">HHS proposes a rule requiring a Head Start child and at least one parent to prove citizenship or qualified-immigrant status, which the department estimates would exclude about 5,000 children</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Thursday the Department of Health and Human Services proposed a rule requiring a Head Start student and at least one parent to show U.S. citizenship or &ldquo;qualified immigrant&rdquo; status. According to AP, the requirement would also exclude many immigrants who are in the country lawfully, including asylum applicants and people with Temporary Protected Status. U.S.-citizen children whose parents both lack status could not enroll. HHS estimates that about 5,000 children would lose Head Start eligibility and about 2,000 infants and expectant mothers would lose Early Head Start. The public has 30 days to comment.</p>
+          <p>This is the administration&rsquo;s second attempt. A federal judge blocked an earlier directive and struck it down in September, finding that the government had skipped required rulemaking steps such as public comment. At the same time, HHS finalized a broader rewrite of Head Start&rsquo;s program standards that loosens many requirements rather than repealing them, and it dropped a proposed English-only instruction rule. The administration says the changes will cut costs so programs can serve more children without new federal money. Sen. Patty Murray called the move part of an effort to turn Head Start into &ldquo;a dead end.&rdquo;</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window piece turned up at Mother Jones, Vox, Slate or Guardian Opinion. As reported in news coverage, advocates say the rule punishes young children, including U.S. citizens, for their parents&rsquo; status. They see it as one more step in a broader effort to weaken a program that serves the poorest families.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window piece turned up at National Review, The Dispatch, Reason or the WSJ editorial page. In its own case, the administration argues that federal benefits should go to citizens and lawful immigrants and that this time it is following proper notice-and-comment procedures, which the court found missing before.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.washingtonpost.com/education/2026/12/10/trump-administration-seeks-bar-children-some-immigrants-head-start-programs/">Washington Post, Dec 10</a>, <a href="https://www.opb.org/article/2026/12/10/trump-administration-proposes-a-rule-barring-some-immigrant-kids-from-head-start-preschools/">AP via OPB, Dec 10</a>, <a href="https://www.local10.com/news/politics/2026/12/10/trump-administration-proposes-rule-barring-some-immigrant-kids-from-head-start-preschools/">AP via Local10, Dec 10</a>, <a href="https://www.pbs.org/newshour/education/trump-administration-proposes-rule-barring-some-immigrant-kids-from-head-start-preschools">PBS NewsHour</a>, <a href="https://thehill.com/homenews/education/head-start-overhaul-trump-administration/">The Hill</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">FBI &middot; Cybersecurity</span>
+          <h2 class="story-headline">The September hack of the FBI&rsquo;s jobs portal exposed data on at least 100,000 people, including federal judges and White House staff, Raskin says as he demands that Patel testify</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Rep. Jamie Raskin (D-Md.) cited an FBI report to Congress showing that a September breach of the bureau&rsquo;s recruitment portal compromised personal information on at least 100,000 people, according to AP. The exposed records include data on White House personnel, federal judges and congressional staff. Raskin called the FBI&rsquo;s figure a minimum. The criminal group ShinyHunters claimed responsibility. Raskin says the attackers used a software flaw the FBI knew about but had not fixed, and he called that &ldquo;extreme negligence.&rdquo;</p>
+          <p>In a Dec. 9 letter, Raskin demanded that Director Kash Patel testify. He accused Patel of covering up this breach and a separate November intrusion into the NCIC criminal-records database, and he tied both to cuts in the bureau&rsquo;s cyber workforce. On its &ldquo;Rapid Response&rdquo; account on X, the FBI denied hiding anything and said Patel had briefed selected lawmakers. The bureau has not publicly disclosed how large the breach was. UPI notes that Raskin is expected to chair the Judiciary Committee when Democrats take the House majority in January. These claims come from Raskin and the FBI and have not been independently verified.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window piece turned up at Mother Jones, Vox, Slate or Guardian Opinion. Democrats&rsquo; case, as reported, is that a politicized FBI leadership cut its cyber staff and then kept quiet about a counterintelligence disaster affecting judges and White House staff, and that oversight hearings next year should start here.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window piece turned up at National Review, The Dispatch, Reason or the WSJ editorial page, and the search found no on-record response from Republican lawmakers. The FBI&rsquo;s own position, as reported, is that it briefed Congress properly and that the cover-up charge is partisan.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.clickondetroit.com/news/politics/2026/12/10/hack-of-fbi-jobs-portal-compromised-personal-information-on-more-than-100000-people-lawmaker-says/">AP via ClickOnDetroit, Dec 10</a>, <a href="https://pbs.org/newshour/politics/fbi-portal-hack-compromised-personal-data-of-at-least-100000-people-lawmaker-says">AP via PBS NewsHour</a>, <a href="https://www.upi.com/Top_News/US/2026/12/10/raskin-patel-fbi-shinyhunters-cover-up/8351796919467">UPI, Dec 10</a>, <a href="https://www.mediaite.com/politics/counterintelligence-disaster-more-than-100k-hit-in-whopping-shinyhunters-fbi-hack-including-judges-white-house-staff-and-more/">Mediaite</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+  <!-- ===================== FOREIGN AFFAIRS ===================== -->
+  <section id="foreign-affairs">
+    <div class="section-header"><span class="section-label">Foreign Affairs</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Israel</span>
+          <h2 class="story-headline">On Eisenkot&rsquo;s first full day as prime minister, he visits the Western Wall and his fallen son&rsquo;s memorial and holds his first cabinet meeting, as world leaders congratulate him and Netanyahu urges protests</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>A day after the Knesset approved his minority government, 58&ndash;50, Gadi Eisenkot began his first full day as Israel&rsquo;s prime minister at the Western Wall. He then attended a memorial for his son Gal, who was killed in Gaza in 2023, and convened his first cabinet meeting. At that meeting he said the raucous proceedings before the vote showed the divisions he must now confront. Israeli media reported a handover meeting with Benjamin Netanyahu. On X, Netanyahu urged his supporters to protest. AP reports that leaders from North America to the Gulf sent congratulations, and President Trump said he and Eisenkot had spoken several times.</p>
+          <p>The coalition is fragile. Its stated agenda includes cracking down on settler violence and removing unauthorized West Bank outposts, and it depends on Ra&rsquo;am&rsquo;s support and on the Joint List abstaining. CNN notes that the government could fall quickly if those partners walk away, which would trigger early elections. Eisenkot has also promised shifts on Iran policy and on relations with Washington, at a time when the U.S. war with Iran and its blockade continue.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.washingtonpost.com/world/2026/12/11/eisenkot-knesset-israel-netanyahu-gaza-iran-hamas/8f517872-f54b-11f1-86fa-1c77a3d526b5_story.html">AP via Washington Post, Dec 11</a>, <a href="https://www.timesofisrael.com/eisenkots-first-day-as-pm-takes-him-from-western-wall-to-a-memorial-for-his-fallen-son/amp/">Times of Israel</a>, <a href="https://abc17news.com/news/national-world/cnn-world/2026/12/11/gadi-eisenkot-is-israels-new-leader-heres-what-it-means-for-the-us-and-the-world-2/">CNN via ABC17, Dec 11</a>, <a href="https://www.aljazeera.com/news/2026/12/10/israels-gadi-eisenkot-wins-confidence-vote-ousting-netanyahu-as-pm">Al Jazeera, Dec 10</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Russia &middot; Ukraine</span>
+          <h2 class="story-headline">Russian missiles and drones kill six across Ukraine and strike Kyiv&rsquo;s Southern Bridge over the Dnipro, which Zelensky says is part of a push to split the country</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>According to Reuters and Al Jazeera, Russian strikes overnight into Friday killed at least six people: two in the Kyiv region, two in Dnipro and two in the Sumy region, where a drone hit a car. Seven people were injured near Kyiv, two of them children. Kyiv&rsquo;s Southern (Pivdennyi) Bridge over the Dnipro was hit, and the city partly restricted traffic on it. Zelensky said Russia fired 16 ballistic missiles at Kyiv and Dnipro within an hour. He argued that Moscow is repeatedly targeting the Dnipro bridges to cut the country in two. Russia&rsquo;s Defense Ministry said the bridge carries military supplies and that it also hit power substations in the Kyiv and Volyn regions.</p>
+          <p>The attack came a day after Vladimir Putin, at his year-end news conference, again vowed to retaliate for Ukraine&rsquo;s drone campaign against Russian oil refineries and appealed to Trump to intervene. It also came as Ukraine, the U.S. and European partners say they have agreed positions for the next round of talks with Moscow. Accounts differ on the details: TASS reports that the bridge was hit twice, and the Kyiv Independent gave a lower death toll for the preceding day.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.rte.ie/news/ukraine/2026/1211/1602551-russia-ukraine/">Reuters via RT&Eacute;, Dec 11</a>, <a href="https://www.aljazeera.com/news/2026/12/11/russian-strikes-kill-six-target-key-infrastructure-across-ukraine">Al Jazeera, Dec 11</a>, <a href="https://www.themoscowtimes.com/2026/12/11/russian-attacks-kill-at-least-6-across-ukraine-a812502">Moscow Times, Dec 11</a>, <a href="https://tass.com/world/2233615">TASS</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">U.S. &middot; China &middot; Trade</span>
+          <h2 class="story-headline">Trump says the U.S.&ndash;China trade truce will be extended past its Jan. 10 expiry, as Beijing confirms that Xi will attend the G20 in Florida next week</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Asked Thursday about the truce, which expires Jan. 10, Trump said, &ldquo;We&rsquo;ll extend it, yeah, we&rsquo;ll do better.&rdquo; He did not say how long the extension would last or on what terms. The truce was struck in Busan in October 2025 and extended by only two months during Xi Jinping&rsquo;s state visit to Washington in September. U.S. officials have said the short extensions let them check China&rsquo;s compliance on rare-earth exports and farm purchases. Beijing has not formally announced an extension. On Friday it confirmed that Xi will attend the G20 summit Trump is hosting in Miami on Dec. 14&ndash;15, where the two leaders are expected to meet for the fourth time this year.</p>
+          <p>Analysts are cautious. Wendy Cutler, a former U.S. trade negotiator, said Trump&rsquo;s remarks raise more questions than they answer about what assurances Washington has received from Beijing. China has also warned that it could take &ldquo;necessary measures&rdquo; in response to new U.S. tariffs that affect Chinese goods.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.washingtonpost.com/the-seven-trump/2026/12/10/tracking-trump-us-china-extend-trade-truce-trump-remakes-war-memorial-inflation-remains-high-more">Washington Post, Dec 10</a>, <a href="https://www.france24.com/en/live-news/20261210-trump-says-will-extend-china-trade-truce">AFP via France 24, Dec 10</a>, <a href="https://www.koreatimes.co.kr/world/20261211/trump-says-us-china-will-extend-trade-truce-ahead-of-xi-meeting">Korea Times, Dec 11</a>, <a href="https://www.scmp.com/news/us/economy-trade-business/article/3377639/trump-says-us-will-extend-china-trade-truce-ahead-g20-meeting-xi-miami">SCMP</a>, <a href="https://gulfnews.com/business/economy/trump-signals-extension-of-us-china-trade-truce-1.500779303">Gulf News</a>, <a href="https://www.usnews.com/news/world">Reuters via US News (Xi to attend G20)</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+  <!-- ===================== SCIENCE, TECH, ENERGY & CLIMATE ===================== -->
+  <section id="science-tech">
+    <div class="section-header"><span class="section-label">Science, Tech, Energy &amp; Climate</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Tech &middot; AI Chips &middot; National Security</span>
+          <h2 class="story-headline">In a classified session with the House Intelligence Committee, Jensen Huang apologizes for &ldquo;poor judgment about security,&rdquo; and lawmakers from both parties leave unsatisfied</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Thursday the Nvidia CEO made his third appearance on Capitol Hill in 10 days, this time a closed, classified interview with the House Intelligence Committee. Lawmakers asked about his relationship with Alice Huang, a former executive at Singapore-based Megaspeed whom reports have linked to Chinese intelligence, and about the alleged diversion of Nvidia&rsquo;s advanced AI chips to China. CNBC and NBC report that Huang opened by apologizing for the affair and for how he handled his devices, calling it &ldquo;poor judgment about security.&rdquo; Many members said afterward that they were unsatisfied, and one Republican said he should step down. Rep. Jim Himes (D-Conn.) questioned whether Huang holds any classified information at all.</p>
+          <p>A 253-page transcript of Tuesday&rsquo;s session with the Foreign Affairs and China committees shows that Huang declined to repeat earlier denials that Nvidia chips had been smuggled into China, and that he said he did not know whether Chinese firms were training models on Blackwell chips. Lawmakers from both parties are pushing the Remote Access Security Act, which would require chipmakers to track advanced processors and report suspected diversion.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.cnbc.com/2026/12/10/nvidia-jensen-huang-capitol-hill-classified.html">CNBC, Dec 10</a>, <a href="https://www.nbcnews.com/politics/trump-administration/live-blog/trump-fbi-jensen-huang-congress-government-shutdown-live-updates-rcna613843">NBC News live blog</a>, <a href="https://www.pbs.org/newshour/politics/jensen-huang-returns-to-capitol-hill-as-probes-deepen-into-ai-chip-sales">AP via PBS NewsHour</a>, <a href="https://www.scmp.com/news/world/united-states-canada/article/3377643/nvidias-jensen-huang-faces-classified-capitol-hill-interview-over-ai-chip-sales-china">SCMP</a>, <a href="https://www.nbcnews.com/business/corporations/house-releases-transcript-jensen-huangs-closed-door-testimony-nvidia-rcna612897">NBC News (transcript)</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Tech &middot; Semiconductors</span>
+          <h2 class="story-headline">Broadcom&rsquo;s AI chip revenue more than triples to $22.3 billion, and it raises its fiscal 2027 AI sales outlook to $125 billion</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Broadcom reported fiscal fourth-quarter revenue of $35.4 billion, up 97% from a year earlier and ahead of the roughly $34.9 billion analysts expected. AI semiconductor revenue, driven by the custom accelerators it designs for hyperscalers and by its networking silicon, rose 245% to $22.3 billion. On the earnings call, CEO Hock Tan raised the company&rsquo;s fiscal 2027 AI revenue outlook to $125 billion, from $115 billion previously.</p>
+          <p>Shares barely moved. That is in line with a pattern in which the stock has fallen after three of its last four earnings beats, as investors look past the numbers to whether AI capital spending can keep growing at this pace. A year ago Broadcom fell 11% the day after a beat, in a broader AI selloff.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://qz.com/broadcom-ai-chip-revenue-tripled-earnings-outlook-120926">Quartz</a>, <a href="https://www.fool.com/investing/2026/12/10/broadcom-ceo-hock-tan-just-delivered-great-news-for-ai-investors/">Motley Fool, Dec 10</a>, <a href="https://finance.yahoo.com/markets/article/what-investors-are-looking-for-from-broadcoms-earnings-today-183459049.html">Yahoo Finance</a> <em>(Read through search excerpts; Reuters and Bloomberg coverage was not reachable from this environment.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Space &middot; Astronomy</span>
+          <h2 class="story-headline">JWST may have caught three Earth-plus-sized moons transiting a newborn super-Jupiter in the Orion Nebula, which would be the first confirmed exomoons if they hold up</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>In The Astrophysical Journal Letters, a team including Andrew Vanderburg and Mary Anne Limbach reports four dips in the brightness of STORM 58. It is a young super-Jupiter of about 8.5 Jupiter masses and roughly a million years old, in the Orion Nebula Cluster about 1,500 light-years away. The team reads three of those dips as transiting moons with radii of about 4.5, 6.5 and 8.8 times Earth&rsquo;s, orbiting every 0.8, 1.5 and 3 days. The data come from Webb observations made in September 2025.</p>
+          <p>The authors stress that these are candidates. Only one has been seen transiting twice, so the orbits are not yet confirmed, and clumps of dust passing in front of the planet could mimic the signals. The team has asked for more Webb time. No exomoon has ever been conclusively confirmed. Moons this large around so young a planet would show that the early environments of giant planets can build satellites several times Earth&rsquo;s size.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://iopscience.iop.org/article/10.3847/2041-8213/aec1da">ApJ Letters (paper)</a>, <a href="https://sciencetimes.com/articles/63032/20261210/storm-58-could-first-planet-outside-our-solar-system-found-three-moons.htm">Science Times, Dec 10</a>, <a href="https://gizmodo.com/alien-moons-are-nearly-impossible-to-find-astronomers-may-have-spotted-3-at-once-2000850287">Gizmodo</a>, <a href="https://www.skyatnightmagazine.com/news/storm-58-exomoons">BBC Sky at Night Magazine</a>, <a href="https://sciencealert.com/huge-discovery-could-be-the-first-moons-ever-seen-outside-our-solar-system">ScienceAlert</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Energy &middot; Grid &middot; Power Bills</span>
+          <h2 class="story-headline">New estimates of what the just-signed permitting law, BAAJA, will do to power bills range from $50 to $250 a year, and they depend on faster approvals and on making data centers pay for their own grid upgrades</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>NPR&rsquo;s Planet Money looked at the Bipartisan American Affordability and Jobs Act, the permitting overhaul Trump signed Dec. 3, and found that the forecasts of bill savings differ widely. The White House Council of Economic Advisers projects that average household electricity bills could fall by $178 to $251 a year, but only if permitting reviews actually speed up to the deadlines the law sets. Ben King of the Rhodium Group estimates savings of about $50 to $80 a year, arriving later, around 2040. Resources for the Future puts the effect at a 3.5% to 7% cut in average power costs through 2050.</p>
+          <p>The law works in two main ways. It speeds approvals for new generation and transmission, and it requires that the incremental grid cost of large new data centers not be shifted onto other customers. Grid Strategies estimates that data centers will pay about $3.5 billion a year more in transmission charges as a result. BloombergNEF expects the law to make data centers more expensive to build without much slowing well-financed projects. Analysts including the Council on Foreign Relations say the payoff depends on whether the administration carries the law out in good faith.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.npr.org/sections/planet-money/2026/12/11/nx-s1-6072179/will-this-law-lower-your-electricity-bill">NPR Planet Money, Dec 11</a>, <a href="https://cnbc.com/2026/12/05/baaja-permitting-law-energy-data-centers.html">CNBC, Dec 5 (background)</a>, <a href="https://thehill.com/policy/energy-environment/6260703-bipartisan-permitting-reform-baaja-power-bills-environment">The Hill (background)</a>, <a href="https://cfr.org/articles/america-just-passed-the-most-important-energy-law-in-a-generation">CFR (background)</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+  <!-- ===================== SPORTS ===================== -->
+  <section id="sports">
+    <div class="section-header"><span class="section-label">Sports</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">English Football &middot; Europa &amp; Conference League</span>
+          <h2 class="story-headline">Plze&ncaron; end Bournemouth&rsquo;s perfect Europa League run 3&ndash;2, and with Palace and Brighton held and Sunderland beaten in Milan, Premier League clubs go nine European games without a win this week</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Bournemouth led twice at the Vitality Stadium on Thursday, through Junior Kroupi and Amine Adli. Viktoria Plze&ncaron; equalized both times, through Christophe Kabongo and Filip Prebsl, and Tobias Pal&iacute;&scaron;&ccaron;&aacute;k curled in the winner after the break. The defeat ended the Cherries&rsquo; bid to become the first side to win their first six games in a major European competition. Marco Rose said his team were punished for taking risks at the back, and Lewis Cook called it &ldquo;massively disappointing.&rdquo; Bournemouth are fourth on 15 points and need one positive result from their last two league-phase games to clinch an automatic top-eight place.</p>
+          <p>The rest of the English results were no better. In the Europa League, Crystal Palace led at Jagiellonia, went behind after a stoppage-time penalty and drew 2&ndash;2 through Eddie Nketiah&rsquo;s header, and Sunderland lost 3&ndash;0 at AC Milan. In the Conference League, Brighton let a two-goal lead slip in a 2&ndash;2 home draw with Monaco, conceding twice in quick succession to substitute Edan Diop. Added to Tuesday and Wednesday, when none of England&rsquo;s five Champions League clubs won, that makes nine European games this week without a Premier League victory.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.beinsports.com/en-us/soccer/uefa-europa-league/articles/bournemouth-2-3-viktoria-plzen-roses-side-denied-historic-european-victory-2026-12-10">beIN Sports, Dec 10</a>, <a href="https://www.espn.com/soccer/story/_/id/50746457/bournemouth-uefa-europa-league-viktoria-plzen-record-europe">ESPN</a>, <a href="https://www.skysports.com/football/bournemouth-vs-fc-viktoria-plzen/report/577836">Sky Sports</a>, <a href="https://www.ksat.com/sports/2026/12/10/nketiah-scores-as-crystal-palace-draws-2-2-at-jagiellonia-in-europa-league-juventus-wins-big/">AP via KSAT, Dec 10</a>, <a href="https://sports.yahoo.com/soccer/articles/brighton-palace-held-sunderland-bournemouth-221300877.html">Yahoo Sports</a>, <a href="https://www.goal.com/en/news/nine-games-without-a-win-a-disastrous-european-week-for-the-premier-league/blt3faab20958a80d25">Goal</a> <em>(BBC Sport not reachable from this environment; read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Arsenal</span>
+          <h2 class="story-headline">After the Madrid humbling, Arsenal turn to Sunday&rsquo;s trip to a stung Bournemouth, with Zubimendi&rsquo;s hamstring the main fitness doubt</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Arseblog is still dealing with the fallout of Wednesday&rsquo;s 4&ndash;2 home defeat to Real Madrid. The latest Arsecast, &ldquo;Don&rsquo;t do that!&rdquo;, picks the night apart, and Arseblog News&rsquo;s ratings were harsh on both the tactics and the attack. Arteta&rsquo;s own verdict, as Arseblog News reported it, was that &ldquo;we made it tough for ourselves.&rdquo; Arsenal have conceded in each of their last six matches. They still lead the Premier League going into Sunday&rsquo;s 2pm (UK) game at Bournemouth, who come in smarting from Thursday&rsquo;s loss to Plze&ncaron; and on a winless run of their own in the league.</p>
+          <p>The key selection question is Mart&iacute;n Zubimendi&rsquo;s hamstring. Reports conflict: one says he trained fully on Tuesday, while another quotes Arteta as saying he was only partly back and not yet fit to be involved. Bukayo Saka remains out with what Arteta called &ldquo;an eight-week injury, more or less.&rdquo; The Standard has floated Dec. 27 at Crystal Palace as a possible return date. Neither Arseblog&rsquo;s nor The Athletic&rsquo;s preview of Sunday&rsquo;s game was reachable, so Arteta&rsquo;s Friday press conference should settle the Zubimendi question.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://arseblog.com/2026/12/episode-902-dont-do-that/">Arsecast Episode 902</a>, <a href="https://arseblog.news/2026/12/arteta-we-made-it-tough-for-ourselves/">Arseblog News (Arteta)</a>, <a href="https://arseblog.news/2026/12/arsenal-2-4-real-madrid-player-ratings/">Arseblog News (ratings)</a>, <a href="https://dave.sport/daily-talking-points/arsenal-talking-points-11-december-2026/">Dave Sport talking points, Dec 11</a>, <a href="https://dailycannon.com/2026/12/arsenal-bournemouth-injury-report/">Daily Cannon</a>, <a href="https://www.espn.com/soccer/story/_/id/50746457/bournemouth-uefa-europa-league-viktoria-plzen-record-europe">ESPN</a> <em>(Arseblog sites and The Athletic not reachable directly; read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">MLB &middot; Labor</span>
+          <h2 class="story-headline">In the first face-to-face talks since the MLB lockout began, the sides make no progress on a salary cap, and players reject a 154-game season with expanded playoffs</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Owners and the players&rsquo; union met in New York on Thursday for the first time since the owners locked players out when the collective bargaining agreement expired at the start of the month. The meeting ended with no movement on the central issue. The owners want a hard salary cap and payroll floor with a 50&ndash;50 revenue split; one report puts their proposal at a $258.2 million cap and a $180.2 million floor starting in 2028. The union opposes any cap system. Players also rejected a proposal to cut the regular season from 162 games to 154 and expand the playoffs. The next session is set for Dec. 17.</p>
+          <p>While the lockout lasts, free-agent signings, trades and 40-man roster moves are frozen. The 2027 regular season is not yet in jeopardy, but a long stalemate would eventually threaten spring training and the schedule.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://sports.yahoo.com/mlb/articles/players-union-mlb-talk-no-232105603.html">Yahoo Sports</a>, <a href="https://sports.yahoo.com/mlb/articles/mlb-lockout-goes-bad-worse-183604719.html">Yahoo Sports (Thursday meeting)</a>, <a href="https://dodgerblue.com/mlb-and-players-association-meeting-for-first-time-since-lockout-began/2026/12/10/">Dodger Blue, Dec 10</a>, <a href="https://wire.report/article/mlb-owners-and-players-continue-cba-talks-amid-salary-cap-impasse-2026-12-10">Wire Report, Dec 10</a>, <a href="https://www.cbssports.com/mlb/news/mlb-players-united-salary-cap-lockout-mlbpa-solidarity/">CBS Sports</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+<!-- MORNING:END -->
+
+  <footer class="colophon">
+    <div>Tailored News &middot; A personal front page</div>
+    <div>Facts from Tier-1 wire/news desks; Left/Right takes synthesized from opinion outlets and never used to select stories.</div>
+    <div><a href="history-and-ideas.html">History &amp; Ideas &rarr;</a></div>
+  </footer>
+
+</main>
+
+<script>
+  /* Theme toggle: overrides prefers-color-scheme and persists the choice. */
+  (function () {
+    var btn = document.querySelector('.theme-toggle');
+    var label = btn.querySelector('.theme-toggle-label');
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    function current() {
+      var explicit = document.documentElement.getAttribute('data-theme');
+      return explicit || (mq.matches ? 'dark' : 'light');
+    }
+    function sync() { label.textContent = current() === 'dark' ? 'Dark' : 'Light'; }
+    btn.addEventListener('click', function () {
+      var next = current() === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('brief-theme', next); } catch (e) {}
+      sync();
+    });
+    mq.addEventListener('change', sync);
+    sync();
+  })();
+</script>
+</body>
+</html>
