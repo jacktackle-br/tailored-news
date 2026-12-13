@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tailored News — Daily Brief</title>
+<script>
+  /* Set the reader's saved theme before first paint (no flash). */
+  try { var t = localStorage.getItem('brief-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+</script>
+<style>
+  /* ============================================================
+     TAILORED NEWS — canonical template (design handoff v1)
+     Self-contained: system fonts, inline CSS, no dependencies.
+     ============================================================ */
+  :root {
+    --paper:        #f4efe4;
+    --paper-raised: #faf6ec;
+    --ink:          #211c15;
+    --ink-soft:     #57503f;
+    --ink-faint:    #8a8272;
+    --rule:         #ddd4c0;
+    --rule-soft:    #e7dfce;
+    --accent:       #9a4a2f;   /* muted sienna — links, dividers */
+    --take-left:    #5a6b7a;   /* cool slate edge */
+    --take-right:   #8a7350;   /* warm stone edge */
+    --take-left-bg:  #eef0ef;
+    --take-right-bg: #f3ede1;
+
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua",
+             Georgia, Cambria, "Times New Roman", Times, serif;
+    --mono:  ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas,
+             "Liberation Mono", monospace;
+
+    --measure: 34rem;
+    --pad: clamp(1.25rem, 5vw, 2.5rem);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper:#17140f; --paper-raised:#201c15; --ink:#ece5d6; --ink-soft:#b3aa96;
+      --ink-faint:#7c7361; --rule:#3a3427; --rule-soft:#2c281f; --accent:#d68a5f;
+      --take-left:#7f92a3; --take-right:#b39a6f; --take-left-bg:#1c1f22; --take-right-bg:#221d13;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper:#17140f; --paper-raised:#201c15; --ink:#ece5d6; --ink-soft:#b3aa96;
+    --ink-faint:#7c7361; --rule:#3a3427; --rule-soft:#2c281f; --accent:#d68a5f;
+    --take-left:#7f92a3; --take-right:#b39a6f; --take-left-bg:#1c1f22; --take-right-bg:#221d13;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: var(--serif); font-size: 1.125rem; line-height: 1.62;
+    text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased;
+    font-feature-settings: "kern" 1, "liga" 1;
+  }
+  .page { max-width: calc(var(--measure) + var(--pad) * 2); margin: 0 auto; padding: 0 var(--pad) 5rem; }
+
+  /* ---------- Masthead ---------- */
+  .masthead { text-align: center; padding: 2.75rem 0 1.5rem; }
+  .masthead-title { font-size: clamp(2.5rem, 11vw, 4rem); line-height: 0.95; font-weight: 700; letter-spacing: 0.01em; margin: 0; }
+  .masthead-rule { border: 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); height: 4px; margin: 1.25rem auto 0; }
+  .masthead-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; margin-top: 0.75rem; font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-faint); }
+  .masthead-date { white-space: nowrap; }
+  .masthead-link { color: var(--accent); text-decoration: none; border-bottom: 1px solid transparent; white-space: nowrap; transition: border-color 0.15s; }
+  .masthead-link:hover { border-bottom-color: var(--accent); }
+
+  /* ---------- Edition band (Evening / Morning dividers) ---------- */
+  .edition-band { text-align: center; margin: 1.25rem 0 2.5rem; }
+  .edition-band .kick { display: block; font-family: var(--mono); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); }
+  .edition-band .big { display: block; font-size: 1.7rem; font-weight: 700; letter-spacing: -0.01em; margin-top: 0.3rem; }
+  .edition-band .when { display: block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-top: 0.4rem; }
+  .edition-band .barred { display: flex; align-items: center; gap: 1rem; justify-content: center; }
+  .edition-band .barred::before, .edition-band .barred::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+  .edition-return { margin-top: 3.5rem; padding-top: 1.5rem; border-top: 4px double var(--rule); text-align: center; font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); }
+
+  /* ---------- Section ---------- */
+  .section { margin-top: 3.25rem; }
+  .section-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+  .section-label { font-family: var(--mono); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); white-space: nowrap; }
+  .section-header::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+
+  /* ---------- Story ---------- */
+  .story { border-top: 1px solid var(--rule-soft); padding: 0.35rem 0; }
+  .story:first-of-type { border-top: 0; }
+  .story > summary { list-style: none; cursor: pointer; padding: 0.9rem 0; display: grid; grid-template-columns: 1fr auto; align-items: start; gap: 1rem; }
+  .story > summary::-webkit-details-marker { display: none; }
+  .story-headline { font-size: clamp(1.4rem, 5vw, 1.7rem); line-height: 1.18; font-weight: 600; letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+  .story-kicker { display: block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 0.45rem; }
+  .story-toggle { font-family: var(--mono); font-size: 1.4rem; line-height: 1; color: var(--ink-faint); margin-top: 0.15rem; transition: transform 0.2s ease; user-select: none; }
+  .story[open] .story-toggle { transform: rotate(45deg); }
+  .story-body { padding-bottom: 1.5rem; }
+  .story-body p { margin: 0 0 1rem; }
+  .story-body p:last-child { margin-bottom: 0; }
+  .facts { color: var(--ink); }
+  .sources { font-family: var(--mono); font-size: 0.64rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-faint); margin-top: 1.1rem; padding-top: 0.6rem; border-top: 1px dashed var(--rule); }
+  .sources a { color: var(--accent); text-decoration: none; }
+
+  /* ---------- Takes ---------- */
+  .takes { margin-top: 1.4rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
+  @media (max-width: 33rem) { .takes { grid-template-columns: 1fr; } }
+  .take { padding: 0.9rem 1.1rem; border-radius: 2px; font-size: 1rem; line-height: 1.55; }
+  .take p { margin: 0 0 0.7rem; }
+  .take p:last-child { margin-bottom: 0; }
+  .take-label { display: block; font-family: var(--mono); font-size: 0.64rem; font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; color: var(--ink-soft); }
+  .take--left { background: var(--take-left-bg); border-left: 2px solid var(--take-left); }
+  .take--left .take-label { color: var(--take-left); }
+  .take--right { background: var(--take-right-bg); border-left: 2px solid var(--take-right); }
+  .take--right .take-label { color: var(--take-right); }
+
+  /* ---------- Columnist aside ---------- */
+  .columnist { margin-top: 1.4rem; padding-left: 1.1rem; border-left: 1px solid var(--rule); font-style: italic; color: var(--ink-soft); font-size: 1rem; line-height: 1.55; }
+  .columnist p { margin: 0; }
+  .columnist-byline { display: block; font-family: var(--mono); font-style: normal; font-size: 0.64rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 0.4rem; }
+
+  /* ---------- Footer ---------- */
+  .colophon { margin-top: 4rem; padding-top: 1.5rem; border-top: 4px double var(--rule); font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-faint); text-align: center; line-height: 1.8; }
+  .colophon a { color: var(--accent); text-decoration: none; }
+
+  @media (min-width: 720px) { body { font-size: 1.1875rem; } }
+
+  /* ---------- Theme toggle ---------- */
+  .theme-toggle { position: fixed; top: 0.9rem; right: 0.9rem; z-index: 20; display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.8rem; font-family: var(--mono); font-size: 0.62rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); background: var(--paper-raised); border: 1px solid var(--rule); border-radius: 999px; line-height: 1; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: color 0.15s, border-color 0.15s; }
+  .theme-toggle:hover { color: var(--accent); border-color: var(--accent); }
+  .theme-toggle-dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; border: 1px solid currentColor; background: linear-gradient(90deg, currentColor 0 50%, transparent 50% 100%); }
+</style>
+</head>
+<body>
+
+  <button class="theme-toggle" type="button" aria-label="Toggle light or dark theme">
+    <span class="theme-toggle-dot" aria-hidden="true"></span>
+    <span class="theme-toggle-label">Light</span>
+  </button>
+
+<main class="page">
+
+  <!-- ===================== MASTHEAD ===================== -->
+  <header class="masthead">
+    <h1 class="masthead-title">Tailored News</h1>
+    <hr class="masthead-rule">
+    <div class="masthead-meta">
+      <span class="masthead-date">Sunday, December 13, 2026</span>
+      <a class="masthead-link" href="history-and-ideas.html">This week in History &amp; Ideas &rarr;</a>
+    </div>
+  </header>
+<!-- EVENING:SLOT:START -->
+<!-- EVENING:SLOT:END -->
+
+<!-- MORNING:START -->
+
+  <!-- ===================== POLITICS ===================== -->
+  <section id="politics">
+    <div class="section-header"><span class="section-label">Politics &amp; Current Events</span></div>
+
+    <details class="story story--politics" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Nation &middot; Extremism</span>
+          <h2 class="story-headline">A day after the Milwaukee mosque attack, the FBI examines the gunman&rsquo;s writings, the victim is named as a 21-year-old volunteer guard, and far-right activist Jake Lang is detained near the scene</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Shortly after 1:15 p.m. Friday, during Friday prayers, a gunman opened fire outside the Islamic Da&rsquo;wa Center in Milwaukee. He killed David &ldquo;Dawud&rdquo; Alston, 21, of Aurora, Ill., who was volunteering as a security guard, and wounded one other person. Police identified the gunman as Kaiden Fitterer, 19, of Edgerton, Wis., who also died. Police Chief Jeffrey Norman called it &ldquo;a targeted attack on the Muslim community.&rdquo; According to reports, the gunman wore body armor marked with a swastika and posted a link to a livestream of the attack on Telegram. The FBI is examining a 14-page document attributed to him and is working to confirm it is his. AP sources say he planned the attack for months. Accounts differ on who stopped him. Police say an armed man intervened and prevented more deaths. Other reports describe a volunteer guard or two staff members.</p>
+          <p>On Saturday, Reuters reported that police in Glendale, a suburb, detained right-wing provocateur Jake Lang in a &ldquo;high-risk&rdquo; traffic stop. He and others had appeared to confront a gathering outside a mosque, and a Milwaukee police officer was hurt in the incident. Reports differ on how the officer was struck. No charges had been announced as of that report. NPR reported that the city&rsquo;s Muslim community is reeling and that mosque leaders praised Alston&rsquo;s sacrifice. Asked about the attack, Trump called it &ldquo;a terrible thing&rdquo; and praised the man who stopped the gunman.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>Mother Jones says the shooting followed a year of Islamophobia from public officials. It points to rhetoric from Trump, Ted Cruz, Laura Loomer and Lang himself. It also cites CAIR&rsquo;s count of bomb threats against more than 100 mosques the week before and recent mosque fires in Alabama and Texas. The argument is that this was not a lone eruption but the result of a political climate.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>At Reason&rsquo;s Volokh Conspiracy, the libertarian law blog, Eugene Volokh files the attack under armed civilians defending against mass shootings. He emphasizes that armed people on site cut the attack short. No in-window piece turned up at National Review, The Dispatch or the WSJ editorial page.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.npr.org/2026/12/12/g-s1-159087/milwaukee-mosque-victim-gunman">NPR, Dec 12</a>, <a href="https://www.npr.org/2026/12/12/nx-s1-6074594/milwaukees-muslim-community-reeling-after-mosque-shooting">NPR, Dec 12</a>, <a href="https://www.washingtonpost.com/nation/2026/12/12/day-after-deadly-attack-milwaukee-islamic-center-gathers-prayer/">Washington Post, Dec 12</a>, <a href="https://www.usnews.com/news/world/articles/2026-12-12/right-wing-firebrand-lang-detained-after-fleeing-a-riot-at-site-of-deadly-shooting">Reuters via US News, Dec 12</a>, <a href="https://www.aljazeera.com/news/2026/12/12/milwaukee-mosque-shooting-what-to-know-about-gunman">Al Jazeera, Dec 12</a>, <a href="https://reason.com/volokh/2026/12/12/civilians-using-guns-to-defend-against-multiple-shootings-mosque-edition/">Reason/Volokh, Dec 12</a>, <a href="https://www.motherjones.com/politics/2026/12/">Mother Jones, Dec 2026</a> <em>(Read through search excerpts. The exact day of the Mother Jones piece was not confirmed.)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">White House &middot; Ethics</span>
+          <h2 class="story-headline">Trump decamps to Florida until January and will host the G20 at his own Doral resort, and a judge blocks the closure of D.C.&rsquo;s East Potomac golf course</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Trump flew to Palm Beach on Saturday for a Florida stay that will run into the new year. The White House did not dispute a Wall Street Journal report that he will return to Washington in early January. The G20 leaders&rsquo; summit takes place Monday and Tuesday at Trump National Doral, the first G20 hosted in the U.S. since 2009, and a leaders&rsquo; dinner is set for Mar-a-Lago. The White House says Doral is hosting &ldquo;at-cost&rdquo; and will make no profit from the State Department or any foreign government. Doral&rsquo;s mayor says about a third of the leaders will stay elsewhere. Retiring Republican Sen. Thom Tillis called the arrangement &ldquo;absurd&rdquo; and &ldquo;bad optics.&rdquo; AP notes that the bipartisan outcry that sank a planned G7 at Doral in 2019 has mostly gone quiet. Reuters frames the trip as a politically weakened president looking for a win after the Democrats&rsquo; midterm sweep. Democrats take a 56&ndash;44 Senate majority in January.</p>
+          <p>Back in Washington on Saturday, U.S. District Judge Ana Reyes blocked, indefinitely, the administration&rsquo;s closure of East Potomac Park and its public golf course while the legal challenge proceeds. Reuters reports the Justice Department is likely to appeal.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window piece turned up at Mother Jones, Vox, Slate or Guardian Opinion. Critics quoted in news coverage make the familiar emoluments argument: world leaders and their delegations are being asked to spend money at the president&rsquo;s own property.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window piece turned up at National Review, The Dispatch, the WSJ editorial page or Reason. The administration&rsquo;s position, as given in news coverage, is that Doral is the best-suited venue and is charging only cost. Tillis&rsquo;s objection shows that some Republicans are uneasy.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.washingtonpost.com/politics/2026/12/12/trump-set-arrive-florida-visit-that-will-extend-into-new-year/">Washington Post, Dec 12</a>, <a href="https://www.washingtonpost.com/politics/2026/12/13/trumps-florida-diplomacy-happens-over-dinner/">Washington Post, Dec 13</a>, <a href="https://www.usnews.com/news/world/articles/2026-12-13/weakened-trump-goes-to-g20-in-florida-in-search-of-win">Reuters via US News, Dec 13</a>, <a href="https://www.usnews.com/news/top-news/articles/2026-12-13/judge-deals-blow-to-trumps-washington-golf-course-project">Reuters via US News, Dec 13</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">Congress &middot; Immigration Courts</span>
+          <h2 class="story-headline">Incoming House Judiciary Democrats promise &ldquo;accountability&rdquo; after former immigration judges say the Justice Department pressed them to deport more people</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Earlier this week, a Washington Post investigation quoted 17 former immigration judges and five former court supervisors. They said Justice Department officials pushed them to reverse rulings the department disliked, raise deportation numbers, cut corners on due process and, in some cases, misstate things in court. The Post counts more than 135 immigration judges fired since January 2025. On Saturday, Rep. Pramila Jayapal called the reporting &ldquo;incredibly damning&rdquo; and said &ldquo;accountability is coming.&rdquo; Rep. Jamie Raskin, who becomes Judiciary chair when Democrats take over in January, called for moving the immigration courts out of the Justice Department.</p>
+          <p>The Justice Department rejects the accounts and calls the former judges &ldquo;disgruntled.&rdquo; The Executive Office for Immigration Review, which runs the courts, says it &ldquo;fully respects the decisional independence of adjudicators.&rdquo; Immigration judges are Justice Department employees, not independent Article III judges, which is why proposals to make them independent keep coming back.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window piece turned up at Mother Jones, Vox, Slate or Guardian Opinion. The argument from Democrats quoted in the coverage is that a court run by a prosecuting department cannot be trusted to rule fairly.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window piece turned up at National Review, The Dispatch, the WSJ editorial page or Reason. The administration&rsquo;s defense is that a huge case backlog requires judges to meet productivity targets, and that the critics are former employees with grievances.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.washingtonpost.com/politics/2026/12/12/key-house-democrat-vows-accountability-after-judges-report-pressure-deport/">Washington Post, Dec 12</a> <em>(Read through search excerpts. One Tier-1 outlet only.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+  <!-- ===================== FOREIGN AFFAIRS ===================== -->
+  <section id="foreign-affairs">
+    <div class="section-header"><span class="section-label">Foreign Affairs</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Diplomacy &middot; G20</span>
+          <h2 class="story-headline">The G20 opens in Florida on Monday: a Trump&ndash;Xi dinner to extend the trade truce, no Zelensky, no Saudi crown prince, and Vance declaring &ldquo;the era of globalism is over&rdquo;</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>About three dozen foreign delegations are expected at Doral on Monday and Tuesday. South Africa is excluded and Zelensky was not invited. Saudi Crown Prince Mohammed bin Salman is staying home because of escalating Houthi attacks on the kingdom, and Foreign Minister Faisal bin Farhan will lead the Saudi delegation. The main issue is the U.S.&ndash;China trade truce, which expires Jan. 10. Trump says &ldquo;we&rsquo;ll extend it, yeah, and we&rsquo;ll do better,&rdquo; but Beijing has not confirmed. Officials expect &ldquo;no announcements&rdquo; from Tuesday&rsquo;s dinner with Xi Jinping. The White House says Trump will sign a trade deal with Vietnam during the summit. He also has meetings with Erdogan and Modi. Accounts of Russia&rsquo;s role differ: AFP and Trump say Putin will join by video, while Reuters says Sergei Lavrov leads the delegation. Both may be true.</p>
+          <p>Vance set the tone on Saturday, telling CEOs at Doral that &ldquo;the era of globalism is over.&rdquo; Reuters&rsquo; preview expects major breakthroughs on AI or Ukraine to &ldquo;prove elusive,&rdquo; and AP asks whether big multilateral forums still matter. The likely real business is bilateral: the trade deals, the China truce, and Trump showing that the world will still come to him after his party&rsquo;s midterm defeat. Britain takes over the G20 presidency next.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.usnews.com/news/world/articles/2026-12-13/explainer-what-to-expect-from-this-weeks-g20-summit">Reuters via US News, Dec 13</a>, <a href="https://www.usnews.com/news/us/articles/2026-12-12/global-leaders-head-to-miami-for-the-g20-as-questions-abound-about-relevance-of-big-global-forums">AP via US News, Dec 12</a>, <a href="https://www.usnews.com/news/world/articles/2026-12-12/era-of-globalism-is-over-vance-to-tell-ceos-ahead-of-g20">Reuters via US News, Dec 12</a>, <a href="https://www.usnews.com/news/world/articles/2026-12-12/trump-to-sign-trade-deal-with-vietnam-during-g20-summit-white-house-says">US News, Dec 12</a>, <a href="https://www.france24.com/en/live-news/20261213-trump-to-host-g20-xi-dinner-at-his-golf-club">AFP via France 24, Dec 13</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Middle East &middot; Gulf</span>
+          <h2 class="story-headline">With Houthi missiles now aimed at Riyadh, the U.S. says Saudi Arabia gets no final civil nuclear deal until it recognizes Israel</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>A U.S. official told Reuters on Saturday that the last formal step of the U.S.&ndash;Saudi &ldquo;123&rdquo; civil nuclear cooperation agreement, an exchange of diplomatic notes, will not happen until Riyadh joins the Abraham Accords. The Senate rejected a resolution to block the deal earlier this week, and Democrats taking control in January plan to keep opposing it. The condition comes as the Houthi campaign against the kingdom escalates. A Houthi strike hit Riyadh&rsquo;s Kingdom Tower on Dec. 9, injuring 13. On Thursday the group ordered evacuations of towers in Riyadh&rsquo;s financial district and of Jeddah port. The Saudi-led coalition says it intercepted two ballistic missiles fired at the capital. Riyadh has asked for U.S. military help, and Trump has so far declined.</p>
+          <p>Washington is using the most important item on the Saudi wish list as leverage for normalization with Israel, while the kingdom is under fire and its crown prince is skipping the G20 because of it. A Saudi-Israel deal remains the administration&rsquo;s biggest regional prize, and the leverage is greatest now, while Saudi Arabia most needs American help.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.usnews.com/news/world/articles/2026-12-12/no-final-saudi-nuclear-power-deal-until-riyadh-recognizes-israel-us-says">Reuters via US News, Dec 12</a>, <a href="https://www.usnews.com/news/world/articles/2026-12-11/yemens-houthis-threaten-saudi-capitals-towers-jeddah-port">US News, Dec 11 (background)</a> <em>(Read through search excerpts. Reports that the U.S. is weighing action against Cuba&rsquo;s leadership were left out because no Tier-1 or Tier-2 outlet with a dated link could be reached.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+  <!-- ===================== SCIENCE / TECH ===================== -->
+  <section id="science-tech">
+    <div class="section-header"><span class="section-label">Science, Tech, Energy &amp; Climate</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Biotech &middot; Gene Editing</span>
+          <h2 class="story-headline">Beam&rsquo;s one-time base-editing therapy shows no severe sickle-cell pain crises after engraftment in new data at ASH, with an FDA filing planned around year-end</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>At the American Society of Hematology meeting in New Orleans, Beam Therapeutics presented updated results from its BEACON Phase 1/2 trial of risto-cel. The therapy edits a patient&rsquo;s own blood stem cells once to turn back on fetal hemoglobin. Investigators reported that no patient had a severe vaso-occlusive crisis, the painful episodes of the disease, after the edited cells took hold. Adults and adolescents had similar blood-count results. In November Beam said the trial met its primary endpoint of at least 12 consecutive months without severe crises. STAT&rsquo;s Adam Feuerstein reports the company plans to file with the FDA around the end of December.</p>
+          <p>Base editing changes single DNA letters without cutting both strands, as CRISPR does. Beam presents that as a safety and consistency advantage over Vertex&rsquo;s Casgevy, the first approved gene-editing treatment for sickle cell. The trial is single-arm and open-label, and the data come from the company. The hard parts will be the chemotherapy conditioning patients need, cost and access. STAT&rsquo;s same-day ASH roundup also covered myeloma experts drafting the first formal definition of a &ldquo;cure.&rdquo;</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.statnews.com/2026/12/12/beam-therapeutics-crispr-therapy-sickle-cell-disease/">STAT, Dec 12</a>, <a href="https://www.statnews.com/2026/12/12/sickle-cell-beam-lymphoma-beone-myeloma-gilead-cure/">STAT, Dec 12</a>, <a href="https://www.globenewswire.com/news-release/2026/12/12/3420309/0/en/beam-therapeutics-reports-updated-data-from-beacon-phase-1-2-trial-of-risto-cel-in-sickle-cell-disease-in-an-oral-presentation-and-press-program-at-american-society-of-hematology-a.html">Beam press release, Dec 12</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">AI &middot; Business</span>
+          <h2 class="story-headline">OpenAI reportedly missed most of its November revenue targets as business-customer growth slowed to about 1%</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>TechCrunch, citing the Wall Street Journal, reports that OpenAI missed most of its internal revenue targets for November. Growth slowed sharply from the summer and early fall. Revenue from corporate customers rose only about 1% from October, and consumer revenue about 6%. Several outlets say enterprise product sales came in 42% below the company&rsquo;s internal target. That is a shortfall against plan, not a 42% drop. Spending reportedly fell at major customers including GitHub, Jane Street and OpenRouter.</p>
+          <p>An earlier Journal report put OpenAI&rsquo;s annualized revenue at about $50 billion in late November, nearly 20% below its fourth-quarter target. It blamed price cuts earlier this year and a lukewarm reception for GPT-6.2. Secondary reports say CFO Sarah Friar has pointed to third-quarter growth of 140&ndash;150% a year. Even so, a slowdown at the company that defines the AI market is a sign that enterprise spending is getting more selective.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://techcrunch.com/2026/12/12/openai-reportedly-sees-major-revenue-slowdown/">TechCrunch, Dec 12</a>, <a href="https://wisevoter.com/world/2026/12/13/openai-misses-november-revenue-targets">WiseVoter, Dec 13</a> <em>(Read through search excerpts. The underlying WSJ report could not be reached.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Climate &middot; Fire &amp; Haze</span>
+          <h2 class="story-headline">El Ni&ntilde;o lit the fuse, but drained peatlands built the bomb: a look back at this autumn&rsquo;s Southeast Asian haze crisis</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Inside Climate News reconstructs this autumn&rsquo;s haze crisis, when smoke from fires in Indonesia covered Singapore and Malaysia. Singapore rated its air &ldquo;unhealthy&rdquo; on 33 days and &ldquo;very unhealthy&rdquo; on five between early September and late October. Indonesian President Prabowo Subianto apologized to both neighbors in mid-November and said it took nearly four months to bring the fires under control. A strong El Ni&ntilde;o formed in June, at the start of the dry season, much as in 2015, and it provided the drought.</p>
+          <p>The piece argues that the climate pattern is not the real cause. &ldquo;Even in a strong El Ni&ntilde;o year, our climate doesn&rsquo;t get so dry that fire can start by itself,&rdquo; one scientist says. The fires were set by people, and they spread through peat swamps drained for plantations, which hold large stores of carbon. A Greenpeace campaigner says the government still treats peatland as unproductive land. El Ni&ntilde;o is expected to begin weakening next month but to last into May.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://insideclimatenews.org/news/12122026/southeast-asia-el-nino-haze/">Inside Climate News, Dec 12</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Electrification &middot; Freight</span>
+          <h2 class="story-headline">A single Windrose battery-electric semi logs 206,760 miles in a year, about 760 miles per working day</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Electrek reports that a Windrose E700 electric semi run by logistics firm Kerry Logistics (KLN) covered 332,749 km (206,760 miles) in 272 operating days over the past 12 months. That works out to about 1,223 km (760 miles) per working day. Windrose CEO Wen Han posted the figures and compared them with the best full-year numbers he could find for rivals: about 248,000 km for a SANY truck and 240,000 km for a Volvo FH Electric run by DACHSER in Europe. The truck reportedly carries a 729 kWh LFP battery from CALB.</p>
+          <p>The number matters because the main objection to battery trucks in long-haul freight is that they can&rsquo;t keep up with diesel. A truck running more than 750 miles a day suggests that, with fast charging along the route, they can. Using the EPA SmartWay benchmark of 6.8 mpg, Electrek estimates the truck avoided about 30,400 gallons of diesel and 342 short tons of CO&#8322;. Those are estimates, not measurements, and reports don&rsquo;t agree on where the route runs.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://electrek.co/2026/12/12/this-windrose-electric-semi-drove-206760-miles-and-thats-just-this-year/">Electrek, Dec 12</a>, <a href="https://wisevoter.com/world/2026/12/12/windrose-e700-electric-semi-annual-mileage">WiseVoter, Dec 12</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+  <!-- ===================== SPORTS ===================== -->
+  <section id="sports">
+    <div class="section-header"><span class="section-label">Sports</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">English Football</span>
+          <h2 class="story-headline">Liverpool are held 0&ndash;0 by Leeds, City and Chelsea draw 3&ndash;3 on a late own goal, and Brentford win at Fulham to go fourth</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Without the injured Virgil van Dijk, Liverpool drew 0&ndash;0 with Leeds at Anfield and needed a late clearance off the line to stop a Jayden Bogle shot. Reuters says they stay third, six points behind leaders Arsenal. Sky Sports reports the home crowd growing frustrated with Andoni Iraola&rsquo;s side, now winless in three in all competitions. In the evening game, Manchester City and Chelsea drew 3&ndash;3 at the Etihad in Enzo Maresca&rsquo;s first meeting with his former club. Levi Colwill scored first for Chelsea. Erling Haaland and Iliman Ndiaye put City ahead, Morgan Rogers equalized, and Cole Palmer restored Chelsea&rsquo;s lead. In the 84th minute Colwill headed a Josko Gvardiol cross into his own net after the goalkeeper fumbled it. The goal stood after a long VAR check for a possible foul by Marc Gu&eacute;hi. Reports put City second, three points behind Arsenal.</p>
+          <p>Brentford won 2&ndash;0 at Fulham with early goals from Jaidon Anthony and Keane Lewis-Potter and moved up to fourth, a point behind Liverpool. Newcastle scored three times in the first nine minutes and won 3&ndash;0 at Ipswich. In the Championship, Middlesbrough went top with a 3&ndash;1 win at Preston, and previous leaders Wolves drew 1&ndash;1 with Millwall. BBC Sport could not be reached from this environment, so this round-up relies on Reuters wire copy and other dated recaps.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.timeslive.co.za/sport/soccer/2026-12-12-liverpool-held-goalless-by-leeds-brentford-beat-fulham-to-go-fourth/">Reuters via TimesLive, Dec 12</a>, <a href="https://www.thestar.com.my/sport/football/2026/12/13/soccer-liverpool-held-goalless-by-leeds-brentford-beat-fulham-to-go-fourth">Reuters via The Star, Dec 13</a>, <a href="https://www.espn.com/soccer/report/_/gameId/401878742">ESPN, Man City 3&ndash;3 Chelsea (Dec 12)</a>, <a href="https://www.nst.com.my/sports/football/2026/12/1598119/man-city-rescue-dramatic-draw-chelsea-thanks-colwill-own-goal">New Straits Times</a>, <a href="https://www.naijanews.com/2026/12/12/premier-league-results-newcastle-thrash-ipswich-liverpool-draw-brentford-win/">Naija News, Dec 12</a>, <a href="https://dave.sport/news/championship-results-12-december-2026/">Dave Sport (Championship)</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Arsenal</span>
+          <h2 class="story-headline">Matchday: Arsenal host Bournemouth at 2 p.m. UK time (6 a.m. PT), top of the table but six games without a win</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Arsenal play Bournemouth at the Emirates at 2 p.m. GMT on Sky Sports. Saturday&rsquo;s results left the lead at three points over Manchester City and six over Liverpool. Even so, Arsenal have gone six games without a win in all competitions, the worst run of Mikel Arteta&rsquo;s tenure: five draws and then the 4&ndash;2 Champions League defeat in Madrid, with no clean sheet in any of them. Arseblog calls it a game that &ldquo;really feels like a must win&rdquo; and asks whether Arteta can &ldquo;tweak the dial again.&rdquo; Zubimendi is expected back in the squad, and previews expect Declan Rice back too. Arseblog News quotes Arteta saying Saka &ldquo;is going to be with us very soon,&rdquo; but Saka is not part of this one.</p>
+          <p>Bournemouth have won 2&ndash;1 on each of their last two league visits to the Emirates. Marco Rose&rsquo;s side had a club-record 11-match winning run earlier this season but are now winless in three. They are without the suspended Diakit&eacute; and several injured defenders. No dated piece from The Athletic&rsquo;s Arsenal desk could be reached for corroboration. This is a preview only, because the match had not been played when this brief went out.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://arseblog.com/2026/12/can-mikel-arteta-tweak-the-dial-again-this-weekend/">Arseblog</a>, <a href="https://arseblog.news/2026/12/arteta-saka-is-going-to-be-with-us-very-soon/">Arseblog News</a>, <a href="https://www.newshub.co.uk/sport/2026/12/13/arsenal-vs-bournemouth-tv-channel-and-kick-off-time/">Newshub, Dec 13</a>, <a href="https://dave.sport/news/arsenal-v-bournemouth-team-news-2026/">Dave Sport</a> <em>(Read through search excerpts. The Arseblog posts date from Dec 11&ndash;12.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">College Football</span>
+          <h2 class="story-headline">Army beat Navy 27&ndash;24 in the 127th Army&ndash;Navy Game, rallying from a seven-point deficit in the fourth quarter</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>At MetLife Stadium on Saturday, Navy led 24&ndash;17 after three quarters. On the first play of the fourth, Army quarterback Hellums threw a 16-yard touchdown pass to freshman Noah Dolbin to tie the game. Dawson Jones then kicked a 38-yard field goal with 7:26 left. Navy did not score again. Backup running back Bryson Luter ran 19 times for 188 yards and a touchdown, and Jack Bousum forced and recovered a key fumble.</p>
+          <p>It is Army&rsquo;s first win in the series since 2023 and ends Navy&rsquo;s two-game streak. Army finish the regular season 7&ndash;5 and go to the Military Bowl. Navy end at 5&ndash;7 with no bowl game. Coach Jeff Monken said the game is good for college football because no one is &ldquo;receiving a dollar.&rdquo;</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.espn.com/college-football/recap?gameId=401862844">ESPN recap, Army 27&ndash;24 Navy (Dec 12)</a>, <a href="https://sports.yahoo.com/college-football/articles/cade-hellums-army-beat-navy-235750431.html">AP via Yahoo Sports</a>, <a href="https://gsmglobalnews.com/article/d20261213-gap0142-armynavy1.html">AP, Dec 13</a> <em>(Read through search excerpts. Outlets spell the quarterback&rsquo;s first name differently, so it is omitted here.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+<!-- MORNING:END -->
+
+
+  <footer class="colophon">
+    <div>Tailored News &middot; A personal front page</div>
+    <div>Facts from Tier-1 wire/news desks; Left/Right takes synthesized from opinion outlets and never used to select stories.</div>
+    <div><a href="history-and-ideas.html">History &amp; Ideas &rarr;</a></div>
+  </footer>
+
+</main>
+
+<script>
+  /* Theme toggle: overrides prefers-color-scheme and persists the choice. */
+  (function () {
+    var btn = document.querySelector('.theme-toggle');
+    var label = btn.querySelector('.theme-toggle-label');
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    function current() {
+      var explicit = document.documentElement.getAttribute('data-theme');
+      return explicit || (mq.matches ? 'dark' : 'light');
+    }
+    function sync() { label.textContent = current() === 'dark' ? 'Dark' : 'Light'; }
+    btn.addEventListener('click', function () {
+      var next = current() === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('brief-theme', next); } catch (e) {}
+      sync();
+    });
+    mq.addEventListener('change', sync);
+    sync();
+  })();
+</script>
+</body>
+</html>
