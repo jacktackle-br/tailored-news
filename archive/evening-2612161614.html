@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tailored News — Daily Brief</title>
+<script>
+  /* Set the reader's saved theme before first paint (no flash). */
+  try { var t = localStorage.getItem('brief-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+</script>
+<style>
+  /* ============================================================
+     TAILORED NEWS — canonical template (design handoff v1)
+     Self-contained: system fonts, inline CSS, no dependencies.
+     ============================================================ */
+  :root {
+    --paper:        #f4efe4;
+    --paper-raised: #faf6ec;
+    --ink:          #211c15;
+    --ink-soft:     #57503f;
+    --ink-faint:    #8a8272;
+    --rule:         #ddd4c0;
+    --rule-soft:    #e7dfce;
+    --accent:       #9a4a2f;   /* muted sienna — links, dividers */
+    --take-left:    #5a6b7a;   /* cool slate edge */
+    --take-right:   #8a7350;   /* warm stone edge */
+    --take-left-bg:  #eef0ef;
+    --take-right-bg: #f3ede1;
+
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua",
+             Georgia, Cambria, "Times New Roman", Times, serif;
+    --mono:  ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas,
+             "Liberation Mono", monospace;
+
+    --measure: 34rem;
+    --pad: clamp(1.25rem, 5vw, 2.5rem);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper:#17140f; --paper-raised:#201c15; --ink:#ece5d6; --ink-soft:#b3aa96;
+      --ink-faint:#7c7361; --rule:#3a3427; --rule-soft:#2c281f; --accent:#d68a5f;
+      --take-left:#7f92a3; --take-right:#b39a6f; --take-left-bg:#1c1f22; --take-right-bg:#221d13;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper:#17140f; --paper-raised:#201c15; --ink:#ece5d6; --ink-soft:#b3aa96;
+    --ink-faint:#7c7361; --rule:#3a3427; --rule-soft:#2c281f; --accent:#d68a5f;
+    --take-left:#7f92a3; --take-right:#b39a6f; --take-left-bg:#1c1f22; --take-right-bg:#221d13;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: var(--serif); font-size: 1.125rem; line-height: 1.62;
+    text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased;
+    font-feature-settings: "kern" 1, "liga" 1;
+  }
+  .page { max-width: calc(var(--measure) + var(--pad) * 2); margin: 0 auto; padding: 0 var(--pad) 5rem; }
+
+  /* ---------- Masthead ---------- */
+  .masthead { text-align: center; padding: 2.75rem 0 1.5rem; }
+  .masthead-title { font-size: clamp(2.5rem, 11vw, 4rem); line-height: 0.95; font-weight: 700; letter-spacing: 0.01em; margin: 0; }
+  .masthead-rule { border: 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); height: 4px; margin: 1.25rem auto 0; }
+  .masthead-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; margin-top: 0.75rem; font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-faint); }
+  .masthead-date { white-space: nowrap; }
+  .masthead-link { color: var(--accent); text-decoration: none; border-bottom: 1px solid transparent; white-space: nowrap; transition: border-color 0.15s; }
+  .masthead-link:hover { border-bottom-color: var(--accent); }
+
+  /* ---------- Edition band (Evening / Morning dividers) ---------- */
+  .edition-band { text-align: center; margin: 1.25rem 0 2.5rem; }
+  .edition-band .kick { display: block; font-family: var(--mono); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); }
+  .edition-band .big { display: block; font-size: 1.7rem; font-weight: 700; letter-spacing: -0.01em; margin-top: 0.3rem; }
+  .edition-band .when { display: block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-top: 0.4rem; }
+  .edition-band .barred { display: flex; align-items: center; gap: 1rem; justify-content: center; }
+  .edition-band .barred::before, .edition-band .barred::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+  .edition-return { margin-top: 3.5rem; padding-top: 1.5rem; border-top: 4px double var(--rule); text-align: center; font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); }
+
+  /* ---------- Section ---------- */
+  .section { margin-top: 3.25rem; }
+  .section-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+  .section-label { font-family: var(--mono); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); white-space: nowrap; }
+  .section-header::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+
+  /* ---------- Story ---------- */
+  .story { border-top: 1px solid var(--rule-soft); padding: 0.35rem 0; }
+  .story:first-of-type { border-top: 0; }
+  .story > summary { list-style: none; cursor: pointer; padding: 0.9rem 0; display: grid; grid-template-columns: 1fr auto; align-items: start; gap: 1rem; }
+  .story > summary::-webkit-details-marker { display: none; }
+  .story-headline { font-size: clamp(1.4rem, 5vw, 1.7rem); line-height: 1.18; font-weight: 600; letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+  .story-kicker { display: block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 0.45rem; }
+  .story-toggle { font-family: var(--mono); font-size: 1.4rem; line-height: 1; color: var(--ink-faint); margin-top: 0.15rem; transition: transform 0.2s ease; user-select: none; }
+  .story[open] .story-toggle { transform: rotate(45deg); }
+  .story-body { padding-bottom: 1.5rem; }
+  .story-body p { margin: 0 0 1rem; }
+  .story-body p:last-child { margin-bottom: 0; }
+  .facts { color: var(--ink); }
+  .sources { font-family: var(--mono); font-size: 0.64rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-faint); margin-top: 1.1rem; padding-top: 0.6rem; border-top: 1px dashed var(--rule); }
+  .sources a { color: var(--accent); text-decoration: none; }
+
+  /* ---------- Takes ---------- */
+  .takes { margin-top: 1.4rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
+  @media (max-width: 33rem) { .takes { grid-template-columns: 1fr; } }
+  .take { padding: 0.9rem 1.1rem; border-radius: 2px; font-size: 1rem; line-height: 1.55; }
+  .take p { margin: 0 0 0.7rem; }
+  .take p:last-child { margin-bottom: 0; }
+  .take-label { display: block; font-family: var(--mono); font-size: 0.64rem; font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; color: var(--ink-soft); }
+  .take--left { background: var(--take-left-bg); border-left: 2px solid var(--take-left); }
+  .take--left .take-label { color: var(--take-left); }
+  .take--right { background: var(--take-right-bg); border-left: 2px solid var(--take-right); }
+  .take--right .take-label { color: var(--take-right); }
+
+  /* ---------- Columnist aside ---------- */
+  .columnist { margin-top: 1.4rem; padding-left: 1.1rem; border-left: 1px solid var(--rule); font-style: italic; color: var(--ink-soft); font-size: 1rem; line-height: 1.55; }
+  .columnist p { margin: 0; }
+  .columnist-byline { display: block; font-family: var(--mono); font-style: normal; font-size: 0.64rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 0.4rem; }
+
+  /* ---------- Footer ---------- */
+  .colophon { margin-top: 4rem; padding-top: 1.5rem; border-top: 4px double var(--rule); font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-faint); text-align: center; line-height: 1.8; }
+  .colophon a { color: var(--accent); text-decoration: none; }
+
+  @media (min-width: 720px) { body { font-size: 1.1875rem; } }
+
+  /* ---------- Theme toggle ---------- */
+  .theme-toggle { position: fixed; top: 0.9rem; right: 0.9rem; z-index: 20; display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.8rem; font-family: var(--mono); font-size: 0.62rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); background: var(--paper-raised); border: 1px solid var(--rule); border-radius: 999px; line-height: 1; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: color 0.15s, border-color 0.15s; }
+  .theme-toggle:hover { color: var(--accent); border-color: var(--accent); }
+  .theme-toggle-dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; border: 1px solid currentColor; background: linear-gradient(90deg, currentColor 0 50%, transparent 50% 100%); }
+</style>
+</head>
+<body>
+
+  <button class="theme-toggle" type="button" aria-label="Toggle light or dark theme">
+    <span class="theme-toggle-dot" aria-hidden="true"></span>
+    <span class="theme-toggle-label">Light</span>
+  </button>
+
+<main class="page">
+
+  <!-- ===================== MASTHEAD ===================== -->
+  <header class="masthead">
+    <h1 class="masthead-title">Tailored News</h1>
+    <hr class="masthead-rule">
+    <div class="masthead-meta">
+      <span class="masthead-date">Wednesday, December 16, 2026</span>
+      <a class="masthead-link" href="history-and-ideas.html">This week in History &amp; Ideas &rarr;</a>
+    </div>
+  </header>
+<!-- EVENING:SLOT:START -->
+  <div class="edition-band"><span class="kick">The Evening Edition</span><span class="big">Evening Briefing</span><span class="when">Updated Wednesday, December 16, 2026</span></div>
+
+  <section class="section" id="evening-politics">
+    <div class="section-header"><span class="section-label">Politics &amp; Current Events</span></div>
+
+    <details class="story story--politics" open>
+      <summary>
+        <div>
+          <span class="story-kicker">White House &middot; Epstein Files</span>
+          <h2 class="story-headline">Trump&rsquo;s deadline on the second Epstein files bill runs out tonight with no sign he will act, setting it up to become law without his signature</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Wednesday was President Trump&rsquo;s last day to sign or veto the Epstein Files Transparency Act II. The House passed it 419&ndash;4 and the Senate approved it by unanimous consent. The bill gives teeth to the 2025 law that ordered the Justice Department to release its Jeffrey Epstein records. It would let Epstein survivors, state attorneys general and members of Congress sue the department in federal court over records it improperly withholds or redacts. NBC News and others report that the bill becomes law at midnight even if Trump does not sign it, provided Congress has not adjourned in a way that blocks a veto. The bill&rsquo;s lead sponsor, Rep. Thomas Massie (R-Ky.), held a press conference Wednesday and predicted that outcome. On X he wrote that the president &ldquo;won&rsquo;t sign&rdquo; a bill that more than 99% of the House and the whole Senate backed.</p>
+          <p>Trump has not committed either way. He has called the bill a waste of Congress&rsquo;s time, and a White House official said Trump &ldquo;has been totally exonerated on anything relating to Epstein.&rdquo; The Justice Department calls the bill &ldquo;deeply flawed.&rdquo; It says it withheld some documents to comply with other privacy laws, and that members of Congress have had access to the unredacted files for a year. Reports differ on the exact moment the bill takes effect: some say late Wednesday, others 12:01 a.m. Thursday. As of publication, no outlet had reported that Trump signed or vetoed it. Semafor notes that several other bills Congress has passed are also still waiting for Trump&rsquo;s signature. Separately, House Democrats have announced plans to reopen an Epstein investigation once they take the majority in January.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window piece turned up at Mother Jones, Vox, Slate or Guardian Opinion. Democrats&rsquo; stated position is that the first law failed because it had no enforcement mechanism. In their view, letting the Justice Department decide on its own what to release produced months of delays and heavy redactions. They plan to use a new House majority and the new right to sue to force out the roughly 2.5 million pages that reportedly remain unreleased.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window piece turned up at National Review, The Dispatch, Reason or the WSJ editorial page. The right is split on this one. Massie, joined by nearly the whole Republican conference, frames the bill as keeping a Trump campaign promise and says the Justice Department&rsquo;s conduct is unlawful. The administration&rsquo;s position, voiced by the White House and the Justice Department, is that the president has been cleared, the department has complied with the law, and the new bill would interfere with privacy obligations and invite litigation. Massie has drawn pushback from some on the right for continuing to press the issue.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://semafor.com/article/12/15/2026/epstein-bill-isnt-the-only-congress-approved-measure-still-awaiting-trumps-signature">Semafor, Dec 15</a>, <a href="https://www.aljazeera.com/news/2026/12/16/veto-sign-or-stay-silent-trump-faces-deadline-on-new-epstein-legislation">Al Jazeera, Dec 16</a>, <a href="https://www.nbcnews.com/politics/justice-department/new-epstein-files-bill-set-become-law-trump-inaction-rcna614910">NBC News</a>, <a href="https://www.newsnationnow.com/us-news/epstein-files-bill-pass-without-trump-massie/">NewsNation</a>, <a href="https://www.aljazeera.com/news/2026/12/15/us-house-democrats-lay-out-plan-to-renew-epstein-investigation-next-year">Al Jazeera (Democrats&rsquo; plan), Dec 15</a> <em>(Read through search excerpts. The Left and Right takes summarize positions on record, not in-window columns.)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">Congress &middot; Defense &amp; Surveillance</span>
+          <h2 class="story-headline">After two failed rule votes, House GOP leaders try to fast-track the defense bill and a FISA Section 702 renewal tonight, a route that needs Democratic votes they have not had</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Wednesday, House Republican leaders moved the roughly $1.15 trillion National Defense Authorization Act (NDAA) and a separate reauthorization of the Section 702 foreign-surveillance program onto the suspension calendar. That procedure skips the rule vote that sank both bills this week. In exchange, it limits debate to 40 minutes and requires a two-thirds majority to pass. Votes were expected Wednesday evening, Eastern time. <strong>The results had not been reported at publication.</strong> Reuters reported that the NDAA is unlikely to reach two-thirds, since every House Democrat voted Tuesday against moving it forward. That rule failed 212&ndash;216, with Republicans Massie, Spartz, Davidson and Burchett joining all Democrats. Democrats want limits on offensive operations against Iran in the bill. Trump has threatened to veto any defense bill that includes them. Leaders had already pulled the rule vote on Section 702 after members of the Freedom Caucus demanded a warrant requirement for searches of Americans&rsquo; communications. In the Rules Committee, a Democratic amendment requiring such warrants failed 5&ndash;6.</p>
+          <p>If the NDAA fails, the Pentagon does not shut down, Reuters notes. But troop pay raises, new construction and new policy provisions would be put on hold, and Congress would break a 65-year streak of passing the bill. Rep. Adam Smith, who will chair the House Armed Services Committee next year, floated a &ldquo;skinny&rdquo; NDAA. Another option is to wait until January, when Democrats will control both chambers. The Senate&rsquo;s version includes a three-year extension of Section 702 that the House version leaves out.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window piece turned up at Mother Jones, Vox, Slate or Guardian Opinion. The Democratic position, stated by Hakeem Jeffries, is that the party will not supply the votes for a defense bill without firm limits on the war with Iran. On FISA, many Democrats back the warrant requirement that failed in the Rules Committee. Democrats will also have more leverage on both bills in January.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window piece turned up at National Review, The Dispatch, Reason or the WSJ editorial page. The GOP leadership&rsquo;s argument is that the NDAA is must-pass legislation for troops and readiness, and that Democrats are holding it hostage over Iran. The Freedom Caucus holdouts, with a libertarian argument behind them, say Section 702 should not be renewed without a warrant requirement for searches of Americans&rsquo; communications. Security officials counter that a warrant standard would blind analysts to threats in real time.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.933thedrive.com/2026/12/16/lawmakers-year-end-dilemma-how-to-pass-must-pass-us-defense-bill/">Reuters (via syndication), Dec 16</a>, <a href="https://dailycaller.com/2026/12/16/house-gop-ndaa-warrantless-spying-suspension-of-rules/">Daily Caller, Dec 16</a>, <a href="https://thedefensepost.com/2026/12/16/us-house-rejects-rule-defense-bill/">The Defense Post, Dec 16</a>, <a href="https://thehill.com/homenews/house/6283978-house-gop-fast-track-defense-spy-bills/">The Hill</a>, <a href="https://cyberscoop.com/house-rules-committee-advances-ndaa-fisa-section-702-reauthorization/">CyberScoop</a> <em>(Read through search excerpts. The Left and Right takes summarize positions on record, not in-window columns. The vote outcome was still pending at publication.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+  <section class="section" id="evening-foreign">
+    <div class="section-header"><span class="section-label">Global Affairs</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Middle East &middot; Syria &amp; Israel</span>
+          <h2 class="story-headline">An Israeli shell kills four Nepalese UN peacekeepers in southern Syria, hours after Washington said it wants to restart Israel&ndash;Syria talks under Israel&rsquo;s new government</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Wednesday, U.S. special envoy Thomas Barrack told Reuters that the United States wants to restart negotiations between Israel and Syria now that Gadi Eisenkot has replaced Benjamin Netanyahu as Israel&rsquo;s prime minister. Barrack said Damascus wants peace with its neighbors and Israel wants security and quiet on its border. He said an Israeli commitment to withdraw from Mount Hermon and the UN-monitored buffer zone would not be a precondition for talks. Foreign Minister Yair Lapid has signaled openness to a deal. Defense Minister Avigdor Lieberman has ruled out annexing the territory Israel seized but has made no commitment to withdraw. Syria&rsquo;s foreign minister says the two sides had agreed on paper to almost all of a security pact before talks stalled during the Iran war.</p>
+          <p>Shortly after Barrack spoke, an Israeli artillery shell hit a permanent position of the UN Disengagement Observer Force (UNDOF) in southern Syria. The UN first reported two Nepalese peacekeepers killed and later raised the toll to four, after two of the wounded died. Reports of the number wounded range from 10 to 15. The Israeli military says the shell was fired during operations in its security zone and &ldquo;inadvertently&rdquo; veered off target. Nepal&rsquo;s foreign minister called the strike &ldquo;unacceptable,&rdquo; Secretary-General Ant&oacute;nio Guterres offered condolences, and Lapid sent condolences to Nepal.</p>
+          <p><strong>Analysis:</strong> The new Israeli government is trying to change its tone abroad. That effort included Tuesday&rsquo;s reset with the EU, covered in this morning&rsquo;s brief. But its troops are still positioned inside Syria under rules of engagement set by the previous government. Deaths of peacekeepers, the first this large in the Golan area in years, give Damascus and UN members a strong argument that Israel&rsquo;s presence in the buffer zone is itself the problem. That makes Barrack&rsquo;s &ldquo;no preconditions&rdquo; offer on withdrawal harder for Syria to accept.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://kelo.com/2026/12/16/us-seeks-to-revive-syria-israel-talks-after-change-of-israeli-government/">Reuters (via KELO), Dec 16</a>, <a href="https://www.internazionale.it/ultime-notizie-reuters/2026/12/16/us-seeks-to-revive-syria-israel-talks-after-change-of-israeli-government">Reuters (via Internazionale), Dec 16</a>, <a href="https://www.al-monitor.com/originals/2026/12/us-seeks-revive-syria-israel-talks-after-change-israeli-government">Al-Monitor</a>, <a href="https://www.aljazeera.com/news/2026/12/16/israeli-strike-kills-four-un-peacekeepers-in-syria-what-we-know">Al Jazeera, Dec 16</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Russia &middot; Ukraine</span>
+          <h2 class="story-headline">With Witkoff and Kushner watching at the Belarus border, Russia and Ukraine each free 502 more prisoners, bringing the war&rsquo;s largest exchange past 2,000 in two days</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Wednesday, Russia and Ukraine each handed over 502 prisoners at the Nova Huta (Novaya Guta) crossing on the Belarus&ndash;Ukraine border, the AP and others report. That follows about 500 each on Tuesday. Officials say it is the largest prisoner exchange of the nearly five-year war, with more than 2,000 people freed in two days. U.S. envoys Steve Witkoff and Jared Kushner were there for their first publicly reported trip to Belarus, and met the Ukrainian and Russian negotiating teams. Witkoff said he hoped the swaps would build trust, and Kushner called the handover &ldquo;deeply moving.&rdquo; Washington says the swap is part of a three-phase deal that will free more than 3,400 soldiers in all by the end of the month. Trump says he finalized it in a call with Putin. Zelensky confirmed Wednesday&rsquo;s exchange on X.</p>
+          <p><strong>Analysis:</strong> The swap is the one concrete result so far of a U.S. mediation effort that has made no breakthrough on territory or security guarantees. The envoys arrived hours after Russian strikes killed 12 people in Ukraine. It comes a day after Zelensky offered to step aside if that would end the war, and after Trump&rsquo;s G-20 in Miami, which the Washington Post called the worst G-20 for Kyiv since the full-scale invasion. Putin spoke there by video, and Trump split the blame for the war between Putin and Zelensky. Exchanges like this one have tended to happen alongside stalled diplomacy rather than lead to a settlement.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.kcra.com/article/us-envoys-belarus-major-prisoner-swap-russia-ukraine/74716880">AP (via KCRA)</a>, <a href="https://www.ctvnews.ca/world/russia-ukraine-war/article/russia-and-ukraine-swap-502-prisoners-on-each-side-in-deal-overseen-by-us-envoys-officials-say/">AP (via CTV)</a>, <a href="https://france24.com/en/europe/20261215-live-russian-missile-attack-kills-7-in-ukraine-as-trump-encourages-zelensky-to-step-down">France 24 live</a>, <a href="https://www.cbsnews.com/news/russia-ukraine-war-kushner-witkoff-prisoner-swap-second-day/">CBS News</a>, <a href="https://washingtonpost.com/world/2026/12/16/trumps-g-20-putin-got-platform-zelensky-got-blame">Washington Post, Dec 16</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Latin America &middot; Argentina</span>
+          <h2 class="story-headline">Argentina&rsquo;s Congress scraps next year&rsquo;s presidential primaries, sparing Milei an early test before his reelection bid</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Wednesday, Argentina&rsquo;s lower house voted 139&ndash;113 to suspend the open, mandatory presidential primaries scheduled for August 2027. The Senate had already approved the measure on Nov. 26, so President Javier Milei won the change he wanted. Reuters notes that the primaries effectively work as a national poll on the government. Canceling them means Milei&rsquo;s first nationwide test comes at the October 2027 general election, giving him more time to argue that his deep spending cuts are paying off. Former economy minister Sergio Massa, who lost the 2023 runoff to Milei, called the suspension the government&rsquo;s &ldquo;trap to try to turn us against each other.&rdquo; Argentine markets rose on the day.</p>
+          <p><strong>Analysis:</strong> The 2023 primaries were the event that first showed Milei as a national contender, and a weak showing in 2027 could have shaken markets and his coalition. Without primaries, Argentina&rsquo;s divided opposition loses the mechanism it used to settle on a single candidate, and must now do so through backroom deals. Critics say changing election rules this close to a vote raises questions about democratic norms.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.usnews.com/news/world/articles/2026-12-16/argentinas-congress-scraps-presidential-primaries-in-win-for-milei">Reuters (via U.S. News), Dec 16</a>, <a href="https://www.yahoo.com/news/politics/articles/argentina-suspends-presidential-primaries-handing-204114016.html">AP (via Yahoo)</a>, <a href="https://www.beaumontenterprise.com/news/world/article/argentina-suspends-presidential-primaries-22584655.php">AP (via Beaumont Enterprise)</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+  <div class="edition-return">Earlier today &mdash; the Morning Brief &darr;</div>
+<!-- EVENING:SLOT:END -->
+
+<!-- MORNING:START -->
+
+  <!-- ===================== POLITICS ===================== -->
+  <section id="politics">
+    <div class="section-header"><span class="section-label">Politics &amp; Current Events</span></div>
+
+    <details class="story story--politics" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Congress &middot; College Sports</span>
+          <h2 class="story-headline">Brought back from the dead, the Protect College Sports Act passes the House 218&ndash;205, leaving the Senate days to agree to the amended version or start over in January</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Tuesday night the House passed an amended version of the Protect College Sports Act, 218&ndash;205. A procedural rule had cleared earlier by just 213&ndash;211. The bill would give the NCAA and conferences limited antitrust protection, set a federal standard for name-image-likeness (NIL) deals, and set eligibility and transfer rules, including a five-year eligibility window. The week before, a rule vote had failed 220&ndash;205 when a dozen Republicans, many from the Freedom Caucus, joined Democrats against it. That vote was widely read as the end of the bill. To bring it back, House leaders added a cap on coaches&rsquo; buyouts, limits on international athletes, a reported $200 million medical-injury fund for athletes, funding for historically Black colleges, and changes to a proposed federal college-athletics commission. Most Democrats, the Congressional Black Caucus and labor groups opposed it. The American Football Coaches Association says the buyout cap &ldquo;invites unnecessary litigation.&rdquo;</p>
+          <p>The House changed the Senate-passed text, so the Senate now has to pass this version before it can go to the president. Senate sponsor Ted Cruz wants it signed before year&rsquo;s end. But the House is scheduled to leave Thursday and the Senate Friday. ESPN reports that if the Senate does not act before this Congress ends on Jan. 3, the bill dies and a Democratic-controlled Congress would have to start over.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window piece turned up at Mother Jones, Vox, Slate or Guardian Opinion. The critique on record from the left is Sen. Cory Booker&rsquo;s Washington Post op-ed of Dec. 9 (before the window). He calls the bill a bailout of the NCAA that &ldquo;sells out&rdquo; athletes, and an unprecedented federal reach into campus sports. MS NOW commentary calls it a deeply flawed reform that puts athletes &ldquo;back in their place.&rdquo;</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window piece turned up at National Review, The Dispatch, Reason or the WSJ editorial page. The conservative case for the bill comes from Cruz and the GOP leaders who revived it: a single federal rule is needed to end a patchwork of state NIL laws and endless antitrust suits. The right is split, though. The Freedom Caucus members who sank last week&rsquo;s rule objected both to how the bill was handled and to its federal reach. A libertarian objection is also available, on the record if not in-window: the bill gives a cartel legal immunity from antitrust law.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.washingtonpost.com/sports/2026/12/15/back-dead-college-sports-bill-passes-house-faces-test-senate/">Washington Post, Dec 15</a>, <a href="https://www.espn.com/college-sports/story/_/id/50794272/house-passes-protect-college-sports-act-bid-restore-stability">ESPN</a>, <a href="https://www.cbssports.com/college-football/news/protect-college-sports-act-passes-house-of-representatives-senate-ncaa/">CBS Sports</a>, <a href="https://thehill.com/homenews/house/6283784-house-passes-protect-college-sports-ncaa/">The Hill</a>, <a href="https://www.sportico.com/law/analysis/2026/protect-college-sports-act-house-senate-time-recess-1234960956/">Sportico</a>, <a href="https://www.washingtonpost.com/opinions/2026/12/09/sen-cory-booker-protect-college-sports-act-will-hurt-college-athletes/">Booker op-ed (WaPo, Dec 9)</a>, <a href="https://www.ms.now/opinion/protect-college-sports-nil-ted-cruz">MS NOW (opinion)</a> <em>(Pages could not be fetched; read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">House &middot; Leadership</span>
+          <h2 class="story-headline">In his last speech as speaker, Mike Johnson calls himself a &ldquo;caretaker&rdquo; with no regrets, on the same day his own members again blocked the defense bill</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Speaker Mike Johnson gave his final floor speech as leader of the House on Tuesday. Democrats take the majority on Jan. 3, and Hakeem Jeffries is the presumptive next speaker. Johnson called himself a &ldquo;caretaker&rdquo; speaker who took the gavel at a hard moment for his party and tried to set it on a better course. Asked about mistakes, he said &ldquo;Of course, every day,&rdquo; but, citing John Quincy Adams, said he lives &ldquo;without regrets.&rdquo; Separately, AP photographed Sherrod Brown (D-Ohio) arriving at the Capitol on Tuesday to take the Senate oath of office.</p>
+          <p>The speech came hours after the rule for the roughly $1.15 trillion defense authorization failed for a second week. With the House due to leave Thursday, no fix had been announced as of Tuesday night. Johnson has said he will keep the House in session until the bill passes. Options reported include a third rule vote, adding language on Iran, or bringing the bill up under suspension of the rules, which needs a two-thirds vote. Sen. Roger Wicker said there is &ldquo;Iran language that Republicans could accept.&rdquo;</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window piece turned up at Mother Jones, Vox, Slate or Guardian Opinion. HuffPost, which is not one of this brief&rsquo;s usual sources, sums up the left&rsquo;s verdict in its headline &ldquo;The Speaker Who Sold Out Congress.&rdquo; Its argument is that Johnson&rsquo;s legacy is a House that gave up its powers over spending and war to the White House.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window piece turned up at National Review, The Dispatch, Reason or the WSJ editorial page. Johnson&rsquo;s own case is the one on record: he held together a tiny, fractious majority long enough to pass the president&rsquo;s agenda. Tuesday also showed the limits of that. Four Republicans (Massie, Davidson, Burchett and Spartz) sank his last big bill, much as GOP holdouts did throughout his tenure.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.inquirer.com/politics/mike-johnson-speaker-republican-final-floor-speech-20261215.html">AP via Philadelphia Inquirer, Dec 15</a>, <a href="https://www.deseret.com/politics/2026/12/15/speaker-johnson-gives-farewell-speech/">Deseret News, Dec 15</a>, <a href="https://abcnews.com/Politics/mike-johnson-mulls-political-future-ahead-final-floor/story?id=138934823">ABC News</a>, <a href="https://www.stripes.com/theaters/us/2026-12-15/house-procedural-vote-defense-bill-fails-23770812.html">Stars and Stripes, Dec 15</a>, <a href="https://www.axios.com/2026/12/15/mike-johnson-ndaa-failed-rule-vote-gop-revolt">Axios, Dec 15</a>, <a href="https://www.huffpost.com/entry/mike-johnson-final-floor-speech-farewell_n_6b215c35e4b00ca103278650">HuffPost (opinion)</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">Supreme Court</span>
+          <h2 class="story-headline">The Supreme Court declines to step into a Washington state teenager&rsquo;s lawsuit over transgender athletes in girls&rsquo; sports</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Tuesday the justices turned down a request to intervene in a lawsuit brought by a teenage girl over Washington state&rsquo;s rules letting transgender students take part in girls&rsquo; sports, according to the Associated Press. The order does not decide the underlying legal question. It leaves the case in the lower courts.</p>
+          <p>The state has a parallel fight. Washington voters recently approved a ballot measure barring transgender athletes from girls&rsquo; teams. A Seattle judge has blocked it from taking effect because it requires students to provide medical proof of their sex. The Court is already handling other cases on transgender rights this term, including a Dec. 7 argument over whether parents can challenge a law on runaway transgender minors.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window piece turned up at Mother Jones, Vox, Slate or Guardian Opinion. Advocates for transgender students are likely to call the denial a narrow, temporary reprieve, not a signal on the merits. They have long argued that measures requiring medical proof of sex invade the privacy of every girl who plays sports.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window piece turned up at National Review, The Dispatch, Reason or the WSJ editorial page. The conservative position on record is that fairness and safety in girls&rsquo; sports justify sex-based teams. Conservatives tend to read refusals like this one as the Court waiting for a cleaner case, not rejecting the claim.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.koin.com/news/politics/ap-supreme-court-declines-to-intervene-in-washington-state-girls-lawsuit-over-trans-athlete-rules/">AP via KOIN, Dec 15</a>, <a href="https://www.kmbc.com/article/seattle-trans-athlete-girls-wrestling-lawsuit/74713982">AP via KMBC</a>, <a href="https://www.washingtonpost.com/politics/2026/12/07/supreme-court-wrestles-with-parents-right-challenge-law-involving-runaway-trans-minors/">Washington Post (Dec 7 argument, background)</a> <em>(Read through search excerpts; the Left and Right takes are positions on record, not in-window columns.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+  <!-- ===================== FOREIGN AFFAIRS ===================== -->
+  <section id="foreign-affairs">
+    <div class="section-header"><span class="section-label">Foreign Affairs</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Ukraine &middot; Diplomacy</span>
+          <h2 class="story-headline">Zelensky tells Reuters he would step aside and not run again if it ended the war, and says he turned down Trump&rsquo;s urging to go to Moscow</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>In an exclusive interview with Reuters on Tuesday, Ukrainian President Volodymyr Zelensky said he was ready to give up office and not seek re-election if that would help end the war. He said any election would need a ceasefire of at least 60 to 90 days, and he still wants security guarantees backed by the United States. Ukraine&rsquo;s martial law bars elections in wartime, and Reuters notes that occupation and mass displacement would make a vote very hard to organize. Zelensky also said Trump had urged him in a recent call to travel to Moscow and negotiate directly with Vladimir Putin, and that he declined. Reports differ on whether the call came last Friday or earlier in the week.</p>
+          <p><strong>Analysis:</strong> The offer is aimed squarely at Putin&rsquo;s argument, repeated at the G20 in Miami, that Kyiv needs a &ldquo;legitimate&rdquo; government before any treaty can be signed. Zelensky called that an excuse. Asked about the offer, Trump replied, &ldquo;Well, then he should do it.&rdquo; Reports did not say whether a ceasefire alone or a signed settlement would trigger Zelensky&rsquo;s exit. Ukrainian negotiators were also due to meet U.S. envoys Steve Witkoff and Jared Kushner during a large prisoner-of-war exchange.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.yahoo.com/news/articles/exclusive-zelenskiy-says-ready-step-203718896.html">Reuters (exclusive) via Yahoo</a>, <a href="https://www.staradvertiser.com/2026/12/15/breaking-news/zelenskyy-says-he-would-step-down-if-it-helped-end-war/">AP via Star-Advertiser, Dec 15</a>, <a href="https://abc.net.au/news/2026-12-16/volodymyr-zelenskyy-willing-to-step-down/107505300">ABC (Australia), Dec 16</a>, <a href="https://www.koreatimes.co.kr/world/20261216/zelenskyy-says-he-is-ready-to-step-down-if-russia-stops-the-war">Korea Times, Dec 16</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Israel &middot; European Union</span>
+          <h2 class="story-headline">EU foreign-policy chief Kaja Kallas visits Jerusalem to seek a reset with Israel&rsquo;s new government, and Foreign Minister Yair Lapid promises action on settler violence</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Kallas met Yair Lapid, foreign minister in Israel&rsquo;s newly formed government, in Jerusalem on Tuesday. She said she saw a chance to put EU&ndash;Israel relations on a new footing because the new government &ldquo;wants change&rdquo; from the policies of its predecessor. Lapid acknowledged what he called legitimate criticism of violence by &ldquo;extremist&rdquo; settlers against Palestinians in the West Bank and said Israel would crack down on it. Kallas also raised humanitarian conditions in Gaza and the implementation of the Gaza peace plan.</p>
+          <p><strong>Analysis:</strong> EU member states agreed to explore a reset, but several ministers tied any easing of sanctions or warmer trade ties to concrete policy changes, not new rhetoric. Kallas arrived without new sanctions. That is an incentive-first approach that tests whether the post-Netanyahu coalition will act on settlements and Gaza aid. It is a sharp change for a relationship in which Netanyahu&rsquo;s government publicly attacked Kallas over Gaza.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.aljazeera.com/news/2026/12/15/eu-and-israel-to-reset-ties-kallas-says-new-government-wants-change">Al Jazeera, Dec 15</a>, <a href="https://sg.news.yahoo.com/latest-news-bulletin-december-15th-170026468.html">Reuters/Euronews bulletin, Dec 15</a>, <a href="https://www.jpost.com/israel-news/politics-and-diplomacy/article-918256">Jerusalem Post</a>, <a href="https://www.israelhayom.com/2026/12/16/israels-faces-opportunity-to-rebuild-ties-with-europe/">Israel Hayom, Dec 16</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+  <!-- ===================== SCIENCE / TECH / ENERGY / CLIMATE ===================== -->
+  <section id="science-tech">
+    <div class="section-header"><span class="section-label">Science, Tech, Energy &amp; Climate</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Tech &middot; Cybersecurity</span>
+          <h2 class="story-headline">Hackers exploit a critical Microsoft IIS flaw to break into NASA, the Energy Department and roughly 80 government bodies, Reuters reports</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Attackers are exploiting a critical, newly patched flaw in Microsoft&rsquo;s Internet Information Services (IIS) web server software against federal, state and local government systems, according to the AP. Reuters reviewed data from security firms and found NASA, the Department of Energy, the Patent Office, the National Park Service and nearly 80 other government bodies among the breached domains. It could not determine how serious the intrusions were. The flaw, tracked as CVE-2026-142748 and rated 9.8 out of 10, lets an attacker run code without logging in on IIS servers running classic ASP.NET on the .NET Framework. Microsoft fixed it in its Dec. 8 Patch Tuesday release. The security firm SOCRadar saw the first attempts to exploit it about 13 hours later.</p>
+          <p>CISA listed the bug as actively exploited and ordered civilian agencies to patch by Dec. 12. Microsoft issued an emergency fix on Dec. 10 for a second IIS flaw that is also being exploited. CISA did not answer Reuters&rsquo; questions, and the FBI declined to comment. Some outlets say a Chinese-speaking group used an AI-assisted attack tool, but no official source has confirmed that.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.business-standard.com/technology/tech-news/hackers-exploit-microsoft-software-flaw-to-target-us-govt-agencies-126121500089_1.html">AP via Business Standard, Dec 15</a>, <a href="https://www.sciencetimes.com/articles/63052/20261215/nasa-nearly-80-us-government-agencies-targeted-new-ai-powered-hacking-wave.htm">Science Times (citing Reuters), Dec 15</a>, <a href="https://www.cybersecuritydive.com/news/microsoft-vulnerability-besieged-system-IIS/877080/">Cybersecurity Dive</a> <em>(Reuters original not reachable; read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Electrification &middot; Autonomy</span>
+          <h2 class="story-headline">EU member states approve Tesla&rsquo;s driver-assist system across the bloc after Tesla agrees to rename it and accept a speed cap</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>At a twice-delayed meeting of the EU&rsquo;s vehicle type-approval committee on Tuesday, member states voted to approve &ldquo;Tesla Assisted Driving&rdquo; in all 27 countries. In the U.S. the system is sold as &ldquo;Full Self-Driving (Supervised).&rdquo; Electrek reports Tesla accepted the European name and a 10% speed cap to win approval. Passage needed a qualified majority: at least 15 states representing at least 65% of the EU&rsquo;s population.</p>
+          <p>Owners in markets such as Germany, France, Spain and Poland still have to wait for the European Commission to publish the decision before the feature can be switched on. Tesla shares rose on the news, between 2.5% and about 4% depending on when they were measured. The approval is a first EU-wide clearance for a supervised, hands-on driving system of this kind.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://electrek.co/2026/12/15/tesla-assisted-driving-fsd-eu-approval-vote/">Electrek, Dec 15</a>, <a href="https://theinference.org/article/eu-member-states-vote-to-approve-tesla-s-assisted-driving-across-the-bloc">The Inference</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Energy &middot; Oil Markets</span>
+          <h2 class="story-headline">Oil slips toward four-month lows as expectations of a 2027 glut outweigh a more than 10% drop in Saudi output and continuing tanker attacks near Hormuz</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Crude prices edged lower on Tuesday. CNBC put Brent&rsquo;s settlement at $83.17 a barrel. Both Brent and U.S. crude were near the lows since early August they hit last week. OPEC data showed Saudi Arabia&rsquo;s output fell by more than 10% in November, and attacks on tankers around the Strait of Hormuz went into a second month. Neither was enough to push prices up.</p>
+          <p>Traders are focused on 2027. Last week the International Energy Agency cut its forecast for next year&rsquo;s surplus by more than a third, but the market still expects supply growth to outpace demand. One analyst described a &ldquo;palpable perception&rdquo; that global inventories will build next year. For energy policy, the result is that Gulf war risk is no longer setting the price. Expected oversupply is.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.cnbc.com/2026/12/15/oil-price-today-wti-brent-hormuz.html">CNBC, Dec 15</a>, <a href="https://www.rte.ie/news/business/2026/1215/1602990-world-oil-prices/">RT&Eacute; (Reuters), Dec 15</a>, <a href="https://tribune.com.pk/story/2645691/oil-little-changed-on-surplus-concerns-even-as-saudi-arabia-cuts-output">Reuters via Express Tribune</a>, <a href="https://energynow.com/2026/12/oil-prices-edge-lower-as-global-supply-surplus-concerns-outweigh-saudi-production-cuts/">EnergyNow</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Biomedicine &middot; FDA</span>
+          <h2 class="story-headline">FDA approves Novartis&rsquo;s ianalumab (Khondaya), the first targeted treatment for severe Sj&ouml;gren&rsquo;s disease</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>The FDA on Tuesday approved ianalumab-bdux, sold as Khondaya, for adults with severe Sj&ouml;gren&rsquo;s disease. Sj&ouml;gren&rsquo;s is a chronic autoimmune disorder best known for dry eyes and mouth, but it can also damage joints, nerves and organs. Until now, treatment has largely meant easing symptoms, with nothing that targets the underlying immune attack. Ianalumab is a fully human monoclonal antibody that depletes B cells and blocks the BAFF receptor, a signal those cells depend on to survive.</p>
+          <p>Approval rests on two randomized, placebo-controlled phase 3 trials, NEPTUNUS-1 and NEPTUNUS-2. Both met their primary goal of reducing disease activity on the ESSDAI scale at 48 weeks. The label notes that a benefit was not shown in patients with moderate disease, which is why the approval covers severe cases only. Novartis says the drug will be available in the coming weeks.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.fda.gov/news-events/press-announcements/fda-approves-first-treatment-severe-sjogrens-disease-chronic-autoimmune-condition">FDA press announcement</a>, <a href="https://www.healio.com/news/rheumatology/20261215/fda-approves-ianalumab-as-first-targeted-therapy-for-sjgrens-disease">Healio, Dec 15</a>, <a href="https://www.ajmc.com/view/fda-approves-ianalumab-first-treatment-for-severe-sj-gren-disease">AJMC</a> <em>(STAT coverage not found; read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+  <!-- ===================== SPORTS ===================== -->
+  <section id="sports">
+    <div class="section-header"><span class="section-label">Sports</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">English Football &middot; Carabao Cup</span>
+          <h2 class="story-headline">Man City 5&ndash;0 Bradford: Rayan Cherki scores one and sets up three as 10-man Bradford are swept aside in the first League Cup quarter-final</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Manchester City reached the Carabao Cup semi-finals with a comfortable win over League One Bradford City at the Etihad on Tuesday. Nico O&rsquo;Reilly headed in a Cherki corner early on. Seven minutes later Bradford&rsquo;s Matthew Pennington was sent off for tripping Antoine Semenyo. Cherki, dropped last month over his attitude in training, scored once and assisted three times. Reports differ on who scored City&rsquo;s other goals. Manager Enzo Maresca praised his side&rsquo;s professionalism and said the focus was simply on reaching the last four.</p>
+          <p>The other quarter-finals: Crystal Palace host Sunderland and Liverpool host Bournemouth tonight, and Fleetwood Town, who knocked out Arsenal on penalties in the last round, host Everton on Thursday. The semi-final draw follows that tie.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://sports.yahoo.com/soccer/articles/city-reach-carabao-cup-semi-215500419.html">Yahoo Sports (match report)</a>, <a href="https://sports.yahoo.com/soccer/articles/maresca-praises-professionalism-manchester-city-080700596.html">Yahoo Sports (Maresca reaction)</a>, <a href="https://en.tempo.co/read/2125760/manchester-city-reach-carabao-cup-semifinals-after-5-0-win-over-bradford">Tempo</a>, <a href="https://www.efl.com/news/2026/december/15/how-to-watch-every-carabao-cup-quarter-final-game-on-sky-sports-this-week/">EFL, Dec 15</a> <em>(BBC Sport page not reachable; read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Arsenal</span>
+          <h2 class="story-headline">Jurrien Timber signs a new long-term deal, reportedly to 2031, days after Declan Rice&rsquo;s extension, as Saka looks set to miss Sunday&rsquo;s visit of Manchester United</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Arsenal confirmed on Wednesday that Jurrien Timber has signed a new contract. Arseblog News reports it reportedly keeps the Dutch defender at the club until 2031, replacing a deal that ran to 2028. The club did not publish the length, and outlets differ on whether it is a five-year deal or four and a half years. Timber has made 111 appearances for the Gunners, with 8 goals and 11 assists. The blog&rsquo;s view is that keeping one of the squad&rsquo;s most versatile defenders signed long term matters during a title race. It follows Declan Rice&rsquo;s own long-term extension.</p>
+          <p>On team news, Arsenal outlets published on Tuesday and Wednesday agree that Bukayo Saka (quad) is very unlikely to face Manchester United at the Emirates on Sunday, and Mart&iacute;n Zubimendi is available again. Arsenal&rsquo;s Women&rsquo;s team drew Southampton away in the Women&rsquo;s FA Cup fourth round. <em>(The Athletic&rsquo;s Arsenal desk could not be reached; its reporting is cited secondhand for the 2031 date.)</em></p>
+        </div>
+        <div class="sources">Sources: <a href="https://arseblog.news/2026/12/confirmed-jurrien-timber-signs-arsenal-contract-extension/">Arseblog News &ndash; Timber extension</a>, <a href="https://www.skysports.com/football/news/13624377/arsenals-jurrien-timber-signs-new-contract-as-defender-commits-to-deal-until-2031-with-gunners">Sky Sports</a>, <a href="https://www.caughtoffside.com/2026/12/16/arsenal-confirm-new-jurrien-timber-contract/">CaughtOffside, Dec 16</a>, <a href="https://strettynews.com/2026/12/16/saka-set-to-miss-united-clash-as-arteta-says-winger-is-a-week-or-10-days-from-training/">Strettynews, Dec 16</a>, <a href="https://readarsenal.com/2026/12/15/bukayo-saka-reportedly-set-to-miss-manchester-united-game-as-arteta-gives/">ReadArsenal, Dec 15</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">NBA</span>
+          <h2 class="story-headline">Spurs 117&ndash;113 Cavaliers: Victor Wembanyama scores 39, takes over late, and San Antonio wins a fifth straight to reach 22&ndash;5</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Wembanyama scored 39 points in Cleveland on Tuesday, most of them in a decisive fourth quarter. ESPN&rsquo;s recap says 19 came in the final period, while the AP account on NBA.com says 29. Stephon Castle added 23 points and a season-high 14 assists. The Spurs have won five in a row and are 22&ndash;5. Cleveland fell to 10&ndash;16.</p>
+          <p>In Portland, Nikola Joki&#263; scored 30 points before he was ejected in the fourth quarter after a clash with Ja Morant, and Denver won 120&ndash;111. Jamal Murray added 20 points, Deni Avdija led Portland with 25, and the Trail Blazers have now lost four straight.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.espn.com/nba/recap/_/gameId/401910115">ESPN recap (Dec 15, 2026)</a>, <a href="https://www.nba.com/game/sas-vs-cle-0022600366">NBA.com (AP)</a>, <a href="https://nba.com/game/0022600367-nuggets-vs-blazers-portland-or-12-15-2026">NBA.com &ndash; Nuggets at Blazers</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+<!-- MORNING:END -->
+
+
+  <footer class="colophon">
+    <div>Tailored News &middot; A personal front page</div>
+    <div>Facts from Tier-1 wire/news desks; Left/Right takes synthesized from opinion outlets and never used to select stories.</div>
+    <div><a href="history-and-ideas.html">History &amp; Ideas &rarr;</a></div>
+  </footer>
+
+</main>
+
+<script>
+  /* Theme toggle: overrides prefers-color-scheme and persists the choice. */
+  (function () {
+    var btn = document.querySelector('.theme-toggle');
+    var label = btn.querySelector('.theme-toggle-label');
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    function current() {
+      var explicit = document.documentElement.getAttribute('data-theme');
+      return explicit || (mq.matches ? 'dark' : 'light');
+    }
+    function sync() { label.textContent = current() === 'dark' ? 'Dark' : 'Light'; }
+    btn.addEventListener('click', function () {
+      var next = current() === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('brief-theme', next); } catch (e) {}
+      sync();
+    });
+    mq.addEventListener('change', sync);
+    sync();
+  })();
+</script>
+</body>
+</html>
