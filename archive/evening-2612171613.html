@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tailored News — Daily Brief</title>
+<script>
+  /* Set the reader's saved theme before first paint (no flash). */
+  try { var t = localStorage.getItem('brief-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+</script>
+<style>
+  /* ============================================================
+     TAILORED NEWS — canonical template (design handoff v1)
+     Self-contained: system fonts, inline CSS, no dependencies.
+     ============================================================ */
+  :root {
+    --paper:        #f4efe4;
+    --paper-raised: #faf6ec;
+    --ink:          #211c15;
+    --ink-soft:     #57503f;
+    --ink-faint:    #8a8272;
+    --rule:         #ddd4c0;
+    --rule-soft:    #e7dfce;
+    --accent:       #9a4a2f;   /* muted sienna — links, dividers */
+    --take-left:    #5a6b7a;   /* cool slate edge */
+    --take-right:   #8a7350;   /* warm stone edge */
+    --take-left-bg:  #eef0ef;
+    --take-right-bg: #f3ede1;
+
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua",
+             Georgia, Cambria, "Times New Roman", Times, serif;
+    --mono:  ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas,
+             "Liberation Mono", monospace;
+
+    --measure: 34rem;
+    --pad: clamp(1.25rem, 5vw, 2.5rem);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper:#17140f; --paper-raised:#201c15; --ink:#ece5d6; --ink-soft:#b3aa96;
+      --ink-faint:#7c7361; --rule:#3a3427; --rule-soft:#2c281f; --accent:#d68a5f;
+      --take-left:#7f92a3; --take-right:#b39a6f; --take-left-bg:#1c1f22; --take-right-bg:#221d13;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper:#17140f; --paper-raised:#201c15; --ink:#ece5d6; --ink-soft:#b3aa96;
+    --ink-faint:#7c7361; --rule:#3a3427; --rule-soft:#2c281f; --accent:#d68a5f;
+    --take-left:#7f92a3; --take-right:#b39a6f; --take-left-bg:#1c1f22; --take-right-bg:#221d13;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: var(--serif); font-size: 1.125rem; line-height: 1.62;
+    text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased;
+    font-feature-settings: "kern" 1, "liga" 1;
+  }
+  .page { max-width: calc(var(--measure) + var(--pad) * 2); margin: 0 auto; padding: 0 var(--pad) 5rem; }
+
+  /* ---------- Masthead ---------- */
+  .masthead { text-align: center; padding: 2.75rem 0 1.5rem; }
+  .masthead-title { font-size: clamp(2.5rem, 11vw, 4rem); line-height: 0.95; font-weight: 700; letter-spacing: 0.01em; margin: 0; }
+  .masthead-rule { border: 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); height: 4px; margin: 1.25rem auto 0; }
+  .masthead-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; margin-top: 0.75rem; font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-faint); }
+  .masthead-date { white-space: nowrap; }
+  .masthead-link { color: var(--accent); text-decoration: none; border-bottom: 1px solid transparent; white-space: nowrap; transition: border-color 0.15s; }
+  .masthead-link:hover { border-bottom-color: var(--accent); }
+
+  /* ---------- Edition band (Evening / Morning dividers) ---------- */
+  .edition-band { text-align: center; margin: 1.25rem 0 2.5rem; }
+  .edition-band .kick { display: block; font-family: var(--mono); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); }
+  .edition-band .big { display: block; font-size: 1.7rem; font-weight: 700; letter-spacing: -0.01em; margin-top: 0.3rem; }
+  .edition-band .when { display: block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-top: 0.4rem; }
+  .edition-band .barred { display: flex; align-items: center; gap: 1rem; justify-content: center; }
+  .edition-band .barred::before, .edition-band .barred::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+  .edition-return { margin-top: 3.5rem; padding-top: 1.5rem; border-top: 4px double var(--rule); text-align: center; font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); }
+
+  /* ---------- Section ---------- */
+  .section { margin-top: 3.25rem; }
+  .section-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+  .section-label { font-family: var(--mono); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); white-space: nowrap; }
+  .section-header::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+
+  /* ---------- Story ---------- */
+  .story { border-top: 1px solid var(--rule-soft); padding: 0.35rem 0; }
+  .story:first-of-type { border-top: 0; }
+  .story > summary { list-style: none; cursor: pointer; padding: 0.9rem 0; display: grid; grid-template-columns: 1fr auto; align-items: start; gap: 1rem; }
+  .story > summary::-webkit-details-marker { display: none; }
+  .story-headline { font-size: clamp(1.4rem, 5vw, 1.7rem); line-height: 1.18; font-weight: 600; letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+  .story-kicker { display: block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 0.45rem; }
+  .story-toggle { font-family: var(--mono); font-size: 1.4rem; line-height: 1; color: var(--ink-faint); margin-top: 0.15rem; transition: transform 0.2s ease; user-select: none; }
+  .story[open] .story-toggle { transform: rotate(45deg); }
+  .story-body { padding-bottom: 1.5rem; }
+  .story-body p { margin: 0 0 1rem; }
+  .story-body p:last-child { margin-bottom: 0; }
+  .facts { color: var(--ink); }
+  .sources { font-family: var(--mono); font-size: 0.64rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-faint); margin-top: 1.1rem; padding-top: 0.6rem; border-top: 1px dashed var(--rule); }
+  .sources a { color: var(--accent); text-decoration: none; }
+
+  /* ---------- Takes ---------- */
+  .takes { margin-top: 1.4rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
+  @media (max-width: 33rem) { .takes { grid-template-columns: 1fr; } }
+  .take { padding: 0.9rem 1.1rem; border-radius: 2px; font-size: 1rem; line-height: 1.55; }
+  .take p { margin: 0 0 0.7rem; }
+  .take p:last-child { margin-bottom: 0; }
+  .take-label { display: block; font-family: var(--mono); font-size: 0.64rem; font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; color: var(--ink-soft); }
+  .take--left { background: var(--take-left-bg); border-left: 2px solid var(--take-left); }
+  .take--left .take-label { color: var(--take-left); }
+  .take--right { background: var(--take-right-bg); border-left: 2px solid var(--take-right); }
+  .take--right .take-label { color: var(--take-right); }
+
+  /* ---------- Columnist aside ---------- */
+  .columnist { margin-top: 1.4rem; padding-left: 1.1rem; border-left: 1px solid var(--rule); font-style: italic; color: var(--ink-soft); font-size: 1rem; line-height: 1.55; }
+  .columnist p { margin: 0; }
+  .columnist-byline { display: block; font-family: var(--mono); font-style: normal; font-size: 0.64rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 0.4rem; }
+
+  /* ---------- Footer ---------- */
+  .colophon { margin-top: 4rem; padding-top: 1.5rem; border-top: 4px double var(--rule); font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-faint); text-align: center; line-height: 1.8; }
+  .colophon a { color: var(--accent); text-decoration: none; }
+
+  @media (min-width: 720px) { body { font-size: 1.1875rem; } }
+
+  /* ---------- Theme toggle ---------- */
+  .theme-toggle { position: fixed; top: 0.9rem; right: 0.9rem; z-index: 20; display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.8rem; font-family: var(--mono); font-size: 0.62rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); background: var(--paper-raised); border: 1px solid var(--rule); border-radius: 999px; line-height: 1; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: color 0.15s, border-color 0.15s; }
+  .theme-toggle:hover { color: var(--accent); border-color: var(--accent); }
+  .theme-toggle-dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; border: 1px solid currentColor; background: linear-gradient(90deg, currentColor 0 50%, transparent 50% 100%); }
+</style>
+</head>
+<body>
+
+  <button class="theme-toggle" type="button" aria-label="Toggle light or dark theme">
+    <span class="theme-toggle-dot" aria-hidden="true"></span>
+    <span class="theme-toggle-label">Light</span>
+  </button>
+
+<main class="page">
+
+  <!-- ===================== MASTHEAD ===================== -->
+  <header class="masthead">
+    <h1 class="masthead-title">Tailored News</h1>
+    <hr class="masthead-rule">
+    <div class="masthead-meta">
+      <span class="masthead-date">Thursday, December 17, 2026</span>
+      <a class="masthead-link" href="history-and-ideas.html">This week in History &amp; Ideas &rarr;</a>
+    </div>
+  </header>
+<!-- EVENING:SLOT:START -->
+<div class="edition-band"><span class="kick">The Evening Edition</span><span class="big">Evening Briefing</span><span class="when">Updated Thursday, December 17, 2026</span></div>
+
+<section class="section" id="evening-politics"><div class="section-header"><span class="section-label">Politics &amp; Current Events</span></div>
+
+    <details class="story story--politics" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Congress &middot; Epstein Files &middot; Veto Override</span>
+          <h2 class="story-headline">Congress overrides Trump&rsquo;s Epstein veto, 415&ndash;5 in the House and 98&ndash;1 in the Senate, and the Justice Department says it will fight the new law in court</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Less than a day after President Trump&rsquo;s last-minute veto, both Republican-led chambers overrode it on Thursday. The House voted 415&ndash;5, and Speaker Mike Johnson, who had called the bill &ldquo;bad,&rdquo; voted to override. The Senate followed hours later, 98&ndash;1, with Sen. Tommy Tuberville (R-Ala.) the only no vote. The Epstein Files Transparency Act II is now law without the president&rsquo;s signature. It lets Epstein survivors, members of Congress and state attorneys general sue the Justice Department over records it withheld after the first disclosure law. Axios calls it the first successful override of a Trump veto in his second term. CBS notes it is the second in either of his terms.</p>
+          <p>Trump maintains the law is unconstitutional and said he would veto it again if it were resubmitted. Attorney General Todd Blanche said the department will challenge &ldquo;parts of the statute&rdquo; in court, so the fight now moves from Congress to the courts. Separately, an Epstein survivor has already sued in Washington, D.C., to force the release of withheld files.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window opinion column could be verified at Vox, Slate or Guardian Opinion. Mother Jones covered the override as news. The left&rsquo;s argument on record is that a near-unanimous Congress has rejected the president&rsquo;s privacy and separation-of-powers rationale. The Justice Department&rsquo;s plan to sue over the law, it argues, shows the administration is still fighting disclosure.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>National Review&rsquo;s Morning Jolt ran under the headline &ldquo;Trump&rsquo;s Self-Destructive Veto of the Epstein Bill.&rdquo; Its argument, as the headline puts it, is that the veto was a self-inflicted wound that turned a near-unanimous bill into a public rebuke. Reason covered Trump&rsquo;s &ldquo;I will veto again&rdquo; threat. <em>Intra-right, anti-Trump:</em> The Bulwark (&ldquo;Epstein Will Haunt Trump Until the End of Time&rdquo;) treats the override as proof the story can&rsquo;t be contained. <em>(Pieces read through search excerpts only; the full text could not be fetched.)</em></p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.npr.org/2026/12/17/nx-s1-6083878/donald-trump-jeffrey-epstein-transparency">NPR, Dec 17</a>, <a href="https://www.washingtonpost.com/politics/2026/12/17/house-votes-override-trumps-veto-epstein-bill-stunning-rebuke/">Washington Post, Dec 17</a>, <a href="https://www.axios.com/2026/12/17/trump-veto-override-epstein-house-congress">Axios, Dec 17</a>, <a href="https://www.cnbc.com/2026/12/17/trump-vetoes-epstein-files-bill.html">CNBC, Dec 17</a>, <a href="https://www.cbsnews.com/news/epstein-bill-house-overrides-trump-veto/">CBS News</a>, <a href="https://www.nationalreview.com/the-morning-jolt/trump-s-self-destructive-epstein-bill-veto">National Review</a>, <a href="https://reason.com/2026/12/17/congress-overrides-trumps-veto-on-new-epstein-files-release/">Reason, Dec 17</a>, <a href="https://www.thebulwark.com/p/jeffrey-epstein-will-haunt-trump-until-the-end-of-time-past-present-future">The Bulwark</a> <em>(partial: read through search excerpts)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">Senate &middot; Export Controls &middot; China</span>
+          <h2 class="story-headline">Lutnick tells senators it&rsquo;s &ldquo;just not fair&rdquo; to blame him for the Nvidia smuggling scandal, points to Bessent and Greer, and draws a call to resign</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>In a combative Senate Banking Committee hearing on Thursday, Commerce Secretary Howard Lutnick defended how he handled Nvidia chips that were smuggled to China through Megaspeed, the Singapore data-center firm. Senators pressed him on why Commerce added Megaspeed to the Entity List only last month. Lutnick argued that Nvidia&rsquo;s own internal &ldquo;no-sale&rdquo; list was &ldquo;effectively the same.&rdquo; Critics answered that the Entity List requires a federal license for every exporter, not just Nvidia. Lutnick blamed Treasury Secretary Scott Bessent and U.S. Trade Representative Jamieson Greer for delaying export restrictions. He denied CBS News reporting that he stalled smuggling investigations and said he did not believe CEO Jensen Huang knew of the smuggling. He also said he expects Megaspeed executive Alice Huang and an associate to be indicted, but gave no timeline.</p>
+          <p>Members of both parties were critical. Sen. Elizabeth Warren asked whether his family&rsquo;s former firm, Cantor Fitzgerald, benefits from Nvidia, which he denied, and Sen. Andy Kim (D-N.J.) called on him to resign. NBC News reports senators left frustrated while Wall Street was relieved. Accounts differ on one point. NPR reports Lutnick said Huang should not be indicted but should be investigated &ldquo;if there is reason to.&rdquo; Former Commerce officials disputed parts of his testimony.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window column was found at Mother Jones, Vox, Slate or Guardian Opinion. Democrats on the record, led by Kim and Warren, call the episode a national-security failure made worse by conflicts of interest, and say Lutnick should go.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window piece turned up at National Review, The Dispatch or the WSJ editorial page. Republican senators on the panel joined the bipartisan grilling. <em>Intra-right, anti-Trump:</em> The Bulwark (&ldquo;Who&rsquo;s Left Holding the Bag When MAGA Collapses?&rdquo;) groups the chip scandal with the Epstein veto as signs of a plutocratic turn in the administration.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.npr.org/2026/12/17/nx-s1-6078568/takeaways-lutnick-commerce-senate-nvidia">NPR, Dec 17</a>, <a href="https://www.cnbc.com/2026/12/17/howard-lutnick-testimony-live-updates.html">CNBC, Dec 17</a>, <a href="https://time.com/article/2026/12/17/howard-lutnick-senate-testimony-nvidia-chip-diversions-to-china/">Time, Dec 17</a>, <a href="https://www.nbcnews.com/business/economy/lutnick-senate-nvidia-bessent-greer-wall-street-rcna615190">NBC News</a>, <a href="https://www.cbsnews.com/live-updates/howard-lutnick-senate-hearing-nvidia-chips-jensen-huang/">CBS News</a>, <a href="https://www.thebulwark.com/p/whos-left-holding-the-bag-when-maga-collapses-vance-plutocrat-populist-trump-epstein-veto-lutnick-chips-zhao-corruption">The Bulwark</a> <em>(partial: read through search excerpts)</em></div>
+      </div>
+    </details>
+
+</section>
+
+<section class="section" id="evening-foreign"><div class="section-header"><span class="section-label">Global Affairs</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Iran &middot; Strait of Hormuz &middot; Oil</span>
+          <h2 class="story-headline">Iran hits at least eight tankers in 24 hours, a one-day record for the war, as it tries to break the US blockade</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Maritime security sources told Reuters on Thursday that Iran struck at least eight oil tankers across the region in 24 hours, the most in a single day since the war began. Reuters&rsquo; own analysis found six of the eight were carrying crude. Iran&rsquo;s Revolutionary Guards said two tankers exploded and caught fire after hitting naval mines in the eastern strait during oil transfers. The Guards described this as part of a &ldquo;new phase&rdquo; of managing traffic through Hormuz. Reuters could not independently verify the mine claims. The attacks appear aimed at vessels Gulf producers use to move oil through channels on the Omani side for open-water transfers under US air cover.</p>
+          <p><em>Analysis:</em> Tehran says it will not reopen the waterway until Washington ends its naval blockade, and it is now going after the workaround routes that have kept Gulf oil moving. Shipping-analytics firm Windward said tankers were still passing through on Wednesday. Whether that continues is the question to watch, because insurers and shipowners, not navies, decide if the strait functionally closes.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.usnews.com/news/world/articles/2026-12-17/iran-says-two-tankers-hit-mines-during-oil-transfers-as-part-of-new-hormuz-management-phase">Reuters via U.S. News, Dec 17</a>, <a href="https://theprint.in/world/iran-hits-at-least-eight-oil-tankers-in-a-day-sources-say/3129683/">Reuters via ThePrint</a>, <a href="https://www.aljazeera.com/news/2026/12/16/iran-says-it-has-begun-to-break-the-us-naval-blockade-what-are-its-options">Al Jazeera, Dec 16</a> <em>(partial: read through search excerpts)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Philippines &middot; Impeachment</span>
+          <h2 class="story-headline">The Philippine Senate convicts Vice President Sara Duterte, removing her and barring the 2028 front-runner from public office</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Sitting as an impeachment court on Thursday, the Philippine Senate convicted Vice President Sara Duterte on the article charging unexplained wealth. The case also covered incomplete asset disclosures and failure to divest from business interests. Most outlets give the vote as 15&ndash;4 with one abstention, one more than the 14 needed; Manila Bulletin reports it as 15&ndash;1&ndash;4. The verdict removes her from office and bars her from ever holding public office. Majority Leader Migz Zubiri cast the decisive 14th vote despite appeals to acquit, while Sens. Imee Marcos and Bong Go voted to acquit.</p>
+          <p><em>Analysis:</em> The ruling removes the leading contender for the 2028 presidential election and deepens the Marcos&ndash;Duterte rupture. Her lawyers are contesting how the Senate set the vote threshold, even though the Supreme Court, voting 9&ndash;5 en banc, has already rejected petitions challenging it. Expect a renewed court fight and street mobilization by Duterte loyalists in Mindanao.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.washingtonpost.com/world/2026/12/17/sara-duterte-convicted-philippines-impeachment-trial/">Washington Post, Dec 17</a>, <a href="https://mb.com.ph/2026/12/17/guilty-sara-dutertes-political-future-collapses-in-historic-senate-impeachment-court-verdict">Manila Bulletin, Dec 17</a>, <a href="https://www.pna.gov.ph/article/senate-court-convicts-vp-sara-bars-her-from-public-office">Philippine News Agency</a> <em>(partial: read through search excerpts)</em></div>
+      </div>
+    </details>
+
+</section>
+
+<div class="edition-return">Earlier today — the Morning Brief ↓</div>
+<!-- EVENING:SLOT:END -->
+
+<!-- MORNING:START -->
+
+  <!-- ===================== POLITICS ===================== -->
+  <section id="politics">
+    <div class="section-header"><span class="section-label">Politics &amp; Current Events</span></div>
+
+    <details class="story story--politics" open>
+      <summary>
+        <div>
+          <span class="story-kicker">White House &middot; Congress &middot; Epstein Files</span>
+          <h2 class="story-headline">Trump vetoes the second Epstein files bill minutes before it would have become law, and the House schedules an override vote for Thursday morning</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Late Wednesday, minutes before the 10-day deadline would have made it law without his signature, President Trump vetoed the Epstein Files Transparency Act II. The bill would let Epstein survivors, state attorneys general and members of Congress go to court over records the Justice Department withholds. In his veto message Trump called it &ldquo;patently unconstitutional.&rdquo; He argued that it would put the privacy of victims and witnesses at risk and intrude on the executive branch&rsquo;s power to protect confidential information. HuffPost reports he also said Congress cannot make the executive share classified material with people who lack clearances. &ldquo;I cannot let the entire United States government spend another one or two years on Epstein,&rdquo; the statement said.</p>
+          <p>Soon after the veto, the House agreed by unanimous consent to take up an override on Thursday. Rep. Thomas Massie said debate would start at 9 a.m. with a vote right after. An override needs two-thirds of those voting in each chamber. The bill first passed the House 419&ndash;4, and some Republicans, including Sen. Tom Cotton, have urged an override. If it succeeds, it would be the first time Congress has overridden Trump in his second term. Even if the House acts, reports note that finding Senate floor time in the last days of the lame-duck session could be hard.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window column turned up at Mother Jones, Vox, Slate or Guardian Opinion. On the record, Democratic leaders including Chuck Schumer and Rep. Robert Garcia condemned the veto. Some lawmakers accused Trump of shielding himself rather than protecting victims. They point out that the bill passed almost unanimously, so the privacy rationale would have to outweigh the judgment of nearly the whole Congress.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window piece turned up at National Review, The Dispatch, Reason or the WSJ editorial page. The president&rsquo;s defense is a separation-of-powers argument: Congress should not be able to deputize outside parties to sue for classified or sensitive executive records. On the right, the split is plain. Massie and senators like Cotton are pushing the override, while leadership has so far left the timing to the House calendar.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.washingtonpost.com/politics/2026/12/16/trump-vetoes-epstein-files-disclosure-bill/">Washington Post, Dec 16</a>, <a href="https://www.cnbc.com/2026/12/17/trump-vetoes-epstein-files-bill.html">CNBC, Dec 17</a>, <a href="https://www.nbcnews.com/politics/justice-department/new-epstein-files-bill-set-become-law-trump-inaction-rcna614910">NBC News</a>, <a href="https://thehill.com/homenews/administration/6285690-trump-vetoes-epstein-files-act/">The Hill</a>, <a href="https://www.huffpost.com/entry/trump-vetoes-epstein-transparency-bill_n_6b2353cae4b0be1abaf0fa4f">HuffPost</a> <em>(Pages could not be fetched; read through search excerpts. The Left and Right takes summarize positions on record, not in-window columns.)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">Congress &middot; Surveillance &middot; Defense</span>
+          <h2 class="story-headline">The House passes a six-month Section 702 extension, 333&ndash;88, after a late bipartisan deal, but the defense bill fails for a third time</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Wednesday night the House voted 333&ndash;88 to extend FISA Section 702, the warrantless foreign-intelligence surveillance authority, to June 17, 2027. Leadership had wanted three years, then nine months. It settled on six months in a last-minute deal with Democrats. The deal requires an accounting of payments from the Judgment Fund, which covers federal legal settlements, and the declassification of a Foreign Intelligence Surveillance Court opinion. It does not add a warrant requirement for searches of Americans&rsquo; data, which the Freedom Caucus had demanded. A Rules Committee amendment to add one was voted down. Reports differ on the details: Roll Call describes it as a three-month renewal, and existing court certifications reportedly let collection continue to March 17, 2027 regardless.</p>
+          <p>Earlier the same night, the National Defense Authorization Act failed 205&ndash;216 under suspension of the rules, its third defeat this week after two failed rule votes. Democrats would not supply the two-thirds needed. The 702 bill now goes to the Senate. Majority Leader John Thune calls renewal a priority, but Sen. Mike Lee has vowed to use every procedural tool to block a version without a warrant requirement. Hopes for the defense bill now rest largely on the Senate&rsquo;s version, which includes a three-year 702 extension.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window column found. The Democratic leaders who supplied the votes argue that a short extension with new transparency terms beats a long, clean renewal. It also hands the big decisions to a Democratic Congress in January. Forty-three Democrats voted no, and the civil-liberties left still objects that any renewal without a warrant requirement leaves Americans&rsquo; communications open to search.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window piece turned up at National Review or The Dispatch. The right is split. The administration and security hawks say a warrant rule would cut off leads where agents have a tip but not probable cause. The Freedom Caucus and libertarian-leaning senators such as Lee and Rand Paul call a deal that renews &ldquo;warrantless spying&rdquo; with Democratic votes a betrayal, which is also the line from conservative outlets like the Daily Caller. Reason&rsquo;s long-standing libertarian position is to require a warrant.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.clickondetroit.com/news/politics/2026/12/17/house-approves-short-term-extension-of-divisive-national-security-surveillance-measure/">AP (via ClickOnDetroit), Dec 17</a>, <a href="https://www.rollcall.com/2026/12/16/house-passes-three-month-fisa-extension">Roll Call, Dec 16</a>, <a href="https://thehill.com/homenews/house/6286619-democrats-secure-fisa-extension-deal/">The Hill</a>, <a href="https://www.washingtonexaminer.com/news/house/4837181/house-passes-fisa-spy-program-extension/">Washington Examiner</a>, <a href="https://dailycaller.com/2026/12/16/house-ndaa-suspension-of-rules/">Daily Caller, Dec 16 (NDAA)</a>, <a href="https://dailycaller.com/2026/12/16/house-extends-section-702-warrantless-spying/">Daily Caller, Dec 16 (702)</a> <em>(Read through search excerpts. No Lawfare piece was found in the window. The Left and Right takes summarize positions on record.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+  <!-- ===================== FOREIGN AFFAIRS ===================== -->
+  <section id="foreign-affairs">
+    <div class="section-header"><span class="section-label">Foreign Affairs</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Iran &middot; Strait of Hormuz</span>
+          <h2 class="story-headline">Iran says four tankers are burning in Hormuz and declares a &ldquo;new phase of management&rdquo; of the strait as it moves to challenge the US blockade</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Reuters reported on Wednesday that Iran&rsquo;s Revolutionary Guards said four oil tankers were on fire in the Strait of Hormuz, and that the Guards declared a &ldquo;new phase of management&rdquo; of the waterway. Reuters could not verify the claim. Iran has repeatedly described such incidents as ships hitting naval mines. The Financial Times counted at least nine vessels hit in and around the strait between Dec. 13 and 16, and Reuters reports attacks spreading to Iraqi waters in the northern Gulf and to the Gulf of Aden. Brent crude rose about 3.6%, to roughly $86 a barrel.</p>
+          <p>The escalation follows statements on Monday and Tuesday by Mohsen Rezaei, secretary of Iran&rsquo;s Supreme National Security Council, that the armed forces had orders to &ldquo;break&rdquo; the US naval blockade of Iranian ports, which was reimposed in July. Officials also warned of pre-emptive strikes on US warships that come within a set distance. US Central Command says the recognized transit lanes are still clear of mines. Analysts quoted by Al Jazeera think Tehran cannot break the blockade by force, but may try to make it too costly to keep up.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.usnews.com/news/world/articles/2026-12-16/iran-says-oil-tankers-on-fire-in-hormuz-announces-new-phase-of-management">Reuters (via US News), Dec 16</a>, <a href="https://en.sedaily.com/world/2026/12/17/iran-steps-up-hormuz-attacks-hitting-at-least-9-ships-in">Seoul Economic Daily (citing FT), Dec 17</a>, <a href="https://www.euronews.com/2026/12/15/iran-threatens-us-warships-as-it-says-blockade-breaking-has-begun">Euronews, Dec 15</a>, <a href="https://www.aljazeera.com/news/2026/12/16/iran-says-it-has-begun-to-break-the-us-naval-blockade-what-are-its-options">Al Jazeera, Dec 16</a> <em>(Read through search excerpts. Most claims come from Iranian statements that have not been independently verified.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Ukraine &middot; United States</span>
+          <h2 class="story-headline">Trump answers Zelensky&rsquo;s offer to step aside with &ldquo;then he should do it,&rdquo; calling him &ldquo;not a good president&rdquo; and urging an election</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Speaking as the G20 summit in Miami closed, Trump was asked about Volodymyr Zelensky&rsquo;s comment to Reuters that he would step down and not seek re-election if that would end the war. &ldquo;Then he should do it,&rdquo; Trump said. He called Zelensky &ldquo;not a good president,&rdquo; cited a million Ukrainians dead or badly wounded and about 28% of the country&rsquo;s territory lost, and said he did not believe Zelensky wanted a deal, suggesting he was less interested in one than Putin. Trump said Ukraine should hold elections even in wartime: otherwise &ldquo;you could start a war and you could be president forever.&rdquo; Reports differ slightly on the exact wording.</p>
+          <p>Zelensky has said Ukrainian law forbids elections under martial law and that a vote would need a ceasefire of 60 to 90 days. The exchange shows the gap between Washington and Kyiv at a time when US envoys are directly involved in prisoner swaps and talks. It also gives Moscow a talking point it has long used about Zelensky&rsquo;s expired term.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://jen.jiji.com/partners/adnkronos/20261216KRONOS-202612121827847841_eng/">Adnkronos via Jiji, Dec 16</a>, <a href="https://bnonews.com/index.php/2026/12/trump-says-zelenskyy-should-step-down/">BNO News</a>, <a href="https://uk.news.yahoo.com/ukraine-russia-war-latest-trump-040726192.html">Yahoo News UK (live)</a> <em>(No Tier-1 article page was reachable; read through search excerpts. Some sources date the remarks to Dec 15 and some to Dec 16.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">India &middot; Disaster</span>
+          <h2 class="story-headline">The death toll in the West Bengal coal mine explosion rises to 33, with dozens still trapped, in what could become India&rsquo;s worst mining disaster since 1995</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Rescuers at the Chinakuri No. 3 mine in West Bengal recovered 15 more bodies, raising the death toll to 33. As many as 55 to 60 workers were still feared trapped. The Washington Post reports the toll stood at 18 on Wednesday. Rescuers have searched only about half the mine, some have fallen ill, and experts say carbon monoxide in parts of the mine is more than 40 times the permitted level. A preliminary inquiry by state-run Eastern Coalfields found that methane built up during extraction, exploded, and wrecked the ventilation system.</p>
+          <p>A senior official said workers had raised concerns about toxic gas before the blast, which will shape the investigation into who is responsible. If none of the missing survive, it would be India&rsquo;s deadliest coal mine accident since 1995.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.washingtonpost.com/world/2026/12/16/india-coal-mine-workers-trapped-west-bengal/34ca65de-f911-11f1-bec4-04625276562d_story.html">Washington Post, Dec 16</a>, <a href="https://www.nbcnews.com/world/india/18-dead-dozens-missing-indian-coal-mine-explosion-toxic-gas-warnings-rcna614876">NBC News</a>, <a href="https://www.aljazeera.com/news/2026/12/17/death-toll-rises-to-33-in-india-coal-mine-explosion">Al Jazeera, Dec 17</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+  <!-- ===================== SCIENCE, TECH, ENERGY & CLIMATE ===================== -->
+  <section id="science-tech">
+    <div class="section-header"><span class="section-label">Science, Tech, Energy &amp; Climate</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Tech &middot; AI Chips &middot; Export Controls</span>
+          <h2 class="story-headline">The Nvidia smuggling scandal reaches the Senate: Lutnick testifies today, and Reuters reports the Banking Committee will also seek testimony from Nvidia&rsquo;s board chair</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Commerce Secretary Howard Lutnick appears before the Senate Banking Committee at 9 a.m. Thursday. He will face questions on how Nvidia&rsquo;s advanced AI chips were allegedly diverted to China and what his department knew. Nvidia CEO Jensen Huang told the same committee earlier this month that he believes computers containing its chips are being smuggled. Lutnick denies wrongdoing and says Commerce has tightened controls. The Wall Street Journal has reported that his own staff warned him in March. Criticism has come from both parties: Sen. Elizabeth Warren accuses him of corruption, and Rep. Don Bacon says he should go if he approved high-end chip sales to China.</p>
+          <p>Reuters reported exclusively on Thursday that Chairman Tim Scott and ranking member Warren will also ask Nvidia board chair Harvey Jones and the three directors on the company&rsquo;s new export-control committee to testify publicly, along with general counsel Tim Teter and Commerce export official Jeffrey Kessler. Earlier in the week Reuters reported that Nvidia had told Chinese customers it was suspending shipments of several chips U.S. rules still allow it to sell. No reason was given.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.npr.org/2026/12/17/nx-s1-6071882/commerce-howard-lutnick-senate-hearing-nvidia">NPR, Dec 17</a>, <a href="https://www.investing.com/news/stock-market-news/exclusiveus-senate-panel-to-seek-testimony-from-nvidia-board-chair-directors-aide-says-5092209">Reuters exclusive (via Investing.com), Dec 17</a>, <a href="https://www.nbcnews.com/business/economy/lutnick-senate-hearing-commerce-nvidia-scandal-rcna615008">NBC News</a>, <a href="https://www.cnbc.com/2026/12/15/nvidia-halts-china-shipments-of-ai-chips-that-comply-with-us-export-rules-sources-say.html">CNBC (Reuters report), Dec 15</a> <em>(Read through search excerpts. The hearing had not yet taken place at publication.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Energy &middot; Grid Storage</span>
+          <h2 class="story-headline">New Jersey awards 810 MW of grid-scale batteries to five projects, beating its target and filling out the first phase of its storage program</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Dec. 16 the New Jersey Board of Public Utilities unanimously approved five transmission-connected battery projects, 810 MW in total, under Tranche 2 of the Garden State Energy Storage Program. The round sought 645 MW. The biggest awards are Zenobe&rsquo;s 325 MW in Vineland, Lighthouse&rsquo;s 225 MW in Kearny and 100 MW in Woodbine. The projects get 15-year fixed incentives for connecting to PJM. With March&rsquo;s 355 MW, Phase 1 awards now total 1,165 MW, against a 1,000 MW goal. The state&rsquo;s separate goal is 2,000 MW by 2030.</p>
+          <p>The BPU says every winner asked for much lower incentives than the first-round winners, and it estimates gross capacity savings of $471&ndash;573 million. The signed order, with storage durations and the $/MW-year prices, has not been published yet, so the real cost to ratepayers is still unknown.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.ess-news.com/2026/12/17/new-jersey-awards-810-mw-of-grid-scale-batteries-to-five-projects/">ESS News, Dec 17</a>, <a href="https://mgrid.org/2026/12/17/new-jersey-awards-810-mw-of-batteries-to-five-projects-but-has-not-yet-published-the-price/">mGrid, Dec 17</a>, <a href="https://www.einnews.com/pr_news/963015306/njbpu-approves-second-round-of-grid-scale-battery-storage-projects">NJBPU release</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Science &middot; AI in Biology</span>
+          <h2 class="story-headline">At NeurIPS, researchers push back on AI-biology hype, and the room applauds a call to stop promising cures for all disease within a decade</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>STAT reports that biology sessions at NeurIPS 2026 in Sydney, the field&rsquo;s biggest machine-learning conference, were unusually frank about the limits of AI. Researchers said models that score well on curated benchmarks often fail in real lab settings, because the data are noisy and sparse and the biology is poorly understood. At one panel, Matt Jacobson urged the field to stop repeating claims that AI will cure all diseases within ten years, and attendees applauded. A workshop titled &ldquo;I Can&rsquo;t Believe It&rsquo;s Not Better&rdquo; was devoted to failure modes of AI in biology. Other work presented questioned whether simply scaling up models gives better biological science.</p>
+          <p>This is a mood piece, not a new study: the visible part of STAT&rsquo;s report covers expert sentiment, not new data. Still, the pushback is notable because it comes from AI-biology researchers themselves, as drug companies and investors put more money into AI-first discovery.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.statnews.com/2026/12/16/ai-biology-scientists-find-limits-in-biological-research/">STAT, Dec 16</a>, <a href="https://neurips.cc/virtual/2026/loc/sydney/workshop/137508">NeurIPS 2026 workshop page</a> <em>(partial &mdash; paywalled: STAT+)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+  <!-- ===================== SPORTS ===================== -->
+  <section id="sports">
+    <div class="section-header"><span class="section-label">Sports</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">English Football &middot; Carabao Cup</span>
+          <h2 class="story-headline">Liverpool beat Bournemouth 4&ndash;2 and Crystal Palace edge Sunderland 1&ndash;0 to join Man City in the League Cup semi-finals</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>At Anfield on Wednesday, Liverpool went 4&ndash;0 up and held on to win 4&ndash;2. V&iacute;ctor Mu&ntilde;oz scored twice, and James McConnell and Trey Nyoni added the others. Bournemouth scored two late, one from Amine Adli. Sky Sports notes Bournemouth have now lost all seven of their major domestic cup quarter-finals. At Selhurst Park, Quinten Timber&rsquo;s strike just before half-time gave Crystal Palace a 1&ndash;0 win over Sunderland. Palace reach a third cup semi-final in three years and have won two in a row for the first time since September. Dean Henderson made a full-stretch save from Timur Tutierov, and Sunderland, with six changes and nine players unavailable, hit the post through a deflection.</p>
+          <p>Fleetwood Town, who knocked out Arsenal in the last round, host Everton tonight in the final quarter-final. The semi-final draw follows.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.skysports.com/football/news/13624413/liverpool-4-2-bournemouth-victor-munoz-scores-two-to-send-reds-through-in-carabao-cup-quarter-final">Sky Sports &ndash; Liverpool 4&ndash;2 Bournemouth</a>, <a href="https://www.thejournal.ie/carabao-cup-quarter-final-results-2-7261678-Dec2026/">TheJournal.ie</a>, <a href="https://www.skysports.com/football/news/13624375/crystal-palace-1-0-sunderland-quinten-timber-fires-eagles-into-carabao-cup-semi-finals-as-thomas-franks-side-earn-back-to-back-wins">Sky Sports &ndash; Palace 1&ndash;0 Sunderland</a>, <a href="https://www.safc.com/news/2026/december/16/sunderland-exit-carabao-cup-at-quarter-final-stage/">Sunderland AFC, Dec 16</a> <em>(BBC Sport page not reachable; read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Arsenal</span>
+          <h2 class="story-headline">A quiet midweek for the Gunners: no verified new developments since Tuesday, with Manchester United up next on Sunday</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>No verified new developments in this window. Neither Arseblog News nor The Athletic&rsquo;s Arsenal desk turned up anything new and dated since Jurrien Timber&rsquo;s contract extension and the Saka injury update covered in yesterday&rsquo;s brief. Arsenal host Manchester United at the Emirates on Sunday. Arteta&rsquo;s pre-match press conference, expected Friday, should bring confirmed team news.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://arseblog.news/">Arseblog News</a>, <a href="https://strettynews.com/2026/12/16/saka-set-to-miss-united-clash-as-arteta-says-winger-is-a-week-or-10-days-from-training/">Strettynews, Dec 16 (fixture context)</a></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">NBA</span>
+          <h2 class="story-headline">Lakers 121&ndash;118 Timberwolves: back from injury, Luka Don&#269;i&#263; scores a franchise-record 31 in the first quarter and 42 in all</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Back from a two-game absence with a bruised calf, Don&#269;i&#263; outscored Minnesota 31&ndash;30 by himself in the first quarter in Minneapolis, hitting seven three-pointers. That broke Kobe Bryant&rsquo;s Lakers record of 30 points in a quarter. The Lakers led 49&ndash;30 after one but were outscored the rest of the way, and trailed 118&ndash;117 with 1:43 left before holding on. Don&#269;i&#263; finished with 42 points, and Austin Reaves added 35 points and 10 rebounds.</p>
+          <p>Elsewhere on Wednesday, Victor Wembanyama had 26 points and 16 rebounds as San Antonio beat Toronto 106&ndash;93 for a sixth straight win, and Jayson Tatum scored 36 as Boston beat Washington 119&ndash;114 for its seventh in a row.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.espn.com/nba/recap/_/gameId/401910129">ESPN recap (Dec 16, 2026)</a>, <a href="https://www.espn.com/nba/story/_/id/50805800/lakers-luka-doncic-scores-31-points-first-quarter-vs-timberwolves">ESPN &ndash; Don&#269;i&#263;&rsquo;s 31-point quarter</a>, <a href="https://www.nba.com/news/luka-doncic-lakers-record-1st-quarter">NBA.com</a>, <a href="https://www.talkbasket.net/234630-spurs-outlast-raptors-106-93-as-barnes-leaves-with-injury">TalkBasket &ndash; Spurs 106&ndash;93 Raptors</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+<!-- MORNING:END -->
+
+
+  <footer class="colophon">
+    <div>Tailored News &middot; A personal front page</div>
+    <div>Facts from Tier-1 wire/news desks; Left/Right takes synthesized from opinion outlets and never used to select stories.</div>
+    <div><a href="history-and-ideas.html">History &amp; Ideas &rarr;</a></div>
+  </footer>
+
+</main>
+
+<script>
+  /* Theme toggle: overrides prefers-color-scheme and persists the choice. */
+  (function () {
+    var btn = document.querySelector('.theme-toggle');
+    var label = btn.querySelector('.theme-toggle-label');
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    function current() {
+      var explicit = document.documentElement.getAttribute('data-theme');
+      return explicit || (mq.matches ? 'dark' : 'light');
+    }
+    function sync() { label.textContent = current() === 'dark' ? 'Dark' : 'Light'; }
+    btn.addEventListener('click', function () {
+      var next = current() === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('brief-theme', next); } catch (e) {}
+      sync();
+    });
+    mq.addEventListener('change', sync);
+    sync();
+  })();
+</script>
+</body>
+</html>
