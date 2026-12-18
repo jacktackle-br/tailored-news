@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tailored News — Daily Brief</title>
+<script>
+  /* Set the reader's saved theme before first paint (no flash). */
+  try { var t = localStorage.getItem('brief-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+</script>
+<style>
+  /* ============================================================
+     TAILORED NEWS — canonical template (design handoff v1)
+     Self-contained: system fonts, inline CSS, no dependencies.
+     ============================================================ */
+  :root {
+    --paper:        #f4efe4;
+    --paper-raised: #faf6ec;
+    --ink:          #211c15;
+    --ink-soft:     #57503f;
+    --ink-faint:    #8a8272;
+    --rule:         #ddd4c0;
+    --rule-soft:    #e7dfce;
+    --accent:       #9a4a2f;   /* muted sienna — links, dividers */
+    --take-left:    #5a6b7a;   /* cool slate edge */
+    --take-right:   #8a7350;   /* warm stone edge */
+    --take-left-bg:  #eef0ef;
+    --take-right-bg: #f3ede1;
+
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua",
+             Georgia, Cambria, "Times New Roman", Times, serif;
+    --mono:  ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas,
+             "Liberation Mono", monospace;
+
+    --measure: 34rem;
+    --pad: clamp(1.25rem, 5vw, 2.5rem);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper:#17140f; --paper-raised:#201c15; --ink:#ece5d6; --ink-soft:#b3aa96;
+      --ink-faint:#7c7361; --rule:#3a3427; --rule-soft:#2c281f; --accent:#d68a5f;
+      --take-left:#7f92a3; --take-right:#b39a6f; --take-left-bg:#1c1f22; --take-right-bg:#221d13;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper:#17140f; --paper-raised:#201c15; --ink:#ece5d6; --ink-soft:#b3aa96;
+    --ink-faint:#7c7361; --rule:#3a3427; --rule-soft:#2c281f; --accent:#d68a5f;
+    --take-left:#7f92a3; --take-right:#b39a6f; --take-left-bg:#1c1f22; --take-right-bg:#221d13;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: var(--serif); font-size: 1.125rem; line-height: 1.62;
+    text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased;
+    font-feature-settings: "kern" 1, "liga" 1;
+  }
+  .page { max-width: calc(var(--measure) + var(--pad) * 2); margin: 0 auto; padding: 0 var(--pad) 5rem; }
+
+  /* ---------- Masthead ---------- */
+  .masthead { text-align: center; padding: 2.75rem 0 1.5rem; }
+  .masthead-title { font-size: clamp(2.5rem, 11vw, 4rem); line-height: 0.95; font-weight: 700; letter-spacing: 0.01em; margin: 0; }
+  .masthead-rule { border: 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); height: 4px; margin: 1.25rem auto 0; }
+  .masthead-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; margin-top: 0.75rem; font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-faint); }
+  .masthead-date { white-space: nowrap; }
+  .masthead-link { color: var(--accent); text-decoration: none; border-bottom: 1px solid transparent; white-space: nowrap; transition: border-color 0.15s; }
+  .masthead-link:hover { border-bottom-color: var(--accent); }
+
+  /* ---------- Edition band (Evening / Morning dividers) ---------- */
+  .edition-band { text-align: center; margin: 1.25rem 0 2.5rem; }
+  .edition-band .kick { display: block; font-family: var(--mono); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); }
+  .edition-band .big { display: block; font-size: 1.7rem; font-weight: 700; letter-spacing: -0.01em; margin-top: 0.3rem; }
+  .edition-band .when { display: block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-top: 0.4rem; }
+  .edition-band .barred { display: flex; align-items: center; gap: 1rem; justify-content: center; }
+  .edition-band .barred::before, .edition-band .barred::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+  .edition-return { margin-top: 3.5rem; padding-top: 1.5rem; border-top: 4px double var(--rule); text-align: center; font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); }
+
+  /* ---------- Section ---------- */
+  .section { margin-top: 3.25rem; }
+  .section-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+  .section-label { font-family: var(--mono); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); white-space: nowrap; }
+  .section-header::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+
+  /* ---------- Story ---------- */
+  .story { border-top: 1px solid var(--rule-soft); padding: 0.35rem 0; }
+  .story:first-of-type { border-top: 0; }
+  .story > summary { list-style: none; cursor: pointer; padding: 0.9rem 0; display: grid; grid-template-columns: 1fr auto; align-items: start; gap: 1rem; }
+  .story > summary::-webkit-details-marker { display: none; }
+  .story-headline { font-size: clamp(1.4rem, 5vw, 1.7rem); line-height: 1.18; font-weight: 600; letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+  .story-kicker { display: block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 0.45rem; }
+  .story-toggle { font-family: var(--mono); font-size: 1.4rem; line-height: 1; color: var(--ink-faint); margin-top: 0.15rem; transition: transform 0.2s ease; user-select: none; }
+  .story[open] .story-toggle { transform: rotate(45deg); }
+  .story-body { padding-bottom: 1.5rem; }
+  .story-body p { margin: 0 0 1rem; }
+  .story-body p:last-child { margin-bottom: 0; }
+  .facts { color: var(--ink); }
+  .sources { font-family: var(--mono); font-size: 0.64rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-faint); margin-top: 1.1rem; padding-top: 0.6rem; border-top: 1px dashed var(--rule); }
+  .sources a { color: var(--accent); text-decoration: none; }
+
+  /* ---------- Takes ---------- */
+  .takes { margin-top: 1.4rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
+  @media (max-width: 33rem) { .takes { grid-template-columns: 1fr; } }
+  .take { padding: 0.9rem 1.1rem; border-radius: 2px; font-size: 1rem; line-height: 1.55; }
+  .take p { margin: 0 0 0.7rem; }
+  .take p:last-child { margin-bottom: 0; }
+  .take-label { display: block; font-family: var(--mono); font-size: 0.64rem; font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; color: var(--ink-soft); }
+  .take--left { background: var(--take-left-bg); border-left: 2px solid var(--take-left); }
+  .take--left .take-label { color: var(--take-left); }
+  .take--right { background: var(--take-right-bg); border-left: 2px solid var(--take-right); }
+  .take--right .take-label { color: var(--take-right); }
+
+  /* ---------- Columnist aside ---------- */
+  .columnist { margin-top: 1.4rem; padding-left: 1.1rem; border-left: 1px solid var(--rule); font-style: italic; color: var(--ink-soft); font-size: 1rem; line-height: 1.55; }
+  .columnist p { margin: 0; }
+  .columnist-byline { display: block; font-family: var(--mono); font-style: normal; font-size: 0.64rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 0.4rem; }
+
+  /* ---------- Footer ---------- */
+  .colophon { margin-top: 4rem; padding-top: 1.5rem; border-top: 4px double var(--rule); font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-faint); text-align: center; line-height: 1.8; }
+  .colophon a { color: var(--accent); text-decoration: none; }
+
+  @media (min-width: 720px) { body { font-size: 1.1875rem; } }
+
+  /* ---------- Theme toggle ---------- */
+  .theme-toggle { position: fixed; top: 0.9rem; right: 0.9rem; z-index: 20; display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.8rem; font-family: var(--mono); font-size: 0.62rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); background: var(--paper-raised); border: 1px solid var(--rule); border-radius: 999px; line-height: 1; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: color 0.15s, border-color 0.15s; }
+  .theme-toggle:hover { color: var(--accent); border-color: var(--accent); }
+  .theme-toggle-dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; border: 1px solid currentColor; background: linear-gradient(90deg, currentColor 0 50%, transparent 50% 100%); }
+</style>
+</head>
+<body>
+
+  <button class="theme-toggle" type="button" aria-label="Toggle light or dark theme">
+    <span class="theme-toggle-dot" aria-hidden="true"></span>
+    <span class="theme-toggle-label">Light</span>
+  </button>
+
+<main class="page">
+
+  <!-- ===================== MASTHEAD ===================== -->
+  <header class="masthead">
+    <h1 class="masthead-title">Tailored News</h1>
+    <hr class="masthead-rule">
+    <div class="masthead-meta">
+      <span class="masthead-date">Friday, December 18, 2026</span>
+      <a class="masthead-link" href="history-and-ideas.html">This week in History &amp; Ideas &rarr;</a>
+    </div>
+  </header>
+<!-- EVENING:SLOT:START -->
+<!-- EVENING:SLOT:END -->
+
+<!-- MORNING:START -->
+
+  <!-- ===================== POLITICS ===================== -->
+  <section id="politics">
+    <div class="section-header"><span class="section-label">Politics &amp; Current Events</span></div>
+
+    <details class="story story--politics" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Immigration &middot; Census &middot; Population</span>
+          <h2 class="story-headline">More people left the US than moved in for the first time in 72 years, and population growth hit its slowest rate on record, Census estimates show</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>The Census Bureau&rsquo;s Vintage 2026 estimates, released Thursday, show net international migration of about &minus;28,000 for the year ending June 30, 2026. In other words, roughly 28,000 more people emigrated than immigrated. The bureau says the last comparable year was 1954, during a federal deportation campaign in the Southwest, though it cautions that no single data source tracks historical flows well. Net immigration had peaked at about 2.7 million in 2024 and fell to 1.3 million in 2025. Twenty-six states recorded net losses from international migration, and California&rsquo;s was the largest, at nearly 60,000.</p>
+          <p>The population grew by about 508,000, or 0.15%, to 342.3 million. The AP reports that this is the slowest yearly rate on record, just below 2021&rsquo;s 0.16%. A Census analyst said recent immigration policies have slowed arrivals and increased deportations. This year&rsquo;s estimates also count deportations and removals more fully than earlier vintages did, so comparisons across vintages need care. Brookings economist Tara Watson told the AP that slower growth means fewer workers, less consumer spending and slower GDP growth. One outlet compares the figure to the 1930s rather than 1954.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window column turned up at Mother Jones, Vox, Slate or Guardian Opinion. The critics&rsquo; argument on record focuses on cost. They warn that shrinking immigration will mean labor shortages and slower growth, citing the Brookings&ndash;AEI estimate that it will trim 0.1 to 0.2 points from GDP growth each year. They also argue that a falling population is a policy choice the country will pay for in care work, construction and agriculture.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window piece turned up at National Review, The Dispatch, Reason or the WSJ editorial page. Pro-enforcement voices are treating the number as proof the border crackdown works, after years in which critics said reversing net inflows was impossible. Reason&rsquo;s long-standing libertarian position runs the other way: it holds that immigration restriction is a drag on growth and on liberty.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.usnews.com/news/us/articles/2026-12-17/more-people-left-the-us-than-moved-into-it-amid-trumps-immigration-crackdown-census-data-show">AP (via U.S. News), Dec 17</a>, <a href="https://www.census.gov/library/stories/2026/12/historic-net-international-migration.html">Census Bureau, Dec 2026</a>, <a href="https://www.inquirer.com/news/nation-world/us-population-decline-census-immigration-20261217.html">Philadelphia Inquirer, Dec 17</a>, <a href="https://www.forbes.com/sites/conormurray/2026/12/17/us-population-growth-slows-in-historic-shift-amid-trump-immigration-crackdown/">Forbes, Dec 17</a>, <a href="https://euronews.com/2026/12/17/us-population-grows-at-slowest-rate-on-record-as-immigration-numbers-turn-negative">Euronews, Dec 17</a> <em>(Read through search excerpts. The Left and Right takes summarize positions on record, not in-window columns.)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">Courts &middot; Justice Department &middot; Epstein Files</span>
+          <h2 class="story-headline">Hours after the veto override, Epstein survivors file a class action accusing the Justice Department of exposing at least 180 victims&rsquo; names, as Blanche vows to fight &ldquo;parts&rdquo; of the new law</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>The new development is the start of litigation. On Thursday, after Congress overrode President Trump&rsquo;s veto, three survivors filed a proposed class action in federal court in New York against the Justice Department and Attorney General Todd Blanche: Danielle Bensky, Marina Lacerda and Enisa Berisha. They allege that at least 180 victims&rsquo; names went unredacted in the roughly 3 million pages released this year, even though the department had a list of 350 names to protect. One plaintiff alleges FBI interview records exposed her full name, birth date, home address and phone number. The suit asks the court to appoint an independent special master to oversee further releases. NewsNation reports that it also asks to halt releases until that review is done. Separately, survivor Lara Blume McGee filed what the Daily Beast calls the first suit under the new law, seeking to compel release of withheld records.</p>
+          <p>The two suits pull in opposite directions, one pressing for more disclosure and the other for more protection. Blanche says the law is unconstitutional &ldquo;in parts, not the whole thing.&rdquo; He objects to a provision limiting the department&rsquo;s ability to claim privilege and to requirements that could force disclosure of personal identifying information. Before the override, he and White House Counsel Will Scharf wrote to congressional leaders calling the bill &ldquo;blatantly unconstitutional, several times over.&rdquo; The department has not yet responded to the survivors&rsquo; specific allegations.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window column was verified at Mother Jones, Vox, Slate or Guardian Opinion. The New Republic&rsquo;s news desk framed the department&rsquo;s stance as declaring the law unconstitutional, and Democrats argue that a near-unanimous Congress has already rejected that view. They also say the privacy suit cuts against the administration. In their view it shows the department mishandled victims&rsquo; identities while withholding records that implicate the powerful.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window piece turned up at National Review, The Dispatch or the WSJ editorial page; National Review&rsquo;s earlier verdict was that the veto was &ldquo;self-destructive.&rdquo; Administration allies argue that the separation-of-powers and privilege objections are real. They also say the survivors&rsquo; redaction suit shows the department&rsquo;s privacy concerns were not pretextual.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.axios.com/2026/12/17/epstein-files-veto-trump-congress-lawsuit-courts-victims">Axios, Dec 17</a>, <a href="https://www.spokesman.com/stories/2026/dec/17/blanche-says-doj-will-fight-parts-of-epstein-trans/">Spokesman-Review, Dec 17</a>, <a href="https://www.cnbc.com/2026/12/17/trump-vetoes-epstein-files-bill.html">CNBC, Dec 17</a>, <a href="https://www.newsnationnow.com/politics/epstein-survivors-lawsuit-doj-veto-override/">NewsNation</a>, <a href="https://www.thedailybeast.com/first-epstein-suit-filed-since-trump-veto-override">Daily Beast</a>, <a href="https://newrepublic.com/post/219183/justice-department-declares-new-epstein-files-transparency-act-unconstitutional">The New Republic</a> <em>(Read through search excerpts. The Left and Right takes summarize positions on record.)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">Washington &middot; Courts &middot; Presidential Projects</span>
+          <h2 class="story-headline">D.C. sues to block a New Year&rsquo;s Eve vote that would fast-track Trump&rsquo;s Lincoln Memorial promenade, Tidal Basin and East Potomac golf projects before Democrats take Congress</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Thursday, D.C. Attorney General Brian Schwalb sued the National Capital Planning Commission, the Interior Department and the National Park Service in federal court in Washington. The suit says they skipped required environmental and planning reviews for President Trump&rsquo;s East Potomac Park, Tidal Basin and Lincoln Memorial Promenade projects. The District seeks a temporary restraining order to block a special commission meeting on December 31, at which final approvals are scheduled. Schwalb called it &ldquo;an illegal attempt to force these massive projects through at the eleventh hour, before control of Congress changes hands.&rdquo; D.C. Council Chairman Phil Mendelson, who sits on the commission, joined the suit.</p>
+          <p>The timing matters. In January, two commission seats tied to congressional committee chairs move to Democrats, and Trump allies would lose their majority. Reporters could not reach the agencies for comment. The suit adds to a growing legal fight over the president&rsquo;s building program. That fight includes a separate challenge to the planned triumphal arch, which the Justice Department has urged an appeals court to let proceed.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window column found. District officials and Democrats on record call the end-of-year scheduling a deliberate end run around review. In their account, the administration is rushing to lock in permanent changes to the National Mall before the new Congress can check it.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window piece turned up at National Review, The Dispatch or the WSJ editorial page. The administration&rsquo;s position in court and in public is that the projects are lawful improvements to federal land. It says federal agencies, not the District, control that land, and that delay only feeds obstruction.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.usnews.com/news/politics/articles/2026-12-17/dc-sues-over-trump-administration-efforts-to-ease-approval-process-for-presidents-projects">AP (via U.S. News), Dec 17</a>, <a href="https://washingtonpost.com/politics/2026/12/17/dc-sues-stop-special-meeting-intended-rush-trump-projects">Washington Post, Dec 17</a>, <a href="https://nbcnews.com/politics/trump-administration/dc-attorney-general-sues-block-key-vote-trumps-proposed-construction-p-rcna615260">NBC News</a>, <a href="https://abcnews.com/Politics/dc-sues-block-trumps-minute-push-reshape-nations/story?id=139026733">ABC News</a>, <a href="https://forbes.com/sites/siladityaray/2026/12/18/dc-sues-over-bid-to-fast-track-trumps-construction-projects-via-new-years-eve-vote">Forbes, Dec 18</a> <em>(Read through search excerpts. The Left and Right takes summarize positions on record.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+  <!-- ===================== FOREIGN AFFAIRS ===================== -->
+  <section id="foreign-affairs">
+    <div class="section-header"><span class="section-label">Foreign Affairs</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Russia &middot; Ukraine &middot; Ceasefire</span>
+          <h2 class="story-headline">The Kremlin reverses itself within hours and says the holiday truces will cover the Black Sea, but only if Ukraine holds fire there</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Thursday, Kremlin spokesman Dmitry Peskov first said the Black Sea was not covered by the holiday ceasefires Russia&rsquo;s Defense Ministry announced on December 14, and that there were no &ldquo;substantive negotiations&rdquo; with Washington or the EU on shipping safety. Hours later, Reuters and Interfax quoted him saying the truces would extend to the Black Sea, on condition that Ukraine refrains from strikes there. &ldquo;Should the ceasefire be violated, our military will respond immediately,&rdquo; he said. The three 48-hour pauses, for Western Christmas, New Year and Orthodox Christmas, fall between December 24 and January 8 and came at President Trump&rsquo;s urging. Accounts of their exact windows differ.</p>
+          <p>Analysis: Since mid-year both sides have widened the war at sea, and Russia rejected a mutual Black Sea ceasefire in August. Making a maritime pause conditional lets Moscow claim restraint while keeping a ready justification for strikes. The truces are a first test of whether Washington&rsquo;s push can turn into anything sturdier.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.usnews.com/news/world/articles/2026-12-17/russia-says-holiday-ceasefires-with-ukraine-will-extend-to-black-sea">Reuters (via U.S. News), Dec 17</a>, <a href="https://www.pravda.com.ua/eng/news/2026/12/17/8068179/">Ukrainska Pravda, Dec 17</a>, <a href="https://www.kyivpost.com/post/93269">Kyiv Post</a>, <a href="https://united24media.com/war-in-ukraine/russia-says-christmas-and-new-year-ceasefires-will-not-apply-to-black-sea-25331">UNITED24</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">European Union &middot; Sanctions &middot; Russia</span>
+          <h2 class="story-headline">The EU adopts its 22nd sanctions package on Russia, adds 74 shadow-fleet tankers and locks in its economic measures through 2029</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>The EU formally adopted its 22nd sanctions package against Russia on Thursday. The bloc&rsquo;s core economic sanctions now run for three years, to the end of December 2029, with a 12-month review clause, instead of being renewed every six months. That shift reduces the leverage of any single member state threatening a veto. The package adds 74 vessels to the shadow-fleet list, for a total of 735, and bans services for tankers insured in Russia. It also bars Russian athletes from representing their country at sporting events on EU soil and targets crypto platforms in Kyrgyzstan used for evasion. A visa ban on Russian combatants and ex-combatants has also taken effect. The count of new listings varies: the Council cites 163, while The Moscow Times reports 115 entities and individuals.</p>
+          <p>Analysis: The three-year horizon is the bigger story. It is meant to insulate the sanctions regime from shifting politics in Washington and within the bloc while peace efforts unfold. Some vessels, Georgia&rsquo;s Kulevi port and several third-country banks were delisted, which signals that the EU will reward compliance as well as punish evasion.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.themoscowtimes.com/2026/12/17/eu-adopts-22nd-package-of-sanctions-against-russia-a812551">The Moscow Times, Dec 17</a>, <a href="https://en.interfax.com.ua/news/general/1253876.html">Interfax-Ukraine</a>, <a href="https://www.aninews.in/news/world/europe/eu-adopts-22nd-sanctions-package-on-russia-extends-economic-measures-through-202920261218114443/">ANI, Dec 18</a> <em>(Read through search excerpts; a Tier-1 desk account could not be retrieved.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Belgium &middot; Europe &middot; Government</span>
+          <h2 class="story-headline">Belgium&rsquo;s caretaker prime minister, Bart De Wever, opens the way to early elections after his coalition collapsed over &euro;10 billion in budget cuts</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>In his first address to parliament since his five-party coalition fell apart, De Wever said Thursday that elections would be needed if no stable majority emerges. He added that he is increasingly doubtful the coalition can be revived. He resigned on December 12 after partners failed to agree on next year&rsquo;s budget, which was meant to deliver about &euro;10 billion in spending cuts by 2029. The dispute was over how much should come from tax increases versus cuts. Reuters reports his caretaker government has begun preliminary steps toward a snap vote. That would require dissolving both houses of parliament, and De Wever favors a procedure that lets the next parliament pursue institutional reforms, including abolishing the Senate.</p>
+          <p>Analysis: Belgium needed 541 days to form a government in 2010&ndash;11. Political analyst Dave Sinardet warns that an early vote could deepen the budget crisis if radical parties gain and coalition-building gets even harder. The collapse also leaves a founding EU member, home to the bloc&rsquo;s institutions, without a full government during a heavy stretch for European security and fiscal policy.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://wtbx.com/2026/12/17/outgoing-belgian-pm-opens-way-to-early-elections-after-government-collapse/">Reuters (via WTBX), Dec 17</a>, <a href="https://theprint.in/world/outgoing-belgian-pm-opens-way-to-early-elections-after-government-collapse/3129887/">Reuters (via ThePrint)</a>, <a href="https://sightmagazine.com.au/news/outgoing-belgian-pm-opens-way-to-early-elections-after-government-collapse/">Sight Magazine</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+  <!-- ===================== SCIENCE, TECH, ENERGY & CLIMATE ===================== -->
+  <section id="science-tech">
+    <div class="section-header"><span class="section-label">Science, Tech, Energy &amp; Climate</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Biotech &middot; FDA &middot; Obesity</span>
+          <h2 class="story-headline">FDA approves Novo Nordisk&rsquo;s Glemway (CagriSema), the first obesity drug to pair a GLP-1 with an amylin analogue</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Thursday the FDA approved Glemway, Novo Nordisk&rsquo;s once-weekly injection combining semaglutide (the drug in Wegovy) with cagrilintide, an analogue of the satiety hormone amylin. STAT reports it is the first approved obesity drug to target amylin. In the 68-week REDEFINE 1 trial, people who stayed on treatment lost 22.7% of their body weight, against 2.3% on placebo. Gastrointestinal side effects such as nausea were common.</p>
+          <p>Novo plans to launch in early January through its Novocare pharmacy, telehealth providers and retail pharmacies. Cash buyers pay $149 for an introductory dose, then $299, a figure NBC News notes matches Lilly&rsquo;s self-pay Zepbound price. Pricing for insured patients has not been disclosed. The approval is Novo&rsquo;s main counter to Eli Lilly, though Zepbound beat CagriSema in an earlier head-to-head study.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.statnews.com/2026/12/17/fda-approves-cagrisema-weight-loss-treatment-glemway/">STAT, Dec 17</a>, <a href="https://www.globenewswire.com/news-release/2026/12/17/3424107/0/en/fda-approves-novo-s-glemway-cagrisema-the-first-dual-glp-1-and-amylin-peptide-combination-treatment-for-weight-loss.html">Novo Nordisk release, Dec 17</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Chips &middot; AI &middot; Memory</span>
+          <h2 class="story-headline">Micron posts a record $63.6 billion quarter, up 366% on AI memory demand, and guides higher, but its stock still slides after hours</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Micron reported fiscal first-quarter 2027 revenue of $63.61 billion on Thursday, up 366% from a year earlier and above the roughly $62.1 billion consensus. Adjusted earnings were $39.93 a share against $38.34 expected. CNBC reports that gross margin rose to about 86.7% from 56% a year ago. Its cloud-memory and core data-center segments each brought in about $20.9 billion. The company guided next quarter to $68 billion, plus or minus $1.5 billion.</p>
+          <p>Shares still fell 5&ndash;8% in extended trading, after closing the regular session up about 7%. Investors focused on rising startup costs for new capacity, the profit gap in high-bandwidth memory and how much further margins can expand. The quarter shows how much of the AI build-out is now running through memory as well as GPUs, as tight supply keeps prices high.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.cnbc.com/2026/12/17/micron-mu-q1-earnings-report-2027.html">CNBC, Dec 17</a>, <a href="https://www.cnbc.com/investingclub/2026/12/17/micron-earnings-q1-2027-stock-reaction.html">CNBC Investing Club, Dec 17</a>, <a href="https://investors.micron.com/news/press-release/2026/Micron-Technology-Inc--Reports-Record-Results-for-the-First-Quarter-of-Fiscal-2027/default.aspx">Micron release</a> <em>(Read through search excerpts; reports differ slightly on the after-hours move.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Energy &middot; Oil Markets &middot; Gulf</span>
+          <h2 class="story-headline">Oil jumps about 4%, with Brent settling near $90, as tanker attacks spread beyond Hormuz to Fujairah and Basra</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Brent crude settled up $3.48, or 4%, at $89.66 a barrel on Thursday, and US West Texas Intermediate rose 4% to $81.51. The move followed a run of attacks on tankers across the region. Reuters reporting says drones struck vessels near Fujairah in the UAE and near Iraq&rsquo;s Basra port, as well as in the Strait of Hormuz. Iran&rsquo;s Revolutionary Guards claimed four tankers were burning in the strait, a claim Reuters could not independently verify. A drawdown in US crude stocks added to the rally. Brent held near $89 in early Friday trade.</p>
+          <p>The energy angle: attacks outside the strait hit the workaround routes that had kept Gulf oil flowing under the US blockade of Iran. That puts the risk premium back into a market that had been pricing in a surplus. Higher crude feeds into fuel prices and keeps pressure on importers in Asia and Europe.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.cnbc.com/2026/12/17/oil-price-iran-war-strait-hormuz-tanker-attack.html">CNBC, Dec 17</a>, <a href="https://www.cnbc.com/2026/12/17/oil-price-today-wti-brent-hormuz.html">CNBC (markets), Dec 17</a>, <a href="https://www.euronews.com/2026/12/18/at-least-six-tankers-hit-near-hormuz-as-irgc-announces-new-phase-of-control">Euronews, Dec 18</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+  <!-- ===================== SPORTS ===================== -->
+  <section id="sports">
+    <div class="section-header"><span class="section-label">Sports</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">English Football &middot; League Cup &middot; Europe</span>
+          <h2 class="story-headline">League Cup semi-final draw: holders Man City go to Everton and Liverpool host Crystal Palace, while Brighton reach the Conference League last 16 unbeaten</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Thursday&rsquo;s Carabao Cup semi-final draw kept Liverpool and Everton apart. Holders Manchester City will play Everton, with the first leg at Hill Dickinson Stadium and the return at the Etihad. Liverpool host league-bottom Crystal Palace in the other first leg. The first legs are in the week of January 11 and the second legs in the week of February 1.</p>
+          <p>In Athens, Brighton drew 1&ndash;1 with Panathinaikos to finish the Conference League phase sixth and unbeaten, with three wins and three draws, which takes them straight into the last 16. Charalampos Kostoulas scored first for Brighton before Facundo Pellistri equalised just after the hour. VAR ruled out a second Brighton goal from Yasin Ayari. Panathinaikos go into the play-offs. Premier League action resumes Saturday, when Brentford host Newcastle.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.espn.com/soccer/story/_/id/50812205/carabao-cup-semifinal-draw-2026-2027-liverpool-man-city-everton">ESPN (draw)</a>, <a href="https://www.tntsports.co.uk/football/league-cup/2026-2027/semi-final-draw-liverpool-manchester-city-everton-crystal-palace_sto23365715/story.shtml">TNT Sports</a>, <a href="https://www.espn.com/soccer/report/_/gameId/401915616">ESPN report, Panathinaikos 1&ndash;1 Brighton (Dec 17)</a>, <a href="https://www.vavel.com/en/football/2026/12/17/1284175-panathinaikos-vs-brighton-live-latest-score-goals-and-europa-conference-league-updates.html">VAVEL, Dec 17</a> <em>(BBC Sport could not be retrieved; read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Arsenal</span>
+          <h2 class="story-headline">Timber commits to 2031 a week after Rice, Russo&rsquo;s hat-trick routs Inter 6&ndash;1 for a seeded UWCL play-off spot, and Manchester United come to the Emirates on Sunday</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Two pieces of news from midweek, after the last brief, have lifted the mood. Jurri&euml;n Timber has signed a new contract to 2031, which ESPN calls a five-year deal and Sky Sports four and a half years, a week after Declan Rice also extended to 2031. On Wednesday night in Monza, Arsenal Women beat Inter 6&ndash;1 behind an Alessia Russo hat-trick, with Maanum, Stanway and Blackstenius also scoring. They finished seventh on 11 points, which makes them seeded in the knockout play-offs but not into the quarter-finals. Friday&rsquo;s draw pairs them with either PSG or Paris FC, over two legs in February.</p>
+          <p>For the men, Manchester United visit the Emirates on Sunday at 4:30 p.m. UK time, after last weekend&rsquo;s 4&ndash;1 win over Bournemouth ended a six-game winless run. Pochettino&rsquo;s United are in the bottom three, and Alan Shearer has warned of a &ldquo;real, live chance&rdquo; they go down. Reports dated this week say Bukayo Saka (thigh) remains out, with Crystal Palace away on December 27 his earliest realistic return, and Mart&iacute;n Zubimendi is a doubt. Arteta&rsquo;s pre-match press conference is due later Friday.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://arseblog.news/2026/12/report-inter-milan-1-6-arsenal-inc-goals/">Arseblog News (Inter 1&ndash;6 Arsenal)</a>, <a href="https://www.espn.com/soccer/story/_/id/50797212/jurrien-timber-arsenal-new-contract-arteta">ESPN (Timber)</a>, <a href="https://www.skysports.com/football/news/13624377/arsenals-jurrien-timber-signs-new-contract-as-defender-commits-to-deal-until-2031-with-gunners">Sky Sports (Timber)</a>, <a href="https://www.vavel.com/en/football/2026/12/17/womens-football/1284245-inter-milan-1-6-arsenal-gunners-cruise-to-play-offs.html">VAVEL, Dec 17</a>, <a href="https://www.goal.com/en/news/real-live-chance-man-united-could-go-down-alan-shearer-warns-mauricio-pochettino-arsenal-trip/bltaac80dd25da8e76c">Goal (United)</a> <em>(The Athletic&rsquo;s Arsenal desk could not be retrieved. The Timber and Inter items date from Dec 16&ndash;17, at the edge of the window, and are included because the last brief did not cover them.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">NFL &middot; Thursday Night Football</span>
+          <h2 class="story-headline">49ers 31&ndash;21 Chargers: Purdy throws three touchdowns as San Francisco improves to 13&ndash;1 with a seventh straight win</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Brock Purdy went 24 of 33 for 327 yards and three touchdowns, to Christian McCaffrey, George Kittle and Kyle Juszczyk, as the 49ers built a 28&ndash;7 lead at SoFi Stadium on Thursday night. He also threw an interception and lost a fumble. McCaffrey finished with 152 scrimmage yards. The Chargers made it respectable late with a scrappy fourth quarter, including Donte Jackson&rsquo;s 54-yard return of a blocked field goal for a touchdown, but a failed two-point try left the final at 31&ndash;21.</p>
+          <p>Justin Herbert threw for 291 yards and two touchdowns in a losing cause as Los Angeles fell to 2&ndash;12. San Francisco&rsquo;s seventh straight win strengthens its hold on the NFC&rsquo;s No. 1 seed with three weeks to play. In the NBA, the Hawks came back from 17 down to beat Denver 122&ndash;115 despite 29 points from Nikola Joki&#263;, and the 76ers ended a four-game skid by beating Dallas 111&ndash;108.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.nbcsportsbayarea.com/nfl/san-francisco-49ers/live-updates-score-highlights-los-angeles-chargers/1988729/">NBC Sports Bay Area</a>, <a href="https://sports.yahoo.com/nfl/live/49ers-chargers-score-live-updates-highlights-stats-thursday-night-football-week-15-235050589.html">Yahoo Sports</a>, <a href="https://nerdsports.com/2026/12/17/49ers-chargers-week-15-game-recap/">NerdSports recap, Dec 17</a>, <a href="https://www.nba.com/game/atl-vs-den-0022600383">NBA.com, Hawks&ndash;Nuggets (Dec 17)</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+<!-- MORNING:END -->
+
+
+  <footer class="colophon">
+    <div>Tailored News &middot; A personal front page</div>
+    <div>Facts from Tier-1 wire/news desks; Left/Right takes synthesized from opinion outlets and never used to select stories.</div>
+    <div><a href="history-and-ideas.html">History &amp; Ideas &rarr;</a></div>
+  </footer>
+
+</main>
+
+<script>
+  /* Theme toggle: overrides prefers-color-scheme and persists the choice. */
+  (function () {
+    var btn = document.querySelector('.theme-toggle');
+    var label = btn.querySelector('.theme-toggle-label');
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    function current() {
+      var explicit = document.documentElement.getAttribute('data-theme');
+      return explicit || (mq.matches ? 'dark' : 'light');
+    }
+    function sync() { label.textContent = current() === 'dark' ? 'Dark' : 'Light'; }
+    btn.addEventListener('click', function () {
+      var next = current() === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('brief-theme', next); } catch (e) {}
+      sync();
+    });
+    mq.addEventListener('change', sync);
+    sync();
+  })();
+</script>
+</body>
+</html>
