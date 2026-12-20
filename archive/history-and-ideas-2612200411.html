@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>History &amp; Ideas — Tailored News</title>
+<script>
+  /* Set the reader's saved theme before first paint (no flash). */
+  try { var t = localStorage.getItem('brief-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+</script>
+<style>
+  /* ============================================================
+     TAILORED NEWS — History & Ideas (weekly)
+     Shares the daily-brief design system verbatim.
+     ============================================================ */
+  :root {
+    --paper:        #f4efe4;
+    --paper-raised: #faf6ec;
+    --ink:          #211c15;
+    --ink-soft:     #57503f;
+    --ink-faint:    #8a8272;
+    --rule:         #ddd4c0;
+    --rule-soft:    #e7dfce;
+    --accent:       #9a4a2f;
+    --take-left:    #5a6b7a;
+    --take-right:   #8a7350;
+    --take-left-bg:  #eef0ef;
+    --take-right-bg: #f3ede1;
+
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua",
+             Georgia, Cambria, "Times New Roman", Times, serif;
+    --mono:  ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas,
+             "Liberation Mono", monospace;
+
+    --measure: 34rem;
+    --pad: clamp(1.25rem, 5vw, 2.5rem);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper:        #17140f;
+      --paper-raised: #201c15;
+      --ink:          #ece5d6;
+      --ink-soft:     #b3aa96;
+      --ink-faint:    #7c7361;
+      --rule:         #3a3427;
+      --rule-soft:    #2c281f;
+      --accent:       #d68a5f;
+      --take-left:    #7f92a3;
+      --take-right:   #b39a6f;
+      --take-left-bg:  #1c1f22;
+      --take-right-bg: #221d13;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper:        #17140f;
+    --paper-raised: #201c15;
+    --ink:          #ece5d6;
+    --ink-soft:     #b3aa96;
+    --ink-faint:    #7c7361;
+    --rule:         #3a3427;
+    --rule-soft:    #2c281f;
+    --accent:       #d68a5f;
+    --take-left:    #7f92a3;
+    --take-right:   #b39a6f;
+    --take-left-bg:  #1c1f22;
+    --take-right-bg: #221d13;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--serif);
+    font-size: 1.125rem;
+    line-height: 1.62;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: "kern" 1, "liga" 1;
+  }
+
+  .page {
+    max-width: calc(var(--measure) + var(--pad) * 2);
+    margin: 0 auto;
+    padding: 0 var(--pad) 5rem;
+  }
+
+  /* ---------- Masthead ---------- */
+  .masthead {
+    text-align: center;
+    padding: 2.75rem 0 1.5rem;
+  }
+  .masthead-title {
+    font-size: clamp(2.5rem, 11vw, 4rem);
+    line-height: 0.95;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    margin: 0;
+  }
+  .masthead-subtitle {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-top: 0.7rem;
+  }
+  .masthead-rule {
+    border: 0;
+    border-top: 1px solid var(--ink);
+    border-bottom: 1px solid var(--ink);
+    height: 4px;
+    margin: 1.25rem auto 0;
+  }
+  .masthead-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-top: 0.75rem;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+  }
+  .masthead-date { white-space: nowrap; }
+  .masthead-link {
+    color: var(--accent);
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+    white-space: nowrap;
+    transition: border-color 0.15s;
+  }
+  .masthead-link:hover { border-bottom-color: var(--accent); }
+
+  /* ---------- Standfirst ---------- */
+  .standfirst {
+    max-width: 30rem;
+    margin: 2.5rem auto 0;
+    text-align: center;
+    font-style: italic;
+    font-size: 1.2rem;
+    line-height: 1.55;
+    color: var(--ink-soft);
+    text-wrap: pretty;
+  }
+
+  /* ---------- Section ---------- */
+  .section { margin-top: 3rem; }
+
+  /* ---------- Essay (story) ---------- */
+  .story {
+    border-top: 1px solid var(--rule-soft);
+    padding: 0.35rem 0;
+  }
+  .story:first-of-type {
+    border-top: 4px double var(--rule);
+    margin-top: 2.5rem;
+  }
+
+  .story > summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 1.4rem 0;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: start;
+    gap: 1rem;
+  }
+  .story > summary::-webkit-details-marker { display: none; }
+
+  .story-domain {
+    display: block;
+    font-family: var(--mono);
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 0.55rem;
+  }
+  .story-headline {
+    font-size: clamp(1.5rem, 5.5vw, 1.95rem);
+    line-height: 1.16;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin: 0;
+    text-wrap: balance;
+  }
+  .story-toggle {
+    font-family: var(--mono);
+    font-size: 1.4rem;
+    line-height: 1;
+    color: var(--ink-faint);
+    margin-top: 0.15rem;
+    transition: transform 0.2s ease;
+    user-select: none;
+  }
+  .story[open] .story-toggle { transform: rotate(45deg); }
+
+  .story-body { padding-bottom: 1.75rem; }
+  .story-body p { margin: 0 0 1.1rem; }
+  .story-body p:last-child { margin-bottom: 0; }
+  /* essayistic drop-cap on the opening paragraph */
+  .story-body > p:first-child::first-letter {
+    font-size: 3.1rem;
+    line-height: 0.8;
+    float: left;
+    padding: 0.05em 0.12em 0 0;
+    font-weight: 600;
+    color: var(--accent);
+  }
+  .sources {
+    font-family: var(--mono);
+    font-size: 0.64rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin-top: 1.4rem;
+    padding-top: 0.6rem;
+    border-top: 1px dashed var(--rule);
+  }
+  .sources a { color: var(--accent); text-decoration: none; }
+
+  /* ---------- Footer ---------- */
+  .colophon {
+    margin-top: 4rem;
+    padding-top: 1.5rem;
+    border-top: 4px double var(--rule);
+    font-family: var(--mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    text-align: center;
+    line-height: 1.8;
+  }
+  .colophon a { color: var(--accent); text-decoration: none; }
+
+  @media (min-width: 720px) {
+    body { font-size: 1.1875rem; }
+  }
+
+  /* ---------- Theme toggle ---------- */
+  .theme-toggle {
+    position: fixed;
+    top: 0.9rem;
+    right: 0.9rem;
+    z-index: 20;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.8rem;
+    font-family: var(--mono);
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    background: var(--paper-raised);
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .theme-toggle:hover { color: var(--accent); border-color: var(--accent); }
+  .theme-toggle-dot {
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 50%;
+    border: 1px solid currentColor;
+    background: linear-gradient(90deg, currentColor 0 50%, transparent 50% 100%);
+  }
+</style>
+</head>
+<body>
+
+  <button class="theme-toggle" type="button" aria-label="Toggle light or dark theme">
+    <span class="theme-toggle-dot" aria-hidden="true"></span>
+    <span class="theme-toggle-label">Light</span>
+  </button>
+
+<main class="page">
+
+  <!-- ===================== MASTHEAD ===================== -->
+  <header class="masthead">
+    <h1 class="masthead-title">History &amp; Ideas</h1>
+    <div class="masthead-subtitle">A weekly reading from Tailored News</div>
+    <hr class="masthead-rule">
+    <div class="masthead-meta">
+      <span class="masthead-date">Week of December 13, 2026</span>
+      <!-- edition: Sunday, December 20, 2026 -->
+      <a class="masthead-link" href="index.html">&larr; Back to the daily brief</a>
+    </div>
+  </header>
+
+  <p class="standfirst">Three ways of asking what explanation is: why unrelated laws of physics keep turning out to share the same equations, whether a machine that predicts a protein&rsquo;s shape has explained anything, and how a border community kept the Nativity alive by laughing at it.</p>
+
+  <section class="section">
+
+    <!-- ESSAY 1 -->
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-domain">Physical Sciences &middot; Philosophy of Science</span>
+          <h2 class="story-headline">&ldquo;Why does nature rhyme?&rdquo; Physicists and philosophers disagree about why the same equations keep showing up in unrelated corners of the universe</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <p>In Quanta, Natalie Wolchover takes up an old puzzle that Richard Feynman raised in his 1963 <em>Lectures on Physics</em>: the symbols change from one field to another, but the mathematical form often stays the same. Newton&rsquo;s law of gravity and Coulomb&rsquo;s law of electric force both weaken with the square of distance. A 1950 model of superconductivity is almost the same as the 1960s equation behind the Higgs mechanism, although the systems differ in scale by more than a trillionfold. Is this coincidence, a deep truth about the world, or a feature of the human mind?</p>
+        <p>The essay sets out competing answers. Philosopher of physics David Wallace argues that some rhymes are just geometry: anything spreading out through three dimensions of space thins as the square of distance. Other rhymes come from &ldquo;universality&rdquo;: near phase transitions, the microscopic details stop mattering and very different systems obey the same equations. Philosophers split over what is left. James Weatherall leans toward coincidence. Stephan Hartmann credits both the structure of the world and the modeling choices scientists make, since physicists reach for equations they already understand. The piece is an accessible way into a central question in philosophy of science, how far physics discovers its order and how far it imposes it.</p>
+        <div class="sources">Sources: <a href="https://www.quantamagazine.org/why-does-nature-rhyme-20261218/">Quanta Magazine, Dec 18</a> <em>(Read through search excerpts and a third-party summary.)</em></div>
+      </div>
+    </details>
+
+    <!-- ESSAY 2 -->
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-domain">Philosophy &middot; Science &amp; AI</span>
+          <h2 class="story-headline">AlphaFold predicts protein shapes but does not explain why proteins fold: a philosopher and a protein-folding pioneer on what AI has, and has not, done for science</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <p>In Aeon, philosopher of science Gregor Greslehner argues that AI is &ldquo;a good scientific tool &ndash; no more, but also no less.&rdquo; He uses protein structure prediction as the test case most favorable to AI. AlphaFold&rsquo;s ability to predict a protein&rsquo;s shape from its sequence is, he grants, a real breakthrough. But calling it a &ldquo;solution&rdquo; to the protein-folding problem is a premature declaration of victory. Predicting the final structure is not the same as understanding the physical process and the reasons a chain of amino acids folds as it does. If the best case leaves the scientific question open, he concludes, it is weak evidence that AI could solve most scientific problems by itself.</p>
+        <p>An interview Quanta published the day before reads well alongside it. Columbia systems biologist Mohammed AlQuraishi, whose group built the open-source predictor OpenFold, describes being a leading protein-folding expert until AI made the problem effectively solved. He compares that shock to what mathematicians are now facing as AI-assisted proofs arrive. He talks about how fast research is moving, the limits of human interpretability, and how far automation can reach into biology&rsquo;s remaining open problems. He does not think the field is close to modeling a whole cell. Together the two pieces give an unusually concrete version of the debate about understanding versus prediction.</p>
+        <div class="sources">Sources: <a href="https://aeon.co/essays/ai-is-a-good-scientific-tool-no-more-but-also-no-less">Aeon, Dec 15</a>, <a href="https://www.quantamagazine.org/a-protein-folding-expert-would-like-a-word-with-mathematicians-20261214/">Quanta Magazine, Dec 14</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <!-- ESSAY 3 -->
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-domain">Religion &middot; History</span>
+          <h2 class="story-headline">Bumbling shepherds, a meddling devil and political satire: the irreverent history of <em>Los Pastores</em>, the Christmas play of the Lower Rio Grande</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <p>JSTOR Daily traces <em>Los Pastores</em>, the shepherds&rsquo; play that Mexican Catholic communities along the Lower Rio Grande have staged for generations at Christmas. It belongs to the <em>pastorela</em> tradition of sacred plays, with lively music and plenty of comedy. In the play, the shepherds&rsquo; trip to Bethlehem became a farce of lazy, dim-witted herdsmen. A version recorded in Rio Grande City, Texas, in 1891, and published by folklorist M. R. Cole in 1907, adds the devil and his imps, who try to stop the shepherds, and the Archangel Michael, who drives them off.</p>
+        <p>The essay&rsquo;s argument is that the irreverence was the point. Through humor and topical satire, a community could tell the Nativity story in its own voice, which churchmen did not always welcome. Other accounts record a priest who cut the satirical passages when he wrote down a local version, and a long decline before the play returned in the 1960s with the Chicano movement. The piece is a useful counterweight to this month&rsquo;s Pew finding that most Americans think the religious side of Christmas gets less emphasis than it used to. It shows lay believers on the border kept the sacred story alive for generations by laughing at it.</p>
+        <div class="sources">Sources: <a href="https://daily.jstor.org/the-irreverent-history-of-a-christmas-tradition/">JSTOR Daily, Dec 17</a>, <a href="https://www.tshaonline.org/handbook/entries/folk-drama">Texas State Historical Association (background)</a>, <a href="https://religionunplugged.com/news/2026/12/3/christmas-2026-most-americans-say-the-holidays-bring-joy-but-less-religious">Religion Unplugged on the Pew survey, Dec 3</a> <em>(Read through search excerpts. The publication date comes from search metadata.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+
+  <footer class="colophon">
+    <div>Tailored News &middot; History &amp; Ideas &middot; Weekly</div>
+    <div><a href="index.html">&larr; Return to the daily brief</a></div>
+  </footer>
+
+</main>
+
+<script>
+  /* Theme toggle: overrides prefers-color-scheme and persists the choice. */
+  (function () {
+    var btn = document.querySelector('.theme-toggle');
+    var label = btn.querySelector('.theme-toggle-label');
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    function current() {
+      var explicit = document.documentElement.getAttribute('data-theme');
+      return explicit || (mq.matches ? 'dark' : 'light');
+    }
+    function sync() { label.textContent = current() === 'dark' ? 'Dark' : 'Light'; }
+    btn.addEventListener('click', function () {
+      var next = current() === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('brief-theme', next); } catch (e) {}
+      sync();
+    });
+    mq.addEventListener('change', sync);
+    sync();
+  })();
+</script>
+
+</body>
+</html>

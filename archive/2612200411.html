@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tailored News — Daily Brief</title>
+<script>
+  /* Set the reader's saved theme before first paint (no flash). */
+  try { var t = localStorage.getItem('brief-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+</script>
+<style>
+  /* ============================================================
+     TAILORED NEWS — canonical template (design handoff v1)
+     Self-contained: system fonts, inline CSS, no dependencies.
+     ============================================================ */
+  :root {
+    --paper:        #f4efe4;
+    --paper-raised: #faf6ec;
+    --ink:          #211c15;
+    --ink-soft:     #57503f;
+    --ink-faint:    #8a8272;
+    --rule:         #ddd4c0;
+    --rule-soft:    #e7dfce;
+    --accent:       #9a4a2f;   /* muted sienna — links, dividers */
+    --take-left:    #5a6b7a;   /* cool slate edge */
+    --take-right:   #8a7350;   /* warm stone edge */
+    --take-left-bg:  #eef0ef;
+    --take-right-bg: #f3ede1;
+
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua",
+             Georgia, Cambria, "Times New Roman", Times, serif;
+    --mono:  ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas,
+             "Liberation Mono", monospace;
+
+    --measure: 34rem;
+    --pad: clamp(1.25rem, 5vw, 2.5rem);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper:#17140f; --paper-raised:#201c15; --ink:#ece5d6; --ink-soft:#b3aa96;
+      --ink-faint:#7c7361; --rule:#3a3427; --rule-soft:#2c281f; --accent:#d68a5f;
+      --take-left:#7f92a3; --take-right:#b39a6f; --take-left-bg:#1c1f22; --take-right-bg:#221d13;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper:#17140f; --paper-raised:#201c15; --ink:#ece5d6; --ink-soft:#b3aa96;
+    --ink-faint:#7c7361; --rule:#3a3427; --rule-soft:#2c281f; --accent:#d68a5f;
+    --take-left:#7f92a3; --take-right:#b39a6f; --take-left-bg:#1c1f22; --take-right-bg:#221d13;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: var(--serif); font-size: 1.125rem; line-height: 1.62;
+    text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased;
+    font-feature-settings: "kern" 1, "liga" 1;
+  }
+  .page { max-width: calc(var(--measure) + var(--pad) * 2); margin: 0 auto; padding: 0 var(--pad) 5rem; }
+
+  /* ---------- Masthead ---------- */
+  .masthead { text-align: center; padding: 2.75rem 0 1.5rem; }
+  .masthead-title { font-size: clamp(2.5rem, 11vw, 4rem); line-height: 0.95; font-weight: 700; letter-spacing: 0.01em; margin: 0; }
+  .masthead-rule { border: 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); height: 4px; margin: 1.25rem auto 0; }
+  .masthead-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; margin-top: 0.75rem; font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-faint); }
+  .masthead-date { white-space: nowrap; }
+  .masthead-link { color: var(--accent); text-decoration: none; border-bottom: 1px solid transparent; white-space: nowrap; transition: border-color 0.15s; }
+  .masthead-link:hover { border-bottom-color: var(--accent); }
+
+  /* ---------- Edition band (Evening / Morning dividers) ---------- */
+  .edition-band { text-align: center; margin: 1.25rem 0 2.5rem; }
+  .edition-band .kick { display: block; font-family: var(--mono); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); }
+  .edition-band .big { display: block; font-size: 1.7rem; font-weight: 700; letter-spacing: -0.01em; margin-top: 0.3rem; }
+  .edition-band .when { display: block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-top: 0.4rem; }
+  .edition-band .barred { display: flex; align-items: center; gap: 1rem; justify-content: center; }
+  .edition-band .barred::before, .edition-band .barred::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+  .edition-return { margin-top: 3.5rem; padding-top: 1.5rem; border-top: 4px double var(--rule); text-align: center; font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); }
+
+  /* ---------- Section ---------- */
+  .section { margin-top: 3.25rem; }
+  .section-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+  .section-label { font-family: var(--mono); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); white-space: nowrap; }
+  .section-header::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+
+  /* ---------- Story ---------- */
+  .story { border-top: 1px solid var(--rule-soft); padding: 0.35rem 0; }
+  .story:first-of-type { border-top: 0; }
+  .story > summary { list-style: none; cursor: pointer; padding: 0.9rem 0; display: grid; grid-template-columns: 1fr auto; align-items: start; gap: 1rem; }
+  .story > summary::-webkit-details-marker { display: none; }
+  .story-headline { font-size: clamp(1.4rem, 5vw, 1.7rem); line-height: 1.18; font-weight: 600; letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+  .story-kicker { display: block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 0.45rem; }
+  .story-toggle { font-family: var(--mono); font-size: 1.4rem; line-height: 1; color: var(--ink-faint); margin-top: 0.15rem; transition: transform 0.2s ease; user-select: none; }
+  .story[open] .story-toggle { transform: rotate(45deg); }
+  .story-body { padding-bottom: 1.5rem; }
+  .story-body p { margin: 0 0 1rem; }
+  .story-body p:last-child { margin-bottom: 0; }
+  .facts { color: var(--ink); }
+  .sources { font-family: var(--mono); font-size: 0.64rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-faint); margin-top: 1.1rem; padding-top: 0.6rem; border-top: 1px dashed var(--rule); }
+  .sources a { color: var(--accent); text-decoration: none; }
+
+  /* ---------- Takes ---------- */
+  .takes { margin-top: 1.4rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
+  @media (max-width: 33rem) { .takes { grid-template-columns: 1fr; } }
+  .take { padding: 0.9rem 1.1rem; border-radius: 2px; font-size: 1rem; line-height: 1.55; }
+  .take p { margin: 0 0 0.7rem; }
+  .take p:last-child { margin-bottom: 0; }
+  .take-label { display: block; font-family: var(--mono); font-size: 0.64rem; font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; color: var(--ink-soft); }
+  .take--left { background: var(--take-left-bg); border-left: 2px solid var(--take-left); }
+  .take--left .take-label { color: var(--take-left); }
+  .take--right { background: var(--take-right-bg); border-left: 2px solid var(--take-right); }
+  .take--right .take-label { color: var(--take-right); }
+
+  /* ---------- Columnist aside ---------- */
+  .columnist { margin-top: 1.4rem; padding-left: 1.1rem; border-left: 1px solid var(--rule); font-style: italic; color: var(--ink-soft); font-size: 1rem; line-height: 1.55; }
+  .columnist p { margin: 0; }
+  .columnist-byline { display: block; font-family: var(--mono); font-style: normal; font-size: 0.64rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 0.4rem; }
+
+  /* ---------- Footer ---------- */
+  .colophon { margin-top: 4rem; padding-top: 1.5rem; border-top: 4px double var(--rule); font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-faint); text-align: center; line-height: 1.8; }
+  .colophon a { color: var(--accent); text-decoration: none; }
+
+  @media (min-width: 720px) { body { font-size: 1.1875rem; } }
+
+  /* ---------- Theme toggle ---------- */
+  .theme-toggle { position: fixed; top: 0.9rem; right: 0.9rem; z-index: 20; display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.8rem; font-family: var(--mono); font-size: 0.62rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); background: var(--paper-raised); border: 1px solid var(--rule); border-radius: 999px; line-height: 1; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: color 0.15s, border-color 0.15s; }
+  .theme-toggle:hover { color: var(--accent); border-color: var(--accent); }
+  .theme-toggle-dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; border: 1px solid currentColor; background: linear-gradient(90deg, currentColor 0 50%, transparent 50% 100%); }
+</style>
+</head>
+<body>
+
+  <button class="theme-toggle" type="button" aria-label="Toggle light or dark theme">
+    <span class="theme-toggle-dot" aria-hidden="true"></span>
+    <span class="theme-toggle-label">Light</span>
+  </button>
+
+<main class="page">
+
+  <!-- ===================== MASTHEAD ===================== -->
+  <header class="masthead">
+    <h1 class="masthead-title">Tailored News</h1>
+    <hr class="masthead-rule">
+    <div class="masthead-meta">
+      <span class="masthead-date">Sunday, December 20, 2026</span>
+      <a class="masthead-link" href="history-and-ideas.html">This week in History &amp; Ideas &rarr;</a>
+    </div>
+  </header>
+<!-- EVENING:SLOT:START -->
+<!-- EVENING:SLOT:END -->
+
+<!-- MORNING:START -->
+
+  <!-- ===================== POLITICS ===================== -->
+  <section id="politics">
+    <div class="section-header"><span class="section-label">Politics &amp; Current Events</span></div>
+
+    <details class="story story--politics" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Congress &middot; Defense &middot; Surveillance</span>
+          <h2 class="story-headline">Senate blocks the $1.15 trillion defense policy bill, 56&ndash;42, putting at risk a streak of annual passage dating to 1961, then renews FISA Section 702</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>In a session running overnight into Sunday, the Senate voted 56&ndash;42 on a motion to advance the fiscal 2027 National Defense Authorization Act. That was four votes short of the 60 needed. CNBC and Reuters report that Iran was the main dividing line. Democrats pressed for limits on funding for offensive operations against Iran, and President Trump had signaled he could veto a bill that restricted his conduct of the war. Some Republicans also objected to the spending level. The House had already stalled on the bill earlier this month. Congress has passed an NDAA every year since 1961. Reports say it is unclear whether leaders will try again before the year ends, and the House is expected back only briefly on Monday for minor bills.</p>
+          <p>In the same session, the Senate voted 73&ndash;25 for a short-term reauthorization of Section 702 of the Foreign Intelligence Surveillance Act. Section 702 allows warrantless collection of foreign targets&rsquo; communications, which also sweeps in Americans&rsquo; messages with those targets. The bill now goes to Trump for his signature. Both votes came in the last days of the Republican Senate majority. Democrats take control of both chambers in January.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window column turned up at Mother Jones, Vox, Slate or Guardian Opinion. Progressives have argued throughout the war that Congress should use the power of the purse to reclaim its war powers. On that view, an NDAA that funds open-ended operations against Iran without limits is not worth passing. Civil-liberties progressives also object to renewing Section 702 without a warrant requirement for searches of Americans&rsquo; data.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window piece turned up at National Review, The Dispatch, Reason or the WSJ editorial page. Defense hawks have long called the NDAA must-pass legislation and say tying troops&rsquo; pay and readiness to restrictions on a war in progress is irresponsible. Reason-style libertarians take the opposite view on surveillance. They have opposed clean Section 702 renewals and will likely see the 73&ndash;25 vote as Congress again skipping a warrant fight.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.cnbc.com/2026/12/20/senate-blocks-defense-policy-bill-approves-fisa-renewal.html">CNBC (Reuters), Dec 20</a>, <a href="https://thehill.com/homenews/senate/6293035-senate-ndaa-defense-bill-vote-fails/">The Hill, Dec 20</a>, <a href="https://www.trtworld.com/article/59cdbb1fc545">TRT World (Reuters), Dec 20</a>, <a href="https://www.washingtonpost.com/politics/2026/12/19/senate-is-working-through-weekend/">Washington Post, Dec 19</a> <em>(Read through search excerpts. The Left and Right takes summarize positions on record, not in-window columns.)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">Senate &middot; Nominations</span>
+          <h2 class="story-headline">Senate confirms 103 Trump nominees in one 50&ndash;47 vote just after midnight, but votes down his FTC pick, and Tillis keeps Kari Lake and other ambassador nominees out of the package</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Shortly after midnight Sunday, the Senate confirmed 103 executive-branch nominees together in a single 50&ndash;47 vote. It used rules Republicans adopted in September 2025 that allow lower-level nominees to be approved as a group by simple majority. The package included a new director of the Consumer Financial Protection Bureau, Brian Johnson, a Capital One executive who was the bureau&rsquo;s deputy director in Trump&rsquo;s first term. It also included two SEC commissioners, five U.S. attorneys, about two dozen ambassadors and the director of the National Counterterrorism Center. The weekend began Saturday morning with the 51&ndash;45 confirmation of James Sullivan to a district judgeship in the Western District of Texas.</p>
+          <p>Majority Leader John Thune put only nominees with the support of every Republican senator into the package. Retiring Sen. Thom Tillis objected to several nominees, citing their conduct around January 6, 2021, among other things, and those nominees were left out. They included Kari Lake (Jamaica), Doug Mastriano (Slovakia), Wesley Hunt (Saudi Arabia) and Nate Morris (Colombia). Reports differ on whether Morris was voted down or simply left out. Reuters reports that the Senate rejected Christopher Mufarrige&rsquo;s nomination to the Federal Trade Commission, 51&ndash;47, which leaves the five-seat commission with two sitting members. Thune says the Republican Senate has confirmed more than 600 Trump civilian nominees since January 2025. Schumer says Trump will need Democratic votes for nearly any nominee once Democrats take the majority.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window column turned up. Progressive critics have called the bulk-confirmation rule a rubber stamp that removes individual scrutiny. They note it is putting a CFPB director with industry ties in place days before Democrats could have blocked him. Many on the left will see the FTC vote as a welcome check on an agency that has had no Democratic commissioners since early 2025.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window piece turned up. Conservatives who backed the 2025 rules change say Democratic obstruction had made it necessary, and that filling the executive branch before the majority changes is ordinary governance. The Tillis holds show intra-GOP tension. Some on the right see a senator punishing nominees over January 6 as a principled stand, while MAGA-aligned voices see it as a retiring member settling scores.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.business-standard.com/amp/world-news/us-senate-confirms-more-than-100-trump-nominees-ahead-of-power-shift-126122000211_1.html">Business Standard (Reuters), Dec 20</a>, <a href="https://www.wpbf.com/article/senate-confirms-more-than-100-trump-nominees/74751673">WPBF (AP)</a>, <a href="https://wtvbam.com/2026/12/20/us-senate-defeats-mufarrige-to-serve-on-federal-trade-commission/">WTVB (Reuters), Dec 20</a>, <a href="https://yournews.com/2026/12/19/7314464/senate-extends-session-into-weekend-as-republicans-race-to-confirm/">YourNews, Dec 19</a> <em>(Read through search excerpts. The Left and Right takes summarize positions on record, not in-window columns.)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">Republicans &middot; 2028 &middot; Turning Point</span>
+          <h2 class="story-headline">Vance is booed and heckled through his AmericaFest speech after Nick Fuentes urged followers to disrupt it; he dares one heckler to &ldquo;get up here&rdquo; and tells conservatives to &ldquo;keep the faith&rdquo;</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Vice President JD Vance gave a roughly 45-minute speech Saturday at Turning Point USA&rsquo;s AmericaFest in Phoenix, and it was repeatedly interrupted by boos and heckling. Fox News reported that security escorted at least 100 people out. Before the event, far-right streamer Nick Fuentes, who did not attend, told his followers to &ldquo;infiltrate&rdquo; AmericaFest and &ldquo;boo the vice president.&rdquo; Vance invited the &ldquo;ankle biters&rdquo; onto the stage. When one refused, he said that was not in keeping with the memory of Turning Point founder Charlie Kirk. A Vance spokesperson called the disruption a failed &ldquo;astroturfed&rdquo; effort.</p>
+          <p>Vance acknowledged November&rsquo;s midterm losses. &ldquo;If we keep the faith, and we will, we will take this country back and we&rsquo;ll never lose it again,&rdquo; he said, and he framed the next two years as a fight to hold the line against a Democratic Congress. NBC and CBS report that attendees were divided on Vance as he lays the groundwork for a possible 2028 run. At last year&rsquo;s AmericaFest, Kirk&rsquo;s widow, Erika Kirk, endorsed him for president. The Washington Post reports separately that Republicans on Capitol Hill are more willing to defy Trump and that some aides are leaving for the private sector or 2028 campaigns.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window column turned up at Mother Jones, Vox, Slate or Guardian Opinion. Writers on the left have long argued that the MAGA coalition&rsquo;s tolerance of figures like Fuentes would eventually turn on its own leaders. They are likely to read the booing as that bill coming due, and as a sign that Vance&rsquo;s attempt to inherit the movement depends on a base he does not control.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window piece turned up at National Review, The Dispatch or the WSJ editorial page. Mainstream conservatives have pressed the movement to wall itself off from Fuentes and the &ldquo;groyper&rdquo; right, and Vance&rsquo;s camp is presenting the episode as a small, organized fringe rather than real discontent. <em>Intra-right, anti-Trump view:</em> writers at The Bulwark have argued that the party cannot purge a faction it spent years courting.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.nbcnews.com/politics/jd-vance/vance-urges-conservatives-keep-faith-facing-boos-phoenix-speech-rcna615506">NBC News, Dec 19</a>, <a href="https://abcnews.com/Politics/vance-spars-hecklers-addresses-turning-point-usa-crowd/story?id=139065474">ABC News (AP), Dec 19</a>, <a href="https://www.cbsnews.com/news/jd-vance-turning-point-usa-americafest/">CBS News</a>, <a href="https://www.thepinknews.com/2026/12/20/jd-vance-americafest-boos-2026/">PinkNews, Dec 20</a>, <a href="https://www.washingtonpost.com/politics/2026/12/19/trumps-political-grip-wanes-gop-defies-him-foreign-leaders-look-past-him/">Washington Post, Dec 19</a> <em>(Read through search excerpts. The Left and Right takes summarize positions on record, not in-window columns.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+  <!-- ===================== FOREIGN AFFAIRS ===================== -->
+  <section id="foreign-affairs">
+    <div class="section-header"><span class="section-label">Foreign Affairs</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Israel &middot; Domestic Politics</span>
+          <h2 class="story-headline">Thousands block a highway and clash with police in the largest protest yet against Eisenkot&rsquo;s government, and the prime minister tells his cabinet &ldquo;we will not surrender to violence&rdquo;</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Saturday night, thousands of protesters against the new government blocked a major highway and lit bonfires. AP called it the largest rally since Prime Minister Gadi Eisenkot took office this month. Reuters reports clashes with police in Tel Aviv, and the BBC reports that dozens of officers were injured. Some protesters chanted &ldquo;Death to Arabs,&rdquo; and authorities stepped up warnings against violence targeting Arab citizens. A historic Arab turnout in the October 27 election helped remove Benjamin Netanyahu, and Eisenkot&rsquo;s coalition relies on Arab parties&rsquo; support.</p>
+          <p>Netanyahu has encouraged the protests. He calls them a &ldquo;fight&rdquo; for the country and says any government should rest on a &ldquo;solid Jewish majority.&rdquo; He has criticized violence in general terms but has not specifically condemned the attacks on Arab citizens. Eisenkot told his cabinet the government would not give in to violence. Internal Security Minister Yair Golan accused Netanyahu of &ldquo;fanning hatred, violence and chaos.&rdquo; The unrest comes days before Trump is due to host Eisenkot at Mar-a-Lago. The question now is whether Israel&rsquo;s new government can keep order without appearing to suppress the opposition that just lost power.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.pbs.org/newshour/world/thousands-gather-for-israels-biggest-protest-yet-since-prime-minister-eisenkot-took-office">PBS NewsHour (AP)</a>, <a href="https://capitalfm.africa/1481047-2/">BBC via Capital FM, Dec 20</a>, <a href="https://www.yahoo.com/news/world/articles/latest-news-bulletin-december-20th-060032183.html">Reuters bulletin via Yahoo, Dec 20</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Iran War &middot; Gulf Shipping &middot; Yemen</span>
+          <h2 class="story-headline">Iran&rsquo;s Guards say four more tankers exploded in and near Hormuz in one day, now including ship-to-ship transfers, as Yemen&rsquo;s Houthis claim strikes on three Saudi power stations</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Iran&rsquo;s Revolutionary Guards said that from early Saturday two tankers hit naval mines while using &ldquo;unauthorized routes&rdquo;: one north of Ghanam Island and one in the eastern part of the Strait of Hormuz. They said two more exploded and caught fire during a ship-to-ship crude transfer east of the strait, for four in one day. This is a new escalation: the transfers are how some traders have tried to get around Iran&rsquo;s approved-route system. The Guards say every water they control is under surveillance and that their response to violations has &ldquo;no geographic limits.&rdquo; None of the claims has been independently verified. U.S. Central Command says the main transit routes were cleared of mines earlier this year and remain clear.</p>
+          <p>The conflict is also spreading to Saudi Arabia. The Houthis say they hit three power stations in Saudi Arabia&rsquo;s Jazan region on Saturday, in retaliation for Saudi airstrikes on power plants in Yemen. Saudi authorities confirmed one incident, a projectile that hit a distribution station in Al-Madaya on Friday and caused a fire and limited outages. They have not confirmed the rest. The Saudi-led coalition says it intercepted a cruise missile fired toward Riyadh. Brent ended the week around $90 a barrel. Analysts said the attacks have so far added a risk premium more than they have cut supply.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://thedefensepost.com/2026/12/19/irans-guards-say-four-more-tankers-exploded-in-hormuz-in-one-day/">The Defense Post (AFP), Dec 19</a>, <a href="https://www.nst.com.my/world/world/2026/12/1601627/irans-guards-say-four-tankers-exploded-after-hitting-mines-hormuz">New Straits Times (Reuters)</a>, <a href="https://www.usnews.com/news/world/articles/2026-12-19/yemens-houthis-say-they-hit-three-power-stations-in-saudi-arabias-jazan-region-no-saudi-confirmation">U.S. News (Reuters), Dec 19</a>, <a href="https://www.abc.net.au/news/2026-12-20/houthis-and-saudis-exchange-strikes-in-yemen-conflict/107520660">ABC Australia, Dec 20</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">India &middot; Disaster</span>
+          <h2 class="story-headline">Army divers join recovery at West Bengal&rsquo;s flooded Chinakuri coal mine, where a methane blast a week ago killed at least 42; the toll may reach 50</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Indian army divers joined recovery operations on Sunday at the Chinakuri No. 3 mine near Asansol. An explosion there on December 13, possibly caused by a methane buildup, trapped about 60 workers. State-run Eastern Coalfields has confirmed 42 deaths. Its chairman told Reuters that eight more workers have been located in flooded sections, which would bring the toll to about 50. Officials say flooding is making recovery extremely difficult and that the chance of finding anyone alive is minimal.</p>
+          <p>Six people from the private contractor that ran operations at the mine have been arrested. Survivors say the operator ignored warnings about dangerous gas levels. Indian media report that the number of missing may be higher than official counts, because some miners may have gone underground without registering. If the toll reaches 50 or more, it would be India&rsquo;s deadliest coal-mine disaster since 1995. Separately on Sunday, India and Pakistan summoned each other&rsquo;s diplomats over a gunfire incident on the border that each blamed on the other.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.freemalaysiatoday.com/category/world/2026/12/20/army-divers-join-india-s-coal-mine-rescue-operations-42-dead">Free Malaysia Today (Reuters), Dec 20</a>, <a href="https://www.koreatimes.co.kr/world/20261220/army-divers-join-rescue-at-india-coal-mine-after-blast-kills-42">Korea Times (AFP), Dec 20</a>, <a href="https://www.bangkokpost.com/world/3375694/army-divers-join-india-coal-mine-rescue-operations-42-dead">Bangkok Post</a>, <a href="https://www.yahoo.com/news/world/articles/latest-news-bulletin-december-20th-060032183.html">Reuters bulletin via Yahoo, Dec 20</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+  <!-- ===================== SCIENCE / TECH / ENERGY / CLIMATE ===================== -->
+  <section id="science-tech">
+    <div class="section-header"><span class="section-label">Science, Tech, Energy &amp; Climate</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">AI &middot; Safety &middot; Courts</span>
+          <h2 class="story-headline">Former OpenAI and Anthropic researchers say under oath that safety reviews were bent to keep pace with rivals, in declarations backing four states&rsquo; suit to halt &ldquo;high-risk&rdquo; models</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Kentucky, New Hampshire, New Mexico and Rhode Island sued several AI developers in federal court in Rhode Island on December 16. They are asking for an injunction that would bar the release of models judged high-risk until outside monitors certify them. The states have now filed sworn declarations from former employees in support of that motion. OPB and other outlets report on them. Former OpenAI researcher Tomek Korbak says safety staff were asked to justify launch decisions after the decisions had been made. Former OpenAI employee Jasmine Wang says launch teams began approving their own safety cases. Former Anthropic safeguards researcher Mrinank Sharma says the company narrowed its security requirements for protecting model weights eight days before Claude Opus 4 launched in May 2025.</p>
+          <p>These are untested allegations, given in response to state investigative demands. Anthropic says it supports government oversight of frontier models but disagrees with the lawsuit, and it did not address the declarations directly. OpenAI says it has safety measures in place. The case is an early test of whether states can use consumer-protection and public-safety law to regulate frontier AI while the administration tries to preempt state AI rules. (Anthropic, which makes Claude, the AI that compiles this brief, is a defendant.)</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.opb.org/article/2026/12/19/former-employees-allege-ai-labs-set-safety-aside-to-win/">OPB, Dec 19</a>, <a href="https://www.cbsnews.com/news/states-sue-ai-companies-high-risk-ai-openai-anthropic-google/">CBS News (the suit)</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Energy &middot; Grid &middot; Coal</span>
+          <h2 class="story-headline">Energy Department orders Minnesota&rsquo;s 765-megawatt Sherco Unit 1 coal plant kept available past its planned retirement, through March 2027; environmental groups vow to challenge</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Energy Secretary Chris Wright used his emergency authority under Section 202(c) of the Federal Power Act to order Xcel Energy&rsquo;s Northern States Power and grid operator MISO to keep Sherco Unit 1, in Becker, Minnesota, available through March 31, 2027. The unit was due to retire this year. The order takes effect December 31. It cites a tightening Midwest grid and the emergency alerts MISO declared during Winter Storm Fern. It tells MISO to run the unit only during the hours needed to meet the emergency and to keep costs to ratepayers down. Similar orders already cover Colorado&rsquo;s Craig Station, Indiana&rsquo;s Culley plant, a unit at Centralia in Washington and two units at TVA&rsquo;s Cumberland plant.</p>
+          <p>Earthjustice says it and other groups will challenge what they call a &ldquo;baseless and unlawful&rdquo; order that will raise pollution and customer costs. They note that Xcel spent more than a decade planning the retirement. The federal government is increasingly overriding utilities&rsquo; retirement plans, which affects how clean-energy replacements are planned and who pays to keep old plants available. Elsewhere, the operator of the largest U.S. grid has warned that AI data-center demand could force emergency power cuts to data centers as soon as summer 2027.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.energy.gov/articles/energy-department-keeps-minnesota-coal-plant-online-prevent-blackouts">U.S. Department of Energy</a>, <a href="https://gsmglobalnews.com/article/d20261219-gap2257-sherco1.html">GSM Global News, Dec 19</a>, <a href="https://econotimes.com/US-energy-secretary-orders-Minnesota-coal-unit-to-stay-available-1788166">EconoTimes (Reuters)</a>, <a href="https://cleantechnica.com/2026/12/18/trump-forces-dirty-coal-plant-unit-to-run-past-retirement-raising-prices-for-everyday-customers/">CleanTechnica, Dec 18</a> <em>(Read through search excerpts. The order was announced at the edge of the 36-hour window.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Space &middot; SpaceX</span>
+          <h2 class="story-headline">SpaceX targets Sunday afternoon for Starship Flight 16, trying to catch both the booster and the ship for the first full recovery of an orbital rocket</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>SpaceX has stacked its Super Heavy booster and Starship for Flight 16, its last planned Starship launch of 2026. It is targeting no earlier than Sunday, December 20, from Starbase, Texas, in a 75-minute window opening at 4 p.m. local time, with Monday and Tuesday as backups. The booster would return for a tower catch about six and a half minutes after liftoff. The ship would deploy 24 next-generation Starlink satellites and then try its own tower catch about 22.5 hours after launch. SpaceX says success would be the first full recovery of an orbital launch system.</p>
+          <p>The attempt builds on Flight 15 in November, when SpaceX caught a Starship upper stage for the first time but the booster aborted its catch and was lost in the Gulf. Recovering both stages is central to SpaceX&rsquo;s plan to cut launch costs and to the refueling flights NASA&rsquo;s lunar landing plans depend on. Separately, Europe&rsquo;s Ariane 6 launch of the MetOp-SG-B1 weather satellite has slipped again because of high-altitude winds. ESA now targets December 22.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.space.com/news/live/spacex-starship-flight-16-live-updates-december-19-2026-starship-launch-double-landing-attempt">Space.com live updates, Dec 19</a>, <a href="https://abcnews.com/US/starship-flight-16-spacex-historic-double-catch/story?id=139022353">ABC News</a>, <a href="https://keeptrack.space/space-brief/space-brief-2026-12-20">KeepTrack (Ariane 6), Dec 20</a> <em>(Read through search excerpts. As of publication the launch had not happened.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+  <!-- ===================== SPORTS ===================== -->
+  <section id="sports">
+    <div class="section-header"><span class="section-label">Sports</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">College Football Playoff &middot; First Round</span>
+          <h2 class="story-headline">Miami 35&ndash;33 Texas Tech in double overtime, the first overtime game of the 12-team era, as Iowa stuns Tennessee 25&ndash;24 in Knoxville and Texas routs Boise State 44&ndash;18</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Miami trailed late in regulation and again in overtime, and ESPN&rsquo;s model gave the Hurricanes a 3.3% chance to win in the final minute of regulation. Darian Mensah led the comeback and Miami won 35&ndash;33 in two overtimes. It was the first first-round game of the 12-team format to go to overtime, and Miami now plays Utah in the Fiesta Bowl on December 30. In Knoxville, Iowa beat Tennessee 25&ndash;24 when Hank Brown ran 17 yards, fumbled into the end zone and recovered it for the go-ahead touchdown with 2:35 left. ESPN notes the game included two blocked field goals and several missed extra points.</p>
+          <p>Texas had the easiest night. Arch Manning threw three touchdown passes to Ryan Wingo, Derek Cooper ran for 143 yards, and the Longhorns led 24&ndash;0 at halftime on the way to a 44&ndash;18 win over Boise State, whose quarterback was hurt in the first half. Coach Steve Sarkisian said Manning&rsquo;s toughness &ldquo;set the tone&rdquo; for a playoff run. The first round finished one night after BYU eliminated defending champion Indiana.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.espn.com/college-football/recap/_/gameId/401874298">ESPN recap, Miami&ndash;Texas Tech (Dec 19)</a>, <a href="https://www.espn.com/college-football/story/_/id/50835070/mensah-miami-complete-comeback-stun-texas-tech-2ot">ESPN</a>, <a href="https://www.espn.com/college-football/recap/_/gameId/401874296">ESPN recap, Iowa&ndash;Tennessee (Dec 19)</a>, <a href="https://www.espn.com/college-football/recap/_/gameId/401874297">ESPN recap, Texas&ndash;Boise State (Dec 19)</a>, <a href="https://www.espn.com/college-football/story/_/id/50832364/manning-wingo-lead-texas-first-round-cfp-win-boise-st">ESPN (Sarkisian)</a></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">English Football</span>
+          <h2 class="story-headline">Haaland&rsquo;s double sends City past Hull, 2&ndash;1, to cut Arsenal&rsquo;s lead to three for now, Gakpo&rsquo;s late header beats Spurs, and Newcastle hit 10-man Brentford for four</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Erling Haaland scored twice as Manchester City beat Hull 2&ndash;1 at the Etihad. The finish was nervous: Ilyas Ansah pulled one back late and a mistake by goalkeeper Gianluigi Donnarumma nearly cost City more. The win puts City three points behind Arsenal, having played a game more, before Arsenal host Manchester United on Sunday. At Anfield, Cody Gakpo scored both goals in Liverpool&rsquo;s 2&ndash;1 win over Tottenham. He finished Florian Wirtz&rsquo;s pass in the 37th minute, James Maddison equalized after the break, and Gakpo headed in Bradley Barcola&rsquo;s cross in the 83rd minute. Spurs complained they should have had a penalty minutes earlier. Liverpool moved up to third.</p>
+          <p>Newcastle beat 10-man Brentford 4&ndash;1. Leeds beat Fulham 3&ndash;0 after Antonee Robinson was sent off in first-half stoppage time, with Dominic Calvert-Lewin scoring twice and Dan James adding a goal, and Leeds climbed to fourth. Tatsuhiro Sakamoto&rsquo;s 89th-minute equalizer earned Coventry a 1&ndash;1 draw at Bournemouth, extending Bournemouth&rsquo;s league run without a win to six. Manchester United arrive at the Emirates in the bottom three and could be bottom at Christmas, depending on Crystal Palace&rsquo;s result.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.news4jax.com/sports/2026/12/19/premier-leagues-highest-scoring-fixture-delivers-again-as-newcastle-powers-past-10-man-brentford/">AP via News4JAX, Dec 19</a>, <a href="https://www.espn.com/soccer/story/_/id/50799948/premier-league-live-update-liverpool-tottenham-man-city">ESPN Premier League recap</a>, <a href="https://www.the42.ie/leeds-fulham-report-2-7264562-Dec2026/">The42, Dec 2026</a>, <a href="https://sports.yahoo.com/soccer/articles/arsenal-v-manchester-united-match-090000664.html">Yahoo Sports (PA preview)</a> <em>(BBC Sport football could not be retrieved.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Arsenal</span>
+          <h2 class="story-headline">&ldquo;No Christmas presents&rdquo;: on his seventh anniversary in charge, Arteta faces Pochettino&rsquo;s struggling United needing a win to restore a six-point lead</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Arseblog&rsquo;s matchday preview warns against taking United lightly. Arsenal, it argues, have too often been pulled back by teams everyone had written off, and the best present for supporters would be a fast start and a dominant performance. Arseblog News marks Arteta&rsquo;s seven years in the job, which falls on match day. Asked to sum it up, Arteta called it &ldquo;special&rdquo; and said, &ldquo;I&rsquo;ve loved every minute of it.&rdquo; His first win as Arsenal manager came against United in January 2020.</p>
+          <p>ESPN adds the personal angle. Pochettino greeted Arteta when he arrived at Paris Saint-Germain in 2001, and the two shared a room there. Arteta says Pochettino &ldquo;guided&rdquo; him then. City&rsquo;s win on Saturday means Arsenal need victory to go back six points clear. Saka remains out with a thigh problem, while United are still without Baleba and Ugarte, and their banged-up defense is being assessed day by day. Kick-off is 4:30 p.m. UK time.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://arseblog.com/2026/12/no-christmas-presents-as-struggling-man-utd-visit/">Arseblog, Dec 20</a>, <a href="https://arseblog.news/2026/12/arteta-seven-years-2026/">Arseblog News</a>, <a href="https://www.espn.co.uk/football/story/_/id/50825838/mikel-arteta-arsenal-man-united-pochettino">ESPN UK</a>, <a href="https://sports.yahoo.com/soccer/articles/arsenal-v-manchester-united-match-090000664.html">Yahoo Sports (PA preview)</a> <em>(The Athletic&rsquo;s Arsenal desk could not be retrieved.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+<!-- MORNING:END -->
+
+
+  <footer class="colophon">
+    <div>Tailored News &middot; A personal front page</div>
+    <div>Facts from Tier-1 wire/news desks; Left/Right takes synthesized from opinion outlets and never used to select stories.</div>
+    <div><a href="history-and-ideas.html">History &amp; Ideas &rarr;</a></div>
+  </footer>
+
+</main>
+
+<script>
+  /* Theme toggle: overrides prefers-color-scheme and persists the choice. */
+  (function () {
+    var btn = document.querySelector('.theme-toggle');
+    var label = btn.querySelector('.theme-toggle-label');
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    function current() {
+      var explicit = document.documentElement.getAttribute('data-theme');
+      return explicit || (mq.matches ? 'dark' : 'light');
+    }
+    function sync() { label.textContent = current() === 'dark' ? 'Dark' : 'Light'; }
+    btn.addEventListener('click', function () {
+      var next = current() === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('brief-theme', next); } catch (e) {}
+      sync();
+    });
+    mq.addEventListener('change', sync);
+    sync();
+  })();
+</script>
+</body>
+</html>
