@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tailored News — Daily Brief</title>
+<script>
+  /* Set the reader's saved theme before first paint (no flash). */
+  try { var t = localStorage.getItem('brief-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+</script>
+<style>
+  /* ============================================================
+     TAILORED NEWS — canonical template (design handoff v1)
+     Self-contained: system fonts, inline CSS, no dependencies.
+     ============================================================ */
+  :root {
+    --paper:        #f4efe4;
+    --paper-raised: #faf6ec;
+    --ink:          #211c15;
+    --ink-soft:     #57503f;
+    --ink-faint:    #8a8272;
+    --rule:         #ddd4c0;
+    --rule-soft:    #e7dfce;
+    --accent:       #9a4a2f;   /* muted sienna — links, dividers */
+    --take-left:    #5a6b7a;   /* cool slate edge */
+    --take-right:   #8a7350;   /* warm stone edge */
+    --take-left-bg:  #eef0ef;
+    --take-right-bg: #f3ede1;
+
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua",
+             Georgia, Cambria, "Times New Roman", Times, serif;
+    --mono:  ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas,
+             "Liberation Mono", monospace;
+
+    --measure: 34rem;
+    --pad: clamp(1.25rem, 5vw, 2.5rem);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper:#17140f; --paper-raised:#201c15; --ink:#ece5d6; --ink-soft:#b3aa96;
+      --ink-faint:#7c7361; --rule:#3a3427; --rule-soft:#2c281f; --accent:#d68a5f;
+      --take-left:#7f92a3; --take-right:#b39a6f; --take-left-bg:#1c1f22; --take-right-bg:#221d13;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper:#17140f; --paper-raised:#201c15; --ink:#ece5d6; --ink-soft:#b3aa96;
+    --ink-faint:#7c7361; --rule:#3a3427; --rule-soft:#2c281f; --accent:#d68a5f;
+    --take-left:#7f92a3; --take-right:#b39a6f; --take-left-bg:#1c1f22; --take-right-bg:#221d13;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: var(--serif); font-size: 1.125rem; line-height: 1.62;
+    text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased;
+    font-feature-settings: "kern" 1, "liga" 1;
+  }
+  .page { max-width: calc(var(--measure) + var(--pad) * 2); margin: 0 auto; padding: 0 var(--pad) 5rem; }
+
+  /* ---------- Masthead ---------- */
+  .masthead { text-align: center; padding: 2.75rem 0 1.5rem; }
+  .masthead-title { font-size: clamp(2.5rem, 11vw, 4rem); line-height: 0.95; font-weight: 700; letter-spacing: 0.01em; margin: 0; }
+  .masthead-rule { border: 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); height: 4px; margin: 1.25rem auto 0; }
+  .masthead-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; margin-top: 0.75rem; font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-faint); }
+  .masthead-date { white-space: nowrap; }
+  .masthead-link { color: var(--accent); text-decoration: none; border-bottom: 1px solid transparent; white-space: nowrap; transition: border-color 0.15s; }
+  .masthead-link:hover { border-bottom-color: var(--accent); }
+
+  /* ---------- Edition band (Evening / Morning dividers) ---------- */
+  .edition-band { text-align: center; margin: 1.25rem 0 2.5rem; }
+  .edition-band .kick { display: block; font-family: var(--mono); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); }
+  .edition-band .big { display: block; font-size: 1.7rem; font-weight: 700; letter-spacing: -0.01em; margin-top: 0.3rem; }
+  .edition-band .when { display: block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-top: 0.4rem; }
+  .edition-band .barred { display: flex; align-items: center; gap: 1rem; justify-content: center; }
+  .edition-band .barred::before, .edition-band .barred::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+  .edition-return { margin-top: 3.5rem; padding-top: 1.5rem; border-top: 4px double var(--rule); text-align: center; font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); }
+
+  /* ---------- Section ---------- */
+  .section { margin-top: 3.25rem; }
+  .section-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+  .section-label { font-family: var(--mono); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); white-space: nowrap; }
+  .section-header::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+
+  /* ---------- Story ---------- */
+  .story { border-top: 1px solid var(--rule-soft); padding: 0.35rem 0; }
+  .story:first-of-type { border-top: 0; }
+  .story > summary { list-style: none; cursor: pointer; padding: 0.9rem 0; display: grid; grid-template-columns: 1fr auto; align-items: start; gap: 1rem; }
+  .story > summary::-webkit-details-marker { display: none; }
+  .story-headline { font-size: clamp(1.4rem, 5vw, 1.7rem); line-height: 1.18; font-weight: 600; letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+  .story-kicker { display: block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 0.45rem; }
+  .story-toggle { font-family: var(--mono); font-size: 1.4rem; line-height: 1; color: var(--ink-faint); margin-top: 0.15rem; transition: transform 0.2s ease; user-select: none; }
+  .story[open] .story-toggle { transform: rotate(45deg); }
+  .story-body { padding-bottom: 1.5rem; }
+  .story-body p { margin: 0 0 1rem; }
+  .story-body p:last-child { margin-bottom: 0; }
+  .facts { color: var(--ink); }
+  .sources { font-family: var(--mono); font-size: 0.64rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-faint); margin-top: 1.1rem; padding-top: 0.6rem; border-top: 1px dashed var(--rule); }
+  .sources a { color: var(--accent); text-decoration: none; }
+
+  /* ---------- Takes ---------- */
+  .takes { margin-top: 1.4rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
+  @media (max-width: 33rem) { .takes { grid-template-columns: 1fr; } }
+  .take { padding: 0.9rem 1.1rem; border-radius: 2px; font-size: 1rem; line-height: 1.55; }
+  .take p { margin: 0 0 0.7rem; }
+  .take p:last-child { margin-bottom: 0; }
+  .take-label { display: block; font-family: var(--mono); font-size: 0.64rem; font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; color: var(--ink-soft); }
+  .take--left { background: var(--take-left-bg); border-left: 2px solid var(--take-left); }
+  .take--left .take-label { color: var(--take-left); }
+  .take--right { background: var(--take-right-bg); border-left: 2px solid var(--take-right); }
+  .take--right .take-label { color: var(--take-right); }
+
+  /* ---------- Columnist aside ---------- */
+  .columnist { margin-top: 1.4rem; padding-left: 1.1rem; border-left: 1px solid var(--rule); font-style: italic; color: var(--ink-soft); font-size: 1rem; line-height: 1.55; }
+  .columnist p { margin: 0; }
+  .columnist-byline { display: block; font-family: var(--mono); font-style: normal; font-size: 0.64rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 0.4rem; }
+
+  /* ---------- Footer ---------- */
+  .colophon { margin-top: 4rem; padding-top: 1.5rem; border-top: 4px double var(--rule); font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-faint); text-align: center; line-height: 1.8; }
+  .colophon a { color: var(--accent); text-decoration: none; }
+
+  @media (min-width: 720px) { body { font-size: 1.1875rem; } }
+
+  /* ---------- Theme toggle ---------- */
+  .theme-toggle { position: fixed; top: 0.9rem; right: 0.9rem; z-index: 20; display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.8rem; font-family: var(--mono); font-size: 0.62rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); background: var(--paper-raised); border: 1px solid var(--rule); border-radius: 999px; line-height: 1; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: color 0.15s, border-color 0.15s; }
+  .theme-toggle:hover { color: var(--accent); border-color: var(--accent); }
+  .theme-toggle-dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; border: 1px solid currentColor; background: linear-gradient(90deg, currentColor 0 50%, transparent 50% 100%); }
+</style>
+</head>
+<body>
+
+  <button class="theme-toggle" type="button" aria-label="Toggle light or dark theme">
+    <span class="theme-toggle-dot" aria-hidden="true"></span>
+    <span class="theme-toggle-label">Light</span>
+  </button>
+
+<main class="page">
+
+  <!-- ===================== MASTHEAD ===================== -->
+  <header class="masthead">
+    <h1 class="masthead-title">Tailored News</h1>
+    <hr class="masthead-rule">
+    <div class="masthead-meta">
+      <span class="masthead-date">Saturday, December 19, 2026</span>
+      <a class="masthead-link" href="history-and-ideas.html">This week in History &amp; Ideas &rarr;</a>
+    </div>
+  </header>
+<!-- EVENING:SLOT:START -->
+  <div class="edition-band"><span class="kick">The Evening Edition</span><span class="big">Evening Briefing</span><span class="when">Updated Saturday, December 19, 2026</span></div>
+
+  <section class="section" id="evening-politics">
+    <div class="section-header"><span class="section-label">Politics &amp; Current Events</span></div>
+
+    <details class="story story--politics" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Congress &middot; Arms Sales &middot; Israel</span>
+          <h2 class="story-headline">Jeffries and the incoming Democratic committee chairs call Trump&rsquo;s roughly $6 billion arms sale to Israel &ldquo;unacceptable,&rdquo; and object to a UAE sale as well</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Saturday, House Minority Leader Hakeem Jeffries, who is expected to become speaker in January, issued a joint statement with incoming committee chairs Gregory Meeks (Foreign Affairs) and Rosa DeLauro (Appropriations). They condemned the administration&rsquo;s sale of about $6 billion in weapons to Israel. Congress was formally notified of the sale on Friday. It includes 40,000 2,000-pound bombs and 20,000 bunker-penetrating warheads, plus a separate Boeing agreement for guided munitions. The three also objected to a $119 million sale to the United Arab Emirates, citing allegations tied to the UAE&rsquo;s role in Sudan&rsquo;s civil war.</p>
+          <p>Their main objection is procedural. They say the transfer skipped the informal congressional review that normally comes before formal notification, and that the administration has not shown compliance with the Leahy Law or set safeguards for Palestinian civilians. Meeks and Sen. Jeanne Shaheen had reportedly held up part of the bomb package since September. The Washington Post notes the leaders did not say whether they will introduce legislation, and blocking a sale would take a resolution that survives a veto, meaning two-thirds of both chambers. The State Department called the U.S. commitment to Israel&rsquo;s security &ldquo;ironclad.&rdquo; Reports differ on the total, which some put closer to $7 billion.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window column turned up at Mother Jones, Vox, Slate or Guardian Opinion. The left argues that this is exactly the oversight the new Democratic majority was elected to exercise. In this view, sending heavy bombs without the usual review, and without showing compliance with human-rights law, is both a policy failure and a slight to Congress&rsquo;s constitutional role.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window piece turned up at National Review, The Dispatch, Reason or the WSJ editorial page. Hawks on the right argue that arms sales are an executive prerogative and that the informal &ldquo;hold&rdquo; practice has no basis in statute. They also say months of Democratic delay on munitions for an ally amount to policy by obstruction. Reason-style libertarians are more skeptical of open-ended arms commitments.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.washingtonpost.com/politics/2026/12/19/jeffries-says-trumps-6-billion-arms-sale-israel-is-unacceptable/">Washington Post, Dec 19</a>, <a href="https://jeffries.house.gov/2026/12/19/speaker-designate-jeffries-and-incoming-chairs-gregory-meeks-and-rosa-delauro-object-to-weapons-sale-by-trump-administration-to-israel-and-the-uae/">Jeffries statement, Dec 19</a>, <a href="https://www.aljazeera.com/news/2026/12/19/white-house-accused-of-bypassing-congress-in-6bn-arms-sale-to-israel">Al Jazeera, Dec 19</a>, <a href="https://www.thenationalnews.com/news/us/2026/12/19/trump-administration-notifies-congress-of-more-than-6-billion-in-arms-sales-to-israel/">The National, Dec 19</a> <em>(Read through search excerpts. The Left and Right takes summarize positions on record, not in-window columns.)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">Courts &middot; Immigration &middot; Guant&aacute;namo</span>
+          <h2 class="story-headline">Judge rules immigration law does not let ICE hold deportees at Guant&aacute;namo Bay and sets the policy aside; DHS calls the ruling &ldquo;reckless activism&rdquo;</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Friday, U.S. District Judge Sparkle Sooknanan in Washington ruled that the Immigration and Nationality Act does not authorize ICE to hold people facing removal outside the United States and certain U.S. territories, and set aside the administration&rsquo;s policy of using the naval base. She also found the policy &ldquo;arbitrary and capricious&rdquo; under the Administrative Procedure Act, because the government never adequately explained why it needed Guant&aacute;namo given ICE&rsquo;s large domestic detention network. According to her opinion, at least 227 noncitizens in removal proceedings have been held there, for about a month each on average. The plaintiffs, two Nicaraguan nationals, were represented by the ACLU.</p>
+          <p>The ruling does not affect the separate facilities holding terrorism suspects. DHS general counsel James Percival accused the judge of activism on X. As of Saturday, no appeal or request for a stay had been reported, though one is widely expected.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window column turned up at Mother Jones, Vox, Slate or Guardian Opinion. Immigrant-rights advocates and the left have long called offshore detention an attempt to put detainees beyond lawyers, families and courts. They see the ruling as confirmation that it was also expensive and unauthorized.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window piece turned up at National Review, The Dispatch, Reason or the WSJ editorial page. Supporters of the policy argue that the executive has broad statutory and foreign-affairs authority over where to hold people with final removal orders, and that a single district judge should not dictate detention logistics. They expect the D.C. Circuit or the Supreme Court to reverse the decision.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.kxan.com/news/national-news/ap-federal-judge-bars-us-from-holding-immigrants-awaiting-deportation-at-guantanamo/">AP (via KXAN), Dec 18</a>, <a href="https://www.cbsnews.com/news/trump-ice-guantanamo-bay-judge-ruling/">CBS News, Dec 18</a>, <a href="https://www.aljazeera.com/news/2026/12/19/us-judge-bars-use-of-guantanamo-to-hold-immigrants-awaiting-deportation">Al Jazeera, Dec 19</a>, <a href="https://www.aclu.org/press-releases/federal-judge-rules-trump-administration-must-stop-detaining-immigrants-at-guantanamo-bay">ACLU release</a> <em>(Read through search excerpts. The Left and Right takes summarize positions on record, not in-window columns.)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">Justice Department &middot; Epstein Files</span>
+          <h2 class="story-headline">A day after Congress overrode Trump&rsquo;s veto, Oklahoma&rsquo;s Republican attorney general becomes the first state to sue the Justice Department under the new Epstein records law</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Oklahoma Attorney General Gentner Drummond, a Republican, sued in federal court in Tulsa on Friday. Under the Epstein Files Transparency Act II, which became law Thursday when the House (415&ndash;5) and Senate (98&ndash;1) overrode Trump&rsquo;s veto, state attorneys general, survivors and members of Congress can sue to force disclosure, and the department may not withhold records by asserting legal privileges. Drummond says the department identified more than 6 million pages of potentially responsive records but has released only about 3.5 million. He seeks unredacted material concerning Oklahoma and its residents, including records connected to a 2020 FBI tip about a woman found dead in Kiefer, Oklahoma. He also says the suit does not allege that the tipster&rsquo;s account is true. Separately, three Epstein survivors filed a class action under the law in New York.</p>
+          <p>The administration argues that the private-enforcement provisions are unconstitutional and plans to ask courts to block them. Attorney General Todd Blanche has also objected to a provision that he says could expose prosecutors and agents to criminal liability.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window column turned up at Mother Jones, Vox, Slate or Guardian Opinion. The left argues that a near-unanimous override followed by a Republican attorney general&rsquo;s suit shows that the demand for disclosure is bipartisan. In this view, the department&rsquo;s constitutional objections look like stalling.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>The right is split. Some conservatives argue that letting state attorneys general and private parties sue to override executive-branch privileges raises real separation-of-powers problems. Others, like Drummond himself, have joined the populist demand for full release. No in-window piece turned up at National Review, The Dispatch, Reason or the WSJ editorial page.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.washingtonpost.com/politics/2026/12/19/oklahoma-becomes-first-state-sue-doj-records-under-new-epstein-files-law/">Washington Post, Dec 19</a>, <a href="https://www.kosu.org/local-news/2026-12-18/drummond-sues-doj-for-unreleased-records-after-new-epstein-files-transparency-act">KOSU (NPR member station), Dec 18</a>, <a href="https://oklahoma.gov/oag/news/newsroom/2026/december/drummond-sues-u-s-department-of-justice-to-force-release-of-withheld-epstein-files.html">Oklahoma AG release</a>, <a href="https://www.npr.org/2026/12/17/nx-s1-6083878/donald-trump-jeffrey-epstein-transparency">NPR, Dec 17 (override background)</a> <em>(Read through search excerpts. The Left and Right takes summarize positions on record, not in-window columns.)</em></div>
+      </div>
+    </details>
+  </section>
+
+  <section class="section" id="evening-foreign">
+    <div class="section-header"><span class="section-label">Global Affairs</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Israel &middot; Domestic Politics</span>
+          <h2 class="story-headline">Netanyahu urges supporters to fight Eisenkot&rsquo;s new government &ldquo;in the streets and everywhere&rdquo; as Saturday protests spread nationwide</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Former Prime Minister Benjamin Netanyahu addressed a large Tel Aviv rally on Saturday against Prime Minister Gadi Eisenkot&rsquo;s new coalition, which relies in part on Arab parties. He called it &ldquo;a government of leftists and terrorism supporters&rdquo; and told supporters to keep fighting it &ldquo;in the streets and everywhere.&rdquo; The Washington Post puts nationwide turnout at about 73,000, while other outlets describe &ldquo;thousands&rdquo; in Tel Aviv. Accounts also differ on his presence: most say he spoke by video link from nearby after promising to attend in person. Netanyahu told the crowd to refrain from violence. The rally followed several days of right-wing protests that turned violent, including in Jerusalem, where police made 11 arrests and officers were injured.</p>
+          <p><strong>Analysis:</strong> Netanyahu has moved straight from office into street opposition. That challenges a new government whose majority depends on parties the Israeli right treats as illegitimate partners. The more his rhetoric frames the coalition as a security threat, the harder it becomes for him to condemn the violence credibly. The government&rsquo;s durability now depends less on the Knesset arithmetic than on whether it can keep order without looking like it is suppressing the opposition.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.washingtonpost.com/world/2026/12/19/netanyahu-rallies-protesters-against-israels-new-government/">Washington Post, Dec 19</a>, <a href="https://www.washingtonpost.com/world/2026/12/17/netanyahu-condemns-violence-he-calls-mass-protests-new-government/">Washington Post, Dec 17 (background)</a>, <a href="https://www.france24.com/en/middle-east/20261219-netanyahu-urges-protesters-in-tel-aviv-to-fight-new-israeli-government-everywhere">France 24, Dec 19</a>, <a href="https://www.aljazeera.com/news/2026/12/18/israel-arrests-11-as-right-wing-protests-turn-violent">Al Jazeera, Dec 18</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Ukraine &middot; Russia &middot; Ceasefire Diplomacy</span>
+          <h2 class="story-headline">Ukraine hits the Kerch bridge again, halting rail traffic for hours, days before U.S.-brokered holiday truces; Zelensky pushes for one continuous ceasefire through January 8</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Russian-installed officials said a Ukrainian drone attack on Friday forced a suspension of rail traffic across the Kerch Strait bridge linking Crimea to Russia for several hours, and that service resumed later in the day without critical damage to the structure. Road traffic has been halted since a November attack collapsed part of the road span. The strike came less than a week before the first of three U.S.-brokered 48-hour holiday truces: December 24&ndash;26, December 31&ndash;January 2 and January 6&ndash;8. Zelensky says the truces will extend to the Black Sea and calls them a &ldquo;good chance&rdquo; at a lasting ceasefire. Kyiv wants them merged into one continuous pause from December 24 to January 8. Zelensky has also said Russia is not ready for serious negotiations before spring.</p>
+          <p><strong>Analysis:</strong> Kyiv is trying to do two things at once: keep pressure on Russia&rsquo;s main logistics link to Crimea while it still can, and look like the more willing party to Washington ahead of the truces. The staggered 48-hour format favors whichever side can regroup between pauses, which is why Ukraine is pressing for a single unbroken window. Neither side has said whether the bridge strike will affect the truces. Earlier short holiday truces reduced air attacks but brought accusations of violations from both sides.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.seattletimes.com/nation-world/world/ukraine-strikes-the-kerch-bridge-in-crimea-again-a-russia-appointed-official-says/">AP (via Seattle Times), Dec 18</a>, <a href="https://www.newser.com/story/401941/ukraine-strikes-crimea-bridge-days-before-ceasefire.html">Reuters (via Newser), Dec 18</a>, <a href="https://www.france24.com/en/europe/20261218-live-ukraine-attacks-russia-bridge-crimea-moscow-installed-official-says">France 24, Dec 18</a>, <a href="https://www.pravda.com.ua/eng/news/2026/12/18/8068297/">Ukrainska Pravda, Dec 18</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+  </section>
+
+  <div class="edition-return">Earlier today — the Morning Brief ↓</div>
+<!-- EVENING:SLOT:END -->
+
+<!-- MORNING:START -->
+
+  <!-- ===================== POLITICS ===================== -->
+  <section id="politics">
+    <div class="section-header"><span class="section-label">Politics &amp; Current Events</span></div>
+
+    <details class="story story--politics" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Courts &middot; Washington, D.C. &middot; Trump Projects</span>
+          <h2 class="story-headline">Judge asks &ldquo;why the hurry&rdquo; and orders the administration to explain in writing its New Year&rsquo;s Eve vote on Trump&rsquo;s D.C. projects, holding off on a ruling</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>U.S. District Judge Ana Reyes held a hearing Friday on the District of Columbia&rsquo;s lawsuit to block a special December 31 meeting of the National Capital Planning Commission. At that meeting the commission plans to vote on three Trump projects: the East Potomac Park golf course renovation, work at the Tidal Basin and a promenade behind the Lincoln Memorial. &ldquo;Why are they rushing to get this done on December 31st?&rdquo; Reyes asked Justice Department lawyer Adam Gustafson, pointing out that the review is normally slow and full of required steps. The Washington Post reports that she demanded a written explanation of the timing and withheld a ruling until she gets one. She also questioned whether the city&rsquo;s challenge might be premature, since no vote has yet been held.</p>
+          <p>D.C. Attorney General Brian Schwalb, joined by Council Chair Phil Mendelson, who sits on the commission, wants a temporary restraining order until the commission completes the review required under the National Capital Planning Act. The city argues the date was picked to finish before Democrats take control of Congress in January and gain seats on the 12-member board, which could produce a 6&ndash;6 tie. The administration says the vote is needed to finalize the projects before the board&rsquo;s membership changes. Separately, the golf course renovation remains blocked by a federal court, and two judges have indefinitely blocked Trump&rsquo;s proposed triumphal arch. The government is appealing both of those injunctions.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window column turned up at Mother Jones, Vox, Slate or Guardian Opinion. Critics of the projects say the special session amounts to a lame-duck end-run: the administration is using a temporary Republican majority on a little-known board to lock in permanent changes to the National Mall before anyone can stop them.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window piece turned up at National Review, The Dispatch, Reason or the WSJ editorial page. The administration&rsquo;s defenders argue that the commission is acting within its authority and that a court has no business setting a federal board&rsquo;s meeting calendar. They also call the city&rsquo;s suit an attempt to win in court a policy fight it lost on the board.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.washingtonpost.com/politics/2026/12/18/judge-demands-doj-explain-special-dec-31-meeting-trumps-projects/">Washington Post, Dec 18</a>, <a href="https://www.wsls.com/news/politics/2026/12/18/judge-dubious-of-timing-of-dec-31-commission-hearing-on-trumps-dc-projects/">AP (via WSLS), Dec 18</a>, <a href="https://www.washingtonpost.com/nation/2026/12/18/judge-who-blocked-trumps-golf-course-draws-new-suit-over-dc-projects/">Washington Post, Dec 18</a>, <a href="https://www.forbes.com/sites/siladityaray/2026/12/18/dc-sues-over-bid-to-fast-track-trumps-construction-projects-via-new-years-eve-vote/">Forbes, Dec 18</a> <em>(Read through search excerpts. The Left and Right takes summarize positions on record, not in-window columns.)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">Justice Department &middot; Courts &middot; Comey</span>
+          <h2 class="story-headline">Judge rebukes a Justice Department prosecutor for waiting four days to disclose that a grand jury refused to indict James Comey, but declines to impose sanctions</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>At a hearing in Washington, Magistrate Judge Zia Faruqui criticized prosecutor Dustin Farahnak over the Justice Department&rsquo;s handling of a December 11 grand jury session. That day, jurors returned a &ldquo;no true bill,&rdquo; refusing to indict former FBI Director James Comey in a classified-leak case, but the department did not tell the court or Comey&rsquo;s lawyers until the following Tuesday. Faruqui said local rules require prompt notice, and that the case was pending before Judge Trevor McFadden, who did not know of the grand jury&rsquo;s action when he ruled. The Justice Department argued that reporting the decision was the foreperson&rsquo;s job and that the session ran past the court&rsquo;s 4 p.m. cutoff. Faruqui said the foreperson bore &ldquo;no blame,&rdquo; and The Hill reports the foreperson had asked about returning the decision that afternoon and was told no paperwork was needed. CNN reports that the judge stopped short of contempt or any formal sanction.</p>
+          <p>The underlying case is already gone. McFadden dismissed the criminal information on December 14, finding that the statute of limitations had run, though he left open an indictment if prosecutors find new overt acts. The department says its investigation continues, and Trump has said he expects charges to be brought again. A separate pending indictment over Comey&rsquo;s &ldquo;86 47&rdquo; Instagram post is unaffected.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window column turned up at Mother Jones, Vox, Slate or Guardian Opinion. The broader critique on the left is that the department keeps bringing cases against the president&rsquo;s critics that grand juries and judges will not sustain, and that sitting on a grand jury&rsquo;s refusal shows a department more interested in the target than in the rules.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>Excerpts of a National Review piece this week were critical of the department over the delayed disclosure. The full text could not be read, so its argument is not summarized here <em>(partial)</em>. Administration allies argue that Comey has escaped on technicalities, the statute of limitations and the clock, rather than being cleared on the merits.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.washingtonpost.com/politics/2026/12/18/judge-chides-prosecutor-delay-reporting-rejection-comey-indictment/">Washington Post, Dec 18</a>, <a href="https://krdo.com/politics/cnn-us-politics/2026/12/18/judge-will-not-sanction-prosecutors-after-doj-did-not-to-inform-court-of-its-latest-failed-comey-indictment/">CNN (via KRDO), Dec 18</a>, <a href="https://thehill.com/regulation/court-battles/6292056-judge-justice-department-james-comey-grand-jury/">The Hill</a>, <a href="https://www.wbtv.com/2026/12/16/grand-jury-refused-indict-ex-fbi-chief-comey-classified-leak-case-prosecutor-says/">AP (via WBTV), Dec 16, background</a>, <a href="https://www.nationalreview.com/article/it-gets-worse-doj-delayed-telling-court-that-grand-jury-had-rejected-comey-charges">National Review</a> <em>(Read through search excerpts. Lawfare coverage was not retrievable.)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">Pentagon &middot; Military Education</span>
+          <h2 class="story-headline">A Hegseth-appointed task force urges war colleges to study Milley and Sen. Mark Kelly and to scrap civilian faculty tenure, and the Pentagon distances itself from parts of the report</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>&ldquo;Teaching Victory,&rdquo; a 44-page report by the Senior Service College Task Force that Defense Secretary Pete Hegseth set up in March, was first reported by The Washington Post on Friday. The task force reviewed the Army and Naval War Colleges and their counterparts. Its main argument is that the schools should focus more on warfighting and practical exercises. It also recommends ending civilian faculty tenure and requiring substantial prior department experience for new civilian faculty and senior academic leaders. The report recommends that the colleges examine retired Gen. Mark Milley and Democratic Sen. Mark Kelly. It calls climate change an &ldquo;ideologically driven fad&rdquo; rather than a strategic threat, and it faults a 2023 Air University hiring policy that used DEI criteria. It also says all confirmed political contributions by Naval War College personnel went to Democrats, without saying how many people or what period it examined.</p>
+          <p>The Pentagon said the findings represent the task force members&rsquo; own views. The 33 reforms Hegseth announced in November do not include the studies of Milley or Kelly. The authors split on whether the colleges should keep civilian accreditation and master&rsquo;s degrees. Coverage notes the report is likely to draw oversight hearings once Democrats take over committees in January.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window column turned up at Mother Jones, Vox, Slate or Guardian Opinion. Critics see the report as an attempt to make the officer corps&rsquo; schools loyal to the administration&rsquo;s politics. They argue that naming a sitting senator and a retired chairman as case studies, and dismissing climate risk, politicizes institutions meant to be nonpartisan.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window piece turned up at National Review, The Dispatch, Reason or the WSJ editorial page. Conservative writers elsewhere, including a Townhall column on Friday, accused the Post of distorting the report. They argue that its core is a long-overdue push to refocus the schools on winning wars, and that a task-force member says the &ldquo;propaganda&rdquo; framing misreads it.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://townhall.com/columnists/kurtschlichter/2026/12/19/the-washington-post-embarrasses-itself-yet-again-n2688354">Townhall, Dec 19, quoting the Washington Post&rsquo;s Dec 18 report</a>, <a href="https://www.newsminimalist.com/articles/pentagon-task-force-urges-war-colleges-to-study-trump-political-foes-2f50ab42">News Minimalist (WaPo summary)</a>, <a href="https://www.express-gazette.com/us-politics/pentagon-task-force-found-air-university-required-dei-criteria-in-faculty-hiring-294430">Express Gazette</a>, <a href="https://news.usni.org/2026/11/09/hegseth-calls-for-sweeping-military-education-changes-in-naval-war-college-address">USNI News, Nov 9, background</a> <em>(The Post&rsquo;s own article page did not come up in search, so its Dec 18 date comes from citing coverage. Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+  <!-- ===================== FOREIGN AFFAIRS ===================== -->
+  <section id="foreign-affairs">
+    <div class="section-header"><span class="section-label">Foreign Affairs</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Iran War &middot; Strait of Hormuz</span>
+          <h2 class="story-headline">Iran&rsquo;s Guards say two more tankers are burning after hitting mines, as Tehran accuses Washington of arming dissidents and claims it seized 500 smuggled weapons</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Iran&rsquo;s Revolutionary Guards said Saturday that two more oil tankers had struck naval mines and were still on fire. One is north of Oman&rsquo;s Umm Al-Ghanam Island and the other is in the eastern part of the Strait of Hormuz. Tehran describes these as ships using &ldquo;unauthorised&rdquo; routes under its new &ldquo;management phase&rdquo; for the waterway. The claims have not been independently verified. U.S. Central Command has rejected earlier Iranian mine claims, saying the main transit lanes were cleared earlier this year. The new reports follow a Reuters count of at least eight tankers attacked across the Gulf in 24 hours on Wednesday and Thursday, the most in one day since the war began on February 28. On Friday Brent traded near $89.50, on course for a weekly gain of about 5%.</p>
+          <p>Iranian state media also said intelligence forces had seized nearly 500 smuggled weapons over the past month, and accused the United States of arming dissidents. There has been no U.S. response, and there is no independent confirmation. An Interior Ministry spokesman said Iran would reach an understanding if Washington halts its &ldquo;aggression,&rdquo; but saw &ldquo;no clear sign&rdquo; of sincerity. Trump, meanwhile, is pressing Congress for a defense bill that &ldquo;allows us to finish the job.&rdquo; The Senate is still deadlocked over language limiting the Iran war. <em>Analysis:</em> the incidents are clustering around ship-to-ship transfers and alternative routes, which suggests Tehran is trying to control who uses the strait rather than shut it entirely. So far the market reads this as a risk premium more than an actual loss of supply.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.aljazeera.com/news/liveblog/2026/12/19/iran-war-live-tehran-accuses-us-of-arming-dissidents-seizes-weapons">Al Jazeera live, Dec 19</a>, <a href="https://www.usnews.com/news/world/articles/2026-12-17/iran-hits-at-least-eight-oil-tankers-in-a-day-sources-say">Reuters (via U.S. News), Dec 17</a>, <a href="https://www.cnbc.com/2026/12/18/oil-price-today-wti-brent-hormuz.html">CNBC, Dec 18</a>, <a href="https://www.militarytimes.com/news/pentagon-congress/2026/12/16/senators-prepared-to-work-through-weekend-as-ndaa-remains-unresolved/">Military Times, Dec 16, background</a> <em>(BBC and Reuters pages could not be fetched directly.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Korean Peninsula &middot; Alliances</span>
+          <h2 class="story-headline">Hosting South Korea&rsquo;s Lee at Mar-a-Lago, Trump says he expects to meet Kim Jong Un &ldquo;sometime next year,&rdquo; their first meeting since 2019</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Standing beside South Korean President Lee Jae Myung in Florida on Friday, Trump said, &ldquo;I guess a meeting is going to be scheduled sometime next year,&rdquo; referring to Kim Jong Un. He gave no date or venue, and Pyongyang has confirmed nothing. Trump met Kim three times in his first term without reaching a deal. He has predicted a meeting several times this year, including after an unsuccessful attempt last month during his return from a summit in China. Trump said the two Korean leaders &ldquo;should talk.&rdquo; Asked whether they were in contact, Lee waved his hand and said, &ldquo;Not at all.&rdquo;</p>
+          <p>Korean outlets say the leaders discussed nuclear-powered submarines, which Washington approved in principle in November 2025 but where Seoul says progress has slipped. They also discussed nuclear-energy cooperation, Seoul&rsquo;s $150 billion shipbuilding pledge within a $350 billion investment package, and the combined defense posture. No joint document was planned. <em>Analysis:</em> Lee came hoping for concrete movement on submarines and trade, and Trump&rsquo;s headline was about Kim. North Korea, meanwhile, recently restated through Kim Yo Jong that it will remain nuclear-armed. That leaves Seoul in the awkward role of the &ldquo;pacemaker&rdquo; for a summit it is not part of.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.euronews.com/2026/12/19/trump-to-meet-north-korean-leader-kim-jong-un-sometime-next-year">Euronews, Dec 19</a>, <a href="https://www.washingtontimes.com/news/2026/dec/18/trump-plans-meet-north-koreas-kim-jong-un-coming-year/">Washington Times, Dec 18</a>, <a href="https://news.sbs.co.kr/english/article.do?news_id=N1008900884">SBS (Korea)</a>, <a href="https://kfgo.com/2026/12/16/south-koreas-lee-trump-to-hold-summit-at-mar-a-lago-on-friday/">Reuters (via KFGO), Dec 16, preview</a> <em>(A Tier-1 recap of the summit did not come up in search. Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+  <!-- ===================== SCIENCE, TECH, ENERGY & CLIMATE ===================== -->
+  <section id="science-tech">
+    <div class="section-header"><span class="section-label">Science, Tech, Energy &amp; Climate</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Climate &middot; Transportation &middot; Regulation</span>
+          <h2 class="story-headline">EPA finalizes a rollback of Biden-era heavy-truck emissions rules, delaying useful-life requirements to 2031 and ending diesel-exhaust-fluid derates</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Friday the EPA finalized changes easing the 2023 standards for heavy-duty trucks and engines. Manufacturers can keep selling some current engines that do not meet the tougher 2027 tailpipe limits while they finish compliant designs. Emissions warranties are cut to 100,000 miles, useful-life requirements are pushed back four years to model year 2031, and nonconformance penalties are set for heavy trucks. The rule also ends &ldquo;derates,&rdquo; the forced power cuts when trucks run low on diesel exhaust fluid, which truckers had long complained about. Administrator Lee Zeldin put the savings at $18 billion, or up to $6,000 per truck, and said the rule keeps nearly 90% of the 2023 rule&rsquo;s projected emissions reductions through 2055.</p>
+          <p>Environmental groups, including the Environmental Defense Fund, say the changes will raise smog-forming and particulate pollution near freight corridors and harm public health. Litigation is likely. Separately, the comment period on the EPA&rsquo;s proposed rollback of oil-and-gas methane rules, including the Super Emitter Program, closed on Friday. That proposal is not yet final.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://wkzo.com/2026/12/18/us-epa-finalizes-rules-easing-biden-era-heavy-truck-requirements/">Reuters (via WKZO), Dec 18</a>, <a href="https://www.truckingdive.com/news/epa-finalizes-emissions-requirements-for-heavy-duty-truck-engines/886318/">Trucking Dive</a>, <a href="https://thehill.com/policy/energy-environment/6291023-trump-epa-truck-pollution-rules">The Hill</a>, <a href="https://www.edf.org/media/trump-epa-weakens-protections-against-health-harming-pollution-trucks-and-buses">EDF statement</a>, <a href="https://natlawreview.com/article/more-time-reconsideration-epa-extends-comment-period-methane-rule-proposal-december">National Law Review (methane comment deadline)</a></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Tech &middot; AI Chips &middot; Nvidia</span>
+          <h2 class="story-headline">Nvidia&rsquo;s board tells Sen. Booker that senior Trump officials assured it reinstating Jensen Huang posed no national-security risk</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>In a December 16 letter obtained by Reuters and reported Friday, Nvidia&rsquo;s board told Sen. Cory Booker that board members and representatives spoke between November 12 and 16 with senior officials, including Director of National Intelligence Jay Clayton and Treasury Secretary Scott Bessent, about national and economic security. On November 22, Cliff Sims, national security adviser to Vice President JD Vance, told board representatives that bringing Huang back posed no national-security risk. Board Chair Harvey Jones had said on November 17 that Nvidia would not reinstate Huang while an independent investigation was unfinished. The company announced his return six days later. Nvidia says the board concluded Huang &ldquo;was the right person to lead Nvidia.&rdquo;</p>
+          <p>Booker notes that the letter never mentions Trump, who has said he &ldquo;made the deal.&rdquo; He has asked for a meeting with Jones and answers to 17 questions by January 3, including whether officials suggested Huang would not face criminal liability. The letter lands in a week of bipartisan anger over AI-chip smuggling to China, after a combative Senate Banking hearing with Commerce Secretary Howard Lutnick. Bessent has also said the U.S. will not sell China anything more advanced than Nvidia&rsquo;s H200 for now.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.yahoo.com/news/politics/articles/nvidia-board-consulted-us-national-232508268.html">Reuters (via Yahoo), Dec 18</a>, <a href="https://www.benzinga.com/markets/tech/26/12/64324342/trump-jensen-huang-nvidia">Benzinga, Dec 2026</a>, <a href="https://www.koreajoongangdaily.com/world/nvidia-rehired-jensen-huang-after-us-officials-cleared-security-concerns/13031100">Korea JoongAng Daily</a>, <a href="https://srnnews.com/senators-to-press-commerce-secretary-over-nvidia-chip-smuggling/">Reuters (via SRN), Lutnick hearing</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Biomedicine &middot; Antibiotics</span>
+          <h2 class="story-headline">From a Saskatchewan farm&rsquo;s soil, McMaster-led researchers report saskemycin, a tuberculosis-killing compound that hits a ribosome site no drug in use targets</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>A team led by Gerry Wright at McMaster University, with Deborah Hung&rsquo;s group at the Broad Institute and collaborators at the University of Hamburg and the University of Illinois Chicago, reported in <em>Nature</em> a natural product made by <em>Streptomyces</em> bacteria from a roughly 20-year-old soil sample collected in Saskatchewan. They found it by screening more than 4,000 microbial extracts against slow-growing <em>Mycobacterium tuberculosis</em>. Saskemycin was exceptionally potent against TB and related mycobacteria. It spared human cells and the 32 gut bacteria it was tested against, and it blocks protein synthesis by binding a pocket on the ribosome that no clinically used antibiotic exploits.</p>
+          <p>That selectivity matters because current TB regimens run for months and drug-resistant strains are spreading. A narrow-spectrum drug that leaves the microbiome alone would be a real advance. Still, the work is early-stage and saskemycin is not yet a medicine. Reports differ on how far animal testing has gone, and the researchers are developing modified versions. <em>(The paper appeared Dec 17, at the edge of this brief&rsquo;s window. It is included because the last brief did not cover it.)</em></p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.cp24.com/news/canada/2026/12/17/mcmaster-researchers-find-antibiotic-in-sask-soil-that-can-target-infectious-diseases/">CP24, Dec 17</a>, <a href="https://www.businesstoday.in/science/story/unicorn-in-the-dirt-how-a-20-year-old-soil-sample-yielded-a-potent-tb-fighting-antibiotic-574010-2026-12-18">Business Today, Dec 18</a>, <a href="https://news.mcmaster.ca/tb-antibiotic-saskemycin-just-has-to-look-at-mycobacteria-and-they-die/">McMaster News</a>, <a href="https://www.uni-hamburg.de/en/newsroom/presse/2026/pm55.html">University of Hamburg, Dec 17</a></div>
+      </div>
+    </details>
+
+  </section>
+
+  <!-- ===================== SPORTS ===================== -->
+  <section id="sports">
+    <div class="section-header"><span class="section-label">Sports</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">College Football Playoff &middot; First Round</span>
+          <h2 class="story-headline">BYU 31&ndash;21 Indiana: a 100-yard pick-six helps knock out the defending champions and sends the Cougars to the Peach Bowl against Georgia</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>No. 8 BYU opened this year&rsquo;s playoff by beating No. 9 Indiana, last season&rsquo;s national champion, on Friday night in Provo, the program&rsquo;s first College Football Playoff win. The turning point came when Indiana drove to the BYU 1-yard line and Faletau Satuala intercepted Josh Hoover and returned it 100 yards for a touchdown. Bear Bachmeier threw three touchdown passes and ran for 73 yards, and BYU converted 9 of 14 third downs. Indiana cut it to seven points three times, the last at 28&ndash;21 in the third quarter. BYU answered with a long drive that ended in Matthias Dunn&rsquo;s 32-yard field goal, and fans stormed the field at the end.</p>
+          <p>&ldquo;They outplayed us,&rdquo; Indiana coach Curt Cignetti said. Hoover matched his season interception total in one night. The win was BYU&rsquo;s 15th straight at home, the longest active streak in FBS, and sets up a quarterfinal against top-seeded Georgia in the Peach Bowl. In the NBA on Friday, Luka Don&#269;i&#263; scored 42 as the Lakers beat Minnesota 131&ndash;116, and Washington held off the Knicks 108&ndash;105 after Jalen Brunson missed two free throws with 9.5 seconds left.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.espn.com/college-football/recap/_/gameId/401874295">ESPN recap (Dec 18)</a>, <a href="https://byucougars.com/news/2026/12/18/no-8-byu-makes-cfp-statement-with-31-21-win-over-no-9-indiana">BYU Athletics, Dec 18</a>, <a href="https://www.cbssports.com/college-football/news/indiana-byu-live-updates-score-college-football-playoff-2026/live/">CBS Sports</a>, <a href="https://www.espn.com/nba/recap?gameId=401910142">ESPN, Lakers&ndash;Wolves (Dec 18)</a>, <a href="https://www.espn.com/nba/recap?gameId=401910135">ESPN, Wizards&ndash;Knicks (Dec 18)</a></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">English Football</span>
+          <h2 class="story-headline">Pochettino&rsquo;s injury-hit Manchester United head for the Emirates from the relegation zone, while Liverpool host Spurs and City face Hull on Saturday</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Mauricio Pochettino said in his Friday press conference that Matheus Cunha, Matthijs de Ligt, Lisandro Mart&iacute;nez and Ayden Heaven are &ldquo;all in different places&rdquo; and will be assessed day by day before Sunday&rsquo;s trip to Arsenal. United also remain without Carlos Baleba (hamstring) and Manuel Ugarte (knee). They lost at Crystal Palace last weekend and arrive in the bottom three, which is why the injuries at the back hurt so much. Arsenal lead the table on 34 points from 15 games, six clear of Manchester City.</p>
+          <p>The weekend program begins Saturday with Liverpool v Tottenham, Manchester City v Hull, Brentford v Newcastle, Leeds v Fulham and Bournemouth v Coventry. No Premier League results fall in this window. The only managerial changes so far this season remain United&rsquo;s and Crystal Palace&rsquo;s on November 12, though a club chairman warned this week that a decision on one manager&rsquo;s future is near.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://thepeoplesperson.com/2026/12/18/mauricio-pochettino-gives-man-united-arsenal-team-news-325284/">The Peoples Person, Dec 18</a>, <a href="https://www.manutd.com/en/mutv/videos/detail/mauricio-pochettino-press-conference-arsenal-18-dec-2026">ManUtd.com, Dec 18</a>, <a href="https://www.naijanews.com/2026/12/18/chris-sutton-predicts-premier-league-results-arsenal-face-man-united-matchday-16-fixtures/">Naija News (fixtures), Dec 18</a>, <a href="https://premierleaguenewsnow.com/2026/12/19/arsenal-predicted-lineup-manchester-united/">Premier League News Now, Dec 19</a> <em>(BBC Sport football could not be retrieved.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Arsenal</span>
+          <h2 class="story-headline">&ldquo;We need to get that one done&rdquo;: Arteta confirms &Oslash;degaard contract talks, rules out Saka for United and warns the visitors are &ldquo;very dangerous&rdquo;</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Arseblog News leads on Arteta&rsquo;s confirmation at Friday&rsquo;s pre-United press conference that talks over a new deal for Martin &Oslash;degaard are under way. Sporting director Andrea Berta is handling them with the captain&rsquo;s agents, and Arteta said, &ldquo;We need to get that one done.&rdquo; He hopes it is settled before the end of the season. &Oslash;degaard&rsquo;s current contract runs to 2028. Arseblog&rsquo;s Saturday round-up adds Arteta&rsquo;s comments on January, where he played down the idea of a big window.</p>
+          <p>On the match, Bukayo Saka is out with his thigh problem; Arteta says he is &ldquo;a week or 10 days&rdquo; from training. Mart&iacute;n Zubimendi is a doubt, and Noni Madueke is expected to start on the right. Arteta would not read much into United&rsquo;s league position. He called them &ldquo;very dangerous,&rdquo; said he does not believe they will go down, and recalled their 3&ndash;2 win at the Emirates in January. Kick-off is 4:30 p.m. UK time on Sunday.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://arseblog.news/2026/12/we-need-to-get-that-one-done-arteta-confirms-odegaard-contract-talks/">Arseblog News</a>, <a href="https://arseblog.com/2026/12/saturday-round-up-arteta-on-january-odegaard-contract-talks-underway/">Arseblog (Saturday round-up)</a>, <a href="https://readarsenal.com/2026/12/19/mikel-arteta-confirms-odegaard-contract-talks-and-says-manchester-united-will/">ReadArsenal, Dec 19</a>, <a href="https://strettynews.com/2026/12/16/saka-set-to-miss-united-clash-as-arteta-says-winger-is-a-week-or-10-days-from-training/">Stretty News (Saka), Dec 16</a> <em>(The Athletic&rsquo;s Arsenal desk could not be retrieved.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+<!-- MORNING:END -->
+
+
+  <footer class="colophon">
+    <div>Tailored News &middot; A personal front page</div>
+    <div>Facts from Tier-1 wire/news desks; Left/Right takes synthesized from opinion outlets and never used to select stories.</div>
+    <div><a href="history-and-ideas.html">History &amp; Ideas &rarr;</a></div>
+  </footer>
+
+</main>
+
+<script>
+  /* Theme toggle: overrides prefers-color-scheme and persists the choice. */
+  (function () {
+    var btn = document.querySelector('.theme-toggle');
+    var label = btn.querySelector('.theme-toggle-label');
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    function current() {
+      var explicit = document.documentElement.getAttribute('data-theme');
+      return explicit || (mq.matches ? 'dark' : 'light');
+    }
+    function sync() { label.textContent = current() === 'dark' ? 'Dark' : 'Light'; }
+    btn.addEventListener('click', function () {
+      var next = current() === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('brief-theme', next); } catch (e) {}
+      sync();
+    });
+    mq.addEventListener('change', sync);
+    sync();
+  })();
+</script>
+</body>
+</html>
