@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tailored News — Daily Brief</title>
+<script>
+  /* Set the reader's saved theme before first paint (no flash). */
+  try { var t = localStorage.getItem('brief-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+</script>
+<style>
+  /* ============================================================
+     TAILORED NEWS — canonical template (design handoff v1)
+     Self-contained: system fonts, inline CSS, no dependencies.
+     ============================================================ */
+  :root {
+    --paper:        #f4efe4;
+    --paper-raised: #faf6ec;
+    --ink:          #211c15;
+    --ink-soft:     #57503f;
+    --ink-faint:    #8a8272;
+    --rule:         #ddd4c0;
+    --rule-soft:    #e7dfce;
+    --accent:       #9a4a2f;   /* muted sienna — links, dividers */
+    --take-left:    #5a6b7a;   /* cool slate edge */
+    --take-right:   #8a7350;   /* warm stone edge */
+    --take-left-bg:  #eef0ef;
+    --take-right-bg: #f3ede1;
+
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua",
+             Georgia, Cambria, "Times New Roman", Times, serif;
+    --mono:  ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas,
+             "Liberation Mono", monospace;
+
+    --measure: 34rem;
+    --pad: clamp(1.25rem, 5vw, 2.5rem);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper:#17140f; --paper-raised:#201c15; --ink:#ece5d6; --ink-soft:#b3aa96;
+      --ink-faint:#7c7361; --rule:#3a3427; --rule-soft:#2c281f; --accent:#d68a5f;
+      --take-left:#7f92a3; --take-right:#b39a6f; --take-left-bg:#1c1f22; --take-right-bg:#221d13;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper:#17140f; --paper-raised:#201c15; --ink:#ece5d6; --ink-soft:#b3aa96;
+    --ink-faint:#7c7361; --rule:#3a3427; --rule-soft:#2c281f; --accent:#d68a5f;
+    --take-left:#7f92a3; --take-right:#b39a6f; --take-left-bg:#1c1f22; --take-right-bg:#221d13;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: var(--serif); font-size: 1.125rem; line-height: 1.62;
+    text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased;
+    font-feature-settings: "kern" 1, "liga" 1;
+  }
+  .page { max-width: calc(var(--measure) + var(--pad) * 2); margin: 0 auto; padding: 0 var(--pad) 5rem; }
+
+  /* ---------- Masthead ---------- */
+  .masthead { text-align: center; padding: 2.75rem 0 1.5rem; }
+  .masthead-title { font-size: clamp(2.5rem, 11vw, 4rem); line-height: 0.95; font-weight: 700; letter-spacing: 0.01em; margin: 0; }
+  .masthead-rule { border: 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); height: 4px; margin: 1.25rem auto 0; }
+  .masthead-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; margin-top: 0.75rem; font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-faint); }
+  .masthead-date { white-space: nowrap; }
+  .masthead-link { color: var(--accent); text-decoration: none; border-bottom: 1px solid transparent; white-space: nowrap; transition: border-color 0.15s; }
+  .masthead-link:hover { border-bottom-color: var(--accent); }
+
+  /* ---------- Edition band (Evening / Morning dividers) ---------- */
+  .edition-band { text-align: center; margin: 1.25rem 0 2.5rem; }
+  .edition-band .kick { display: block; font-family: var(--mono); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); }
+  .edition-band .big { display: block; font-size: 1.7rem; font-weight: 700; letter-spacing: -0.01em; margin-top: 0.3rem; }
+  .edition-band .when { display: block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-top: 0.4rem; }
+  .edition-band .barred { display: flex; align-items: center; gap: 1rem; justify-content: center; }
+  .edition-band .barred::before, .edition-band .barred::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+  .edition-return { margin-top: 3.5rem; padding-top: 1.5rem; border-top: 4px double var(--rule); text-align: center; font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); }
+
+  /* ---------- Section ---------- */
+  .section { margin-top: 3.25rem; }
+  .section-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+  .section-label { font-family: var(--mono); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); white-space: nowrap; }
+  .section-header::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+
+  /* ---------- Story ---------- */
+  .story { border-top: 1px solid var(--rule-soft); padding: 0.35rem 0; }
+  .story:first-of-type { border-top: 0; }
+  .story > summary { list-style: none; cursor: pointer; padding: 0.9rem 0; display: grid; grid-template-columns: 1fr auto; align-items: start; gap: 1rem; }
+  .story > summary::-webkit-details-marker { display: none; }
+  .story-headline { font-size: clamp(1.4rem, 5vw, 1.7rem); line-height: 1.18; font-weight: 600; letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+  .story-kicker { display: block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 0.45rem; }
+  .story-toggle { font-family: var(--mono); font-size: 1.4rem; line-height: 1; color: var(--ink-faint); margin-top: 0.15rem; transition: transform 0.2s ease; user-select: none; }
+  .story[open] .story-toggle { transform: rotate(45deg); }
+  .story-body { padding-bottom: 1.5rem; }
+  .story-body p { margin: 0 0 1rem; }
+  .story-body p:last-child { margin-bottom: 0; }
+  .facts { color: var(--ink); }
+  .sources { font-family: var(--mono); font-size: 0.64rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-faint); margin-top: 1.1rem; padding-top: 0.6rem; border-top: 1px dashed var(--rule); }
+  .sources a { color: var(--accent); text-decoration: none; }
+
+  /* ---------- Takes ---------- */
+  .takes { margin-top: 1.4rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
+  @media (max-width: 33rem) { .takes { grid-template-columns: 1fr; } }
+  .take { padding: 0.9rem 1.1rem; border-radius: 2px; font-size: 1rem; line-height: 1.55; }
+  .take p { margin: 0 0 0.7rem; }
+  .take p:last-child { margin-bottom: 0; }
+  .take-label { display: block; font-family: var(--mono); font-size: 0.64rem; font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; color: var(--ink-soft); }
+  .take--left { background: var(--take-left-bg); border-left: 2px solid var(--take-left); }
+  .take--left .take-label { color: var(--take-left); }
+  .take--right { background: var(--take-right-bg); border-left: 2px solid var(--take-right); }
+  .take--right .take-label { color: var(--take-right); }
+
+  /* ---------- Columnist aside ---------- */
+  .columnist { margin-top: 1.4rem; padding-left: 1.1rem; border-left: 1px solid var(--rule); font-style: italic; color: var(--ink-soft); font-size: 1rem; line-height: 1.55; }
+  .columnist p { margin: 0; }
+  .columnist-byline { display: block; font-family: var(--mono); font-style: normal; font-size: 0.64rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 0.4rem; }
+
+  /* ---------- Footer ---------- */
+  .colophon { margin-top: 4rem; padding-top: 1.5rem; border-top: 4px double var(--rule); font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-faint); text-align: center; line-height: 1.8; }
+  .colophon a { color: var(--accent); text-decoration: none; }
+
+  @media (min-width: 720px) { body { font-size: 1.1875rem; } }
+
+  /* ---------- Theme toggle ---------- */
+  .theme-toggle { position: fixed; top: 0.9rem; right: 0.9rem; z-index: 20; display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.8rem; font-family: var(--mono); font-size: 0.62rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); background: var(--paper-raised); border: 1px solid var(--rule); border-radius: 999px; line-height: 1; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: color 0.15s, border-color 0.15s; }
+  .theme-toggle:hover { color: var(--accent); border-color: var(--accent); }
+  .theme-toggle-dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; border: 1px solid currentColor; background: linear-gradient(90deg, currentColor 0 50%, transparent 50% 100%); }
+</style>
+</head>
+<body>
+
+  <button class="theme-toggle" type="button" aria-label="Toggle light or dark theme">
+    <span class="theme-toggle-dot" aria-hidden="true"></span>
+    <span class="theme-toggle-label">Light</span>
+  </button>
+
+<main class="page">
+
+  <!-- ===================== MASTHEAD ===================== -->
+  <header class="masthead">
+    <h1 class="masthead-title">Tailored News</h1>
+    <hr class="masthead-rule">
+    <div class="masthead-meta">
+      <span class="masthead-date">Monday, December 21, 2026</span>
+      <a class="masthead-link" href="history-and-ideas.html">This week in History &amp; Ideas &rarr;</a>
+    </div>
+  </header>
+<!-- EVENING:SLOT:START -->
+<div class="edition-band"><span class="kick">The Evening Edition</span><span class="big">Evening Briefing</span><span class="when">Updated Monday, December 21, 2026</span></div>
+
+  <section class="section" id="evening-politics">
+    <div class="section-header"><span class="section-label">Politics &amp; Current Events</span></div>
+
+    <details class="story story--politics" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Defense &middot; Iran War &middot; Congress</span>
+          <h2 class="story-headline">Trump says Democrats handed Iran a &ldquo;Hope Certificate&rdquo; after the annual defense bill fails in the Senate, 56&ndash;42, the first time Congress has missed it since 1961</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Early Sunday, the Senate voted 56&ndash;42 to advance the roughly $1.15 trillion National Defense Authorization Act, four votes short of the 60 needed to break a filibuster. The Washington Post reports it is the first time since 1961 that Congress has failed to pass the annual military policy bill. Talks between Senate Democrats and the White House broke down over a Democratic demand, the Duckworth&ndash;Kaine amendment, that would bar money for offensive operations against Iran without congressional authorization. Republicans refused to accept limits in the middle of the war. A handful of Democrats voted to advance the bill, including Armed Services ranking member Jack Reed. Reports differ on the exact number, with The Hill giving both four and five. The Hill and the Washington Examiner report that Majority Leader Thune switched his vote so the bill can be brought back.</p>
+          <p><strong>New Monday:</strong> In a Truth Social post, Trump said Iran is &ldquo;losing badly and desperate to surrender, or make a deal.&rdquo; He accused Democrats of giving Tehran a &ldquo;Hope Certificate&rdquo; and said the move &ldquo;will cost us time and lives.&rdquo; No Iranian offer to surrender is on the public record. The bill&rsquo;s pay raise of up to 6% for service members is now stalled, and some special-pay and bonus authorities could lapse at year&rsquo;s end. Existing operations go on under a stopgap spending law that runs through March 19. Democrats take control of both chambers on January 3, and Reed has said he will bring the bill back then.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window column turned up at Mother Jones, Vox, Slate or Guardian Opinion. The Democratic case on the record, from Schumer and Duckworth, is that Congress cannot pass its main national-security bill while ignoring an undeclared war. Anti-war groups, as quoted by Common Dreams, called the vote a &ldquo;crucial victory.&rdquo; Some Democrats who voted yes, such as Sen. Shaheen, stressed that backing the bill did not mean endorsing &ldquo;the president&rsquo;s war of choice in Iran.&rdquo;</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window piece turned up at National Review, The Dispatch or the WSJ editorial page. The Republican case on the record, from Thune, Wicker and Speaker Johnson, is that Democrats held troops&rsquo; pay and readiness hostage over the war. Some Republicans criticized their own side. Rep. Don Bacon said &ldquo;the President never sought Dem support for Iran and that hurt us,&rdquo; as quoted by the Washington Examiner.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.washingtonpost.com/politics/2026/12/20/senate-approve-defense-bill-ndaa-iran-war/92beb340-fc57-11f1-80de-af242cb53285_story.html">Washington Post (AP), Dec 20</a>, <a href="https://thehill.com/homenews/senate/6293035-senate-ndaa-defense-bill-vote-fails/">The Hill, Dec 20</a>, <a href="https://thehill.com/homenews/administration/6294746-trump-criticizes-senate-ndaa-failure/">The Hill, Dec 21</a>, <a href="https://www.cp24.com/news/world/2026/12/21/trump-slams-democrats-after-defence-bill-fails/">CP24, Dec 21</a>, <a href="https://www.abc.net.au/news/2026-12-20/trillion-dollar-defence-bill-fails-us-senate/107522076">ABC (Australia), Dec 20</a>, <a href="https://www.washingtonexaminer.com/policy/defense/4840874/ndaa-annual-defense-bill-fails-senate/">Washington Examiner</a>, <a href="https://www.commondreams.org/news/ndaa-fails-to-clear-senate">Common Dreams</a> <em>(Read through search excerpts, because the egress proxy blocked direct fetches. The takes summarize positions on record, not in-window columns.)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">Senate &middot; Nominations &middot; Lame Duck</span>
+          <h2 class="story-headline">The Republican Senate&rsquo;s last push: more than 100 Trump nominees confirmed in one package, chip export controls and a college-sports overhaul passed, and FISA extended for six months before Democrats take over</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>In an overnight session that ran into Sunday, the Senate confirmed more than 100 of President Trump&rsquo;s executive-branch nominees. Lawmakers also gave final approval to a college-sports overhaul, 71&ndash;27, and extended a foreign-surveillance program by six months, according to NPR. Al Jazeera reports that the nominees went through as one 103-person package on a 50&ndash;47 vote, under a rule adopted in 2025 that lets the Senate bundle lower-level picks. Thune limited the package to nominees every Senate Republican supported. Al Jazeera also says two nominees failed: Christopher Mufarrige for the FTC and Nathaniel Morris for ambassador to Colombia. The package reportedly includes a CFPB director, two SEC commissioners, a National Counterterrorism Center director, about two dozen ambassadors and five U.S. attorneys. Congress also unanimously approved tighter AI-chip export controls after Nvidia chips reached China.</p>
+          <p>The Washington Post calls the session&rsquo;s end &ldquo;uneven.&rdquo; NPR describes unusual pushback from Trump&rsquo;s own party in the final weeks, including the Epstein-files veto override covered in this morning&rsquo;s brief and the defense-bill collapse above. Democrats take a 56&ndash;44 Senate majority on January 3, so Trump will need some Democratic votes for every nominee after that. NPR also reports that the new Epstein law is already in court: survivors and Oklahoma&rsquo;s attorney general have sued the Justice Department, and Attorney General Todd Blanche says he will challenge the law.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window column on the confirmation package turned up at the designated left outlets. Progressives tend to object to large bundles of nominees pushed through by a departing majority. A Mother Jones item this month counted it a win that House Republicans joined Democrats to delay SNAP cost shifts, which shows how the left reads the GOP&rsquo;s lame-duck retreats.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window editorial on the package turned up. A recent National Review Corner post called Trump &ldquo;the lamest of lame ducks&rdquo; after the midterms and said he owns the defeat. That is a sign that conservative institutionalists are already thinking about life after Trump, a debate NPR also found among young conservatives at Turning Point&rsquo;s AmericaFest.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.npr.org/2026/12/21/nx-s1-6087142/as-congressional-term-ended-trump-faced-pushback-from-his-own-party-on-major-issues">NPR, Dec 21</a>, <a href="https://www.washingtonpost.com/politics/2026/12/21/gop-controlled-congress-comes-an-uneven-close/">Washington Post, Dec 21</a>, <a href="https://www.aljazeera.com/news/2026/12/21/us-senate-confirms-more-than-100-trump-nominees-before-gop-loses-majority">Al Jazeera, Dec 21</a>, <a href="https://npr.org/2026/12/21/nx-s1-6088017/epstein-trump-doj-files">NPR, Dec 21</a>, <a href="https://www.npr.org/2026/12/21/nx-s1-6082859/a-new-generation-of-conservatives-face-an-uncertain-future-after-trump">NPR, Dec 21</a>, <a href="https://www.nationalreview.com/corner/donald-trump-is-now-the-lamest-of-lame-ducks">National Review</a>, <a href="https://www.motherjones.com/politics/2026/12/republicans-just-blinked-on-snap-cuts/">Mother Jones</a> <em>(Read through search excerpts. The takes summarize positions on record, not in-window columns.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+  <section class="section" id="evening-foreign">
+    <div class="section-header"><span class="section-label">Global Affairs</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Israel &middot; U.S. &middot; Iran &middot; Gaza</span>
+          <h2 class="story-headline">New Israeli Prime Minister Eisenkot heads to Mar-a-Lago for his first meeting with Trump on Tuesday, with Iran and Gaza on the agenda, as pro-Netanyahu protests turn violent at home</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Gadi Eisenkot, who replaced Benjamin Netanyahu after a December 10 Knesset vote, is flying to Florida for a short visit. He meets Trump at Mar-a-Lago on Tuesday afternoon and plans to fly home right after. The Washington Post (AP) describes the visit as an effort to rebuild bipartisan U.S. support for Israel. Asked whether he would set a path forward on Iran with Eisenkot, Trump said, &ldquo;I would say yes.&rdquo; Gaza is also on the agenda, including the stalled 20-point U.S. plan for the territory. AP reports that no Israeli troop withdrawal from Gaza is expected soon. Israel Hayom says Saudi normalization will come up too.</p>
+          <p>Eisenkot leaves a country in turmoil. NPR reports that police say more than 40 officers were injured and 45 people arrested at the largest protest yet against his minority government, which relies on Arab-led parties. Other outlets give lower injury counts from earlier nights. On Sunday, Eisenkot told his cabinet that violence &ldquo;is a line that must not be crossed&rdquo; and that his government will not surrender to it. Public Security Minister Yair Golan accused Netanyahu of encouraging the unrest. Netanyahu condemned the violence but keeps calling for protests until the government falls, and he calls it illegitimate. <em>Analysis:</em> Tuesday&rsquo;s meeting tests whether Washington will treat a fragile new coalition as a full partner in the Iran war. A visible break with Trump would give Netanyahu&rsquo;s street campaign new ammunition, and a warm reception would help shore up a government that is still finding its footing.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.washingtonpost.com/world/2026/12/21/israel-eisenkot-trump-meeting-florida-gaza-iran/818758b2-fcfb-11f1-80de-af242cb53285_story.html">Washington Post (AP), Dec 21</a>, <a href="https://www.washingtonpost.com/world/2026/12/20/israel-government-protest-eisenkot-netanyahu-arabs-violence/7c85135a-fc6e-11f1-80de-af242cb53285_story.html">Washington Post (AP), Dec 20</a>, <a href="https://www.npr.org/2026/12/21/nx-s1-6086806/israels-new-government-is-facing-massive-protests-and-violence">NPR, Dec 21</a>, <a href="https://www.npr.org/2026/12/20/nx-s1-6086718/israels-biggest-protest-eisenkot">NPR, Dec 20</a>, <a href="https://www.semafor.com/article/12/20/2026/israeli-anti-government-protests-intensify">Semafor, Dec 20</a>, <a href="https://www.israelhayom.com/2026/12/20/trump-eisenkot-meeting-mar-a-lago-iran-saudi-gaza/">Israel Hayom, Dec 20</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <p class="facts"><em>Also in Global Affairs:</em> More ships were reported hit in and near the Strait of Hormuz on Monday, after the strikes covered in this morning&rsquo;s brief. No Tier-1 or Tier-2 source with an in-window date could be verified, so that update is left out of this edition.</p>
+
+  </section>
+
+<div class="edition-return">Earlier today &mdash; the Morning Brief &darr;</div>
+<!-- EVENING:SLOT:END -->
+
+<!-- MORNING:START -->
+
+  <!-- ===================== POLITICS ===================== -->
+  <section id="politics">
+    <div class="section-header"><span class="section-label">Politics &amp; Current Events</span></div>
+
+    <details class="story story--politics" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Elections &middot; Intelligence</span>
+          <h2 class="story-headline">Trump says the intelligence community&rsquo;s report on &ldquo;election fraud and foreign election interference&rdquo; is finished but will stay classified for now, with no findings released</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Sunday, President Trump wrote on Truth Social that a &ldquo;Report on Election Fraud and Foreign Election Interference&rdquo; had been submitted on time. He called it &ldquo;comprehensive and highly accurate&rdquo; and said it is &ldquo;temporarily classified&rdquo; and will be declassified &ldquo;at the appropriate time.&rdquo; He thanked Director of National Intelligence Jay Clayton and a White House Government Transparency Task Force, whose work he said has been extended because its &ldquo;findings are extensive.&rdquo; Reuters reports that he gave no further details. The Office of the Director of National Intelligence says it has completed its required assessment of the 2026 midterm elections. That assessment is required under a 2018 executive order on foreign interference, and it goes in classified form to the president, relevant Cabinet members and Congress.</p>
+          <p>Trump has not said what the report finds or which elections it covers. On Saturday, Reuters reported that Trump had asked a separate White House task force, which is looking at alleged Chinese interference in the 2020 election, to keep working until January 28, 2027. In October, the top Democrats on the House and Senate intelligence committees, Sen. Mark Warner and Rep. Jim Himes, told NPR they were preparing for Trump to claim foreign meddling after the midterms. They also complained that legally required pre-election threat reports had not reached Congress. Republicans lost both chambers in November.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window column turned up at Mother Jones, Vox, Slate or Guardian Opinion. The left&rsquo;s position on record, which Warner and Himes set out in October, is that a classified document described only by the president cannot be tested. Progressives will likely read the announcement as groundwork for disputing a midterm that Republicans lost. They are also likely to press the incoming Democratic intelligence committees to demand the report&rsquo;s underlying sources.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window piece turned up at National Review, The Dispatch or the WSJ editorial page. Pro-administration conservatives argue that foreign interference, especially by China, is real and underexamined, and that classification is normal for intelligence products. Institutionalist conservatives at National Review took apart the stolen-election claims of 2020 in an editorial at the time. That suggests they will want evidence, not adjectives, if the report is used to cast doubt on the midterm results.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.usnews.com/news/world/articles/2026-12-20/trump-says-report-on-election-fraud-foreign-interference-submitted-on-time">U.S. News (Reuters), Dec 20</a>, <a href="https://www.washingtontimes.com/news/2026/dec/20/trump-submits-report-purported-2026-election-fraud/">Washington Times, Dec 20</a>, <a href="https://www.hngn.com/articles/274186/20261220/trump-says-midterm-fraud-report-done-keeps-it-classified.htm">HNGN, Dec 20</a>, <a href="https://www.npr.org/2026/10/21/nx-s1-6011170/democrats-election-interference-preparations-president-trump">NPR, Oct 21 (background)</a> <em>(Read through search excerpts. The Left and Right takes summarize positions on record, not in-window columns.)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">Republicans &middot; Trump &middot; Congress</span>
+          <h2 class="story-headline">Days after the first veto override of his second term, Trump posts that 17 GOP critics are in &ldquo;THE TRUMP GRAVEYARD&rdquo; and promises to target Murkowski in two years; Massie fires back, &ldquo;you lost 415 to 5&rdquo;</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>In a Truth Social post on Sunday, Trump listed 16 Republicans who voted to impeach or convict him after January 6, 2021, along with Rep. Thomas Massie of Kentucky, who did not vote for either impeachment. He wrote that they &ldquo;did not put America First&rdquo; and are &ldquo;now in THE TRUMP GRAVEYARD, and will stay there for all of ETERNITY!&rdquo; He named Sen. Lisa Murkowski of Alaska as the only one still in office for the long term and said he would get his &ldquo;shot&rdquo; at her in two years. The Hill and other outlets note that the tallies vary. Some of those named are still serving until the new Congress is seated on January 3, and every one of the 10 House Republicans who voted to impeach him will be gone by then.</p>
+          <p>The post came three days after Congress overrode Trump&rsquo;s veto of a bill requiring the Justice Department to release its remaining Epstein files. The House vote was 415&ndash;5 and the Senate vote 98&ndash;1. AP called it the first override of his second term. Massie, who lost his primary, replied on X: &ldquo;I lost 55 to 45 but you lost 415 to 5.&rdquo; Former Rep. Adam Kinzinger mocked the president for &ldquo;obsessing&rdquo; over him.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window column turned up. Critics on the left will likely read the post as more evidence that Trump treats loyalty as the party&rsquo;s only test. They will also note that it is aimed at former allies in the week his own party handed him a 415&ndash;5 defeat, a sign that his hold on congressional Republicans is weakening as Democrats take power.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window editorial turned up at National Review, The Dispatch or the WSJ. MAGA-aligned voices see the list as accurate, since voters retired almost everyone on it. National Review published one editorial arguing Trump was right on the constitutional question in his Epstein veto, and on X a National Review reporting fellow condemned the post for including former Sen. Ben Sasse, who has terminal cancer (as relayed by Raw Story). <em>Intra-right, anti-Trump view:</em> writers at The Bulwark have long argued that Trump&rsquo;s purges are what left the party unable to hold Congress.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://thehill.com/homenews/administration/6293790-trump-celebrates-impeachment-vote-ouster/">The Hill, Dec 20</a>, <a href="https://qz.com/trump-gop-lawmakers-impeached-out-of-office-truth-social-122026">Quartz, Dec 20</a>, <a href="https://www.yahoo.com/news/politics/articles/trump-touts-graveyard-gop-critics-031801066.html">Yahoo News</a>, <a href="https://www.pbs.org/newshour/politics/epstein-files-bill-becomes-law-after-senate-and-house-swiftly-override-trumps-veto">PBS NewsHour (AP), Dec 17 (background)</a>, <a href="https://www.nationalreview.com/article/trump-was-right-on-epstein-veto">National Review</a>, <a href="https://www.rawstory.com/ben-sasse-2678802730/">Raw Story</a> <em>(Read through search excerpts. The Left and Right takes mostly summarize positions on record, not in-window columns.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+  <!-- ===================== FOREIGN AFFAIRS ===================== -->
+  <section id="foreign-affairs">
+    <div class="section-header"><span class="section-label">Foreign Affairs</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Iran War &middot; Shipping &middot; Oil</span>
+          <h2 class="story-headline">Projectiles hit a bulk carrier and a tanker in the Strait of Hormuz, setting both on fire, and Brent briefly tops $90 before slipping back</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Britain&rsquo;s UKMTO maritime security agency reported that two commercial vessels were struck by unidentified projectiles in the Strait of Hormuz. The master of a bulk carrier reported a hit on the starboard quarter that started a fire on board. A tanker was hit at the bow, and that fire was put out. UKMTO reported no casualties or environmental damage and urged ships in the area to use caution. No one has claimed the attacks. Outlets differ on timing: most date them to Sunday, while i24NEWS says they happened overnight into Monday. The attacks follow the four tanker fires that Iranian state media reported on Saturday during ship-to-ship transfers. Iran has disrupted the strait since the U.S.-Israeli attacks began on February 28.</p>
+          <p>Brent crude rose about 0.6% early Monday, to roughly $90.50 a barrel, then slipped back below $90 as traders weighed the attacks against forecasts of a global supply surplus in 2027. Brent gained about 6% last week after attacks by Iran and Yemen&rsquo;s Houthis on tankers and Saudi energy sites. Some analysts note that Hormuz flows have not yet fallen materially. The pattern so far is rising risk premiums and insurance costs rather than lost barrels, which leaves prices sensitive to any further escalation.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.freemalaysiatoday.com/category/world/2026/12/21/two-vessels-struck-set-ablaze-in-hormuz-says-maritime-agency">Free Malaysia Today (AFP), Dec 21</a>, <a href="https://www.arabnews.com/middle-east/two-vessels-struck-set-ablaze-in-hormuz-maritime-agency-3017218">Arab News</a>, <a href="https://invezz.com/news/2026/12/21/oil-price-today-brent-tops-90-hormuz-strikes-jazan-attack/">Invezz, Dec 21</a>, <a href="https://tribune.com.pk/story/2646505/four-tankers-on-fire-in-strait-of-hormuz-after-explosions-iran-state-media-says">Express Tribune (Reuters)</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Serbia &middot; Russia &middot; Sabotage</span>
+          <h2 class="story-headline">U.S. intelligence suspects Russian military spies caused the December 12 explosions at a Serbian munitions plant that killed 16, the NYT reports, as EU investigators arrive to help Belgrade</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>The New York Times reported, and France 24 and ABC Australia relayed, that U.S. intelligence suspects officers of Russia&rsquo;s GRU military intelligence agency were behind the pre-dawn December 12 explosions at the Prva Iskra explosives plant in Bari&#269;, near Belgrade. The blasts killed 16 people, including a firefighter, injured more than 1,700, and forced about 6,000 residents to evacuate. The Financial Times reported that the assessment was shared with European officials. Serbia has not named a cause. Interim President Aleksandar &#268;upi&#263; says no possibility is being ruled out, and organized-crime prosecutors are leading the inquiry.</p>
+          <p>A Eurojust team of three magistrates and two experts arrives Monday to assist. If a Russian role were confirmed, it would be a serious problem for Belgrade, which has long balanced EU membership talks against close ties with Moscow. It would also add to a series of suspected GRU sabotage operations against European arms makers and depots since 2022. For now, the claim rests on press reports of an intelligence assessment, not on any official finding.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.france24.com/en/europe/20261220-us-suspects-russia-was-behind-deadly-serbia-factory-explosion-nyt-reports">France 24, Dec 20</a>, <a href="https://www.abc.net.au/news/2026-12-21/us-intelligence-finds-russia-behind-serbia-factory-explosions/107523336">ABC Australia, Dec 21</a>, <a href="https://rte.ie/news/world/2026/1221/1603635-serbia-explosion-investigation">RT&Eacute;, Dec 21</a>, <a href="https://euronews.com/2026/12/21/eurojust-team-to-assist-serbia-with-probe-into-munitions-plant-blast-that-killed-16">Euronews, Dec 21</a>, <a href="https://www.washingtonpost.com/world/2026/12/21/serbia-blast-european-investigators/a5233bc2-fd25-11f1-80de-af242cb53285_story.html">Washington Post (AP), Dec 21</a> <em>(Read through search excerpts. The NYT original was not accessed directly.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">India &middot; Pakistan</span>
+          <h2 class="story-headline">India and Pakistan summon each other&rsquo;s diplomats over a fatal shooting on the Punjab border, with each side giving a different account</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Pakistan summoned India&rsquo;s deputy high commissioner over a December 17 shooting near Kasur. It says India&rsquo;s Border Security Force killed an unarmed farmer in &ldquo;unprovoked firing&rdquo; and that there is no evidence he was armed or had crossed the border. India summoned a senior Pakistani diplomat in response. It calls the incident a cross-border infiltration by an intruder who opened fire, which it says forced its troops to shoot in self-defense. Some Indian accounts say the man was carrying narcotics. Reports also differ on where it happened: some place it in India&rsquo;s Ferozepur district, others near Kasur on the Pakistani side.</p>
+          <p>The two nuclear-armed neighbors have had poor relations since their four-day conflict in 2025, the worst fighting between them in decades. Pakistan says Indian forces killed two Pakistani civilians in the same area in October. The dispute is small for now, but border killings with conflicting accounts have escalated between the two before. It also leaves even less room for the limited contacts the two governments still keep.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.usnews.com/news/world/articles/2026-12-20/india-and-pakistan-summon-diplomats-over-border-gunfire-incident">U.S. News (Reuters), Dec 20</a>, <a href="https://abcnews.com/International/wireStory/pakistan-india-diplomatic-spat-border-killing-139071272">ABC News (AP)</a>, <a href="https://www.newarab.com/news/pakistan-and-india-diplomatic-spat-over-border-killing-0">The New Arab</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+  <!-- ===================== SCIENCE / TECH / ENERGY / CLIMATE ===================== -->
+  <section id="science-tech">
+    <div class="section-header"><span class="section-label">Science, Tech, Energy &amp; Climate</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">AI &middot; Research &middot; Industry</span>
+          <h2 class="story-headline">Anthropic says its next Opus model will refuse help with LLM pretraining research while exempting its own internal models, drawing a weekend backlash from LeCun, Musk, Hugging Face and Nvidia</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>In a post on December 18, Anthropic co-founder and Responsible Scaling Officer Sam McCandlish said the company&rsquo;s next Opus model will refuse requests involving large-language-model pretraining. The blocked areas include pretraining data, tokenizers, architectures, optimizers and scaling work at every model size, and blocked requests will be handed to an earlier Claude model. CNBC reports that Anthropic&rsquo;s stated aim is to slow fast, repeatable algorithmic gains that could lead to dangerous systems. The company says it will not block AI research in general, and it concedes the filters &ldquo;won&rsquo;t be perfect&rdquo; and will catch some legitimate work. Anthropic&rsquo;s own internal research models are exempt.</p>
+          <p>Over the weekend, critics including Yann LeCun, Elon Musk, Hugging Face CEO Cl&eacute;ment Delangue and Nvidia called the policy overly broad, anticompetitive and hypocritical because of that exemption. Some developers started a &ldquo;DeClaude&rdquo; protest. Gizmodo reports that Anthropic apologized for how the policy landed. Other reports say Anthropic has also delayed its next major pretraining run by at least six weeks. The fight is an early test of whether AI labs will limit how their models can be used to build rival models, a question that so far has been left to terms of service rather than regulation. (Anthropic makes Claude, the AI that compiles this brief.)</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.cnbc.com/2026/12/20/anthropic-ai-claude.html">CNBC, Dec 20</a>, <a href="https://en.sedaily.com/world/2026/12/21/anthropics-claude-training-ban-sparks-ai-industry-backlash">Seoul Economic Daily, Dec 21</a>, <a href="https://gizmodo.com/some-legitimate-research-will-be-blocked-anthropic-adds-unpopular-new-safegaurd-2000854556">Gizmodo</a>, <a href="https://thenextweb.com/news/anthropic-claude-pretraining-research-block-next-opus">The Next Web</a> <em>(Read through search excerpts. Details such as the delayed training run come from secondary reports.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Space &middot; SpaceX</span>
+          <h2 class="story-headline">A ground-side propellant leak scrubs Starship Flight 16 about 20 minutes before liftoff; SpaceX now targets Monday for its first try at catching both booster and ship</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>SpaceX called off Sunday&rsquo;s Starship Flight 16 attempt from Starbase, Texas, about 20 minutes before liftoff. It cited &ldquo;a significant leak in our ground side propellant loading system&rdquo; and said it expected quick repairs. Spaceflight Now and Space.com report that the new target is Monday, December 21, with a 75-minute window opening at 3:00 p.m. CT (21:00 UTC). Tuesday is the backup, and after that the company would stand down until January 4, 2027. Elon Musk posted that the weather for Monday is &ldquo;significantly improved.&rdquo;</p>
+          <p>The plan is to catch the Super Heavy booster with the launch tower about six and a half minutes after liftoff. The ship would be caught about 22.5 hours later, but only if controllers confirm its systems are healthy. On Flight 15 in November, SpaceX caught a Starship upper stage for the first time, but that booster diverted over the Gulf and was destroyed. Recovering both stages would be the first full recovery of an orbital-class rocket, a key step toward the rapid reuse that SpaceX&rsquo;s cost model and NASA&rsquo;s lunar lander plans depend on.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://spaceflightnow.com/2026/12/20/live-coverage-spacex-attempts-full-rocket-recovery-with-starship-flight-16/">Spaceflight Now, Dec 20</a>, <a href="https://www.space.com/news/live/spacex-starship-flight-16-live-updates-december-20-2026-starship-launch-double-landing-attempt">Space.com live updates, Dec 20</a> <em>(Read through search excerpts. The launch had not happened when this brief was compiled.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Electrification &middot; EVs</span>
+          <h2 class="story-headline">Canada&rsquo;s zero-emission vehicle registrations rose 46.5% year over year through the third quarter, to nearly one in seven new cars, even as the overall market shrank</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Electrek reports that Statistics Canada registration data show zero-emission vehicle registrations up 46.5% from a year earlier through the third quarter of 2026. Electric models made up nearly one in seven new vehicles registered. Over the same period, Canada&rsquo;s overall new-car market fell 3.9%, so EVs grew while total sales declined.</p>
+          <p>The numbers are a recovery after Canadian EV sales slumped when federal purchase rebates were paused in early 2025. They add to other signs this month that electrification is speeding up outside the U.S. Electrek reported on December 1 that fully electric cars have outsold gasoline cars in the EU over a full 12 months for the first time. In the U.S., federal EV tax credits were repealed in 2025 and several automakers have scaled back EV programs.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://electrek.co/2026/12/20/ev-sales-are-surging-in-canada-up-nearly-50-through-q3/">Electrek, Dec 20</a> <em>(Read through search excerpts. The EU and U.S. context comes from earlier reporting.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+  <!-- ===================== SPORTS ===================== -->
+  <section id="sports">
+    <div class="section-header"><span class="section-label">Sports</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Arsenal</span>
+          <h2 class="story-headline">Arsenal 3&ndash;2 Manchester United: Tzolis scores his first Arsenal goal, Hincapi&eacute; and Havertz add more, and Arsenal hold on through two Fernandes goals to stay six points clear at Christmas</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>ArseBlog&rsquo;s headline sums up Sunday at the Emirates: &ldquo;top beats bottom with a lot in between.&rdquo; Christos Tzolis scored his first goal for the club in the seventh minute. He met Declan Rice&rsquo;s diagonal ball, played a one-two with Gabriel, controlled it on his thigh and hit a half-volley. Piero Hincapi&eacute; added a diving header from Ben White&rsquo;s cross, his first goal at the Emirates. Bruno Fernandes scored a penalty just before half-time, which Mikel Arteta said he found hard to believe. Kai Havertz restored the two-goal lead early in the second half, but Fernandes scored again after a defensive mix-up. Diogo Dalot then hit the post and David Raya made late saves. Arseblog News&rsquo; player ratings singled out White, Havertz and Tzolis.</p>
+          <p>Arteta admitted the team created &ldquo;unnecessary nerves&rdquo; and missed chances to put the game away. Goal&rsquo;s tactical review credits his 4-2-3-1, which became a 3-2-5 in attack, and his defensive substitutions for holding off United&rsquo;s late push. United created the better chances by expected goals in one data provider&rsquo;s numbers, so the result may have flattered Arsenal. But Arsenal are six points clear at the top on Christmas Day. Mauricio Pochettino&rsquo;s United are bottom at Christmas for the first time since 1936.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://arseblog.com/2026/12/arsenal-3-2-man-utd-top-beats-bottom-with-a-lot-inbetween/">Arseblog</a>, <a href="https://arseblog.news/2026/12/report-arsenal-3-2-manchester-united-inc-goals/">Arseblog News report</a>, <a href="https://arseblog.news/2026/12/arsenal-3-2-man-utd-player-ratings/">Arseblog News ratings</a>, <a href="https://sports.yahoo.com/soccer/articles/christos-tzolis-shows-offer-arsenal-073000079.html">Yahoo Sports</a>, <a href="https://www.beinsports.com/en-us/soccer/premier-league/articles/arteta-admits-arsenal-created-unnecessary-nerves-in-man-utd-victory-2026-12-20">beIN Sports, Dec 20</a>, <a href="https://www.nbcsports.com/soccer/live/arsenal-vs-manchester-united-live-updates-score-goals-highlights-stats-2026-december-20">NBC Sports, Dec 20</a> <em>(Read through search excerpts. The Athletic&rsquo;s Arsenal desk could not be reached directly.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">English Football</span>
+          <h2 class="story-headline">United go bottom at Christmas, Forest beat Everton 2&ndash;1 to move six points clear of the drop as Everton&rsquo;s winless run reaches six, and Aston Villa close out the round on Monday</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Sunday&rsquo;s other Premier League match was at the City Ground. Dan Ndoye, who had an earlier goal ruled out by VAR, put Nottingham Forest ahead just before half-time, and Liam Delap doubled the lead on the hour. Harrison Armstrong pulled one back for Everton in the 75th minute, but Forest held on. Their manager, Oliver Glasner, called it the team&rsquo;s best performance of the season. Forest moved up to 13th, six points clear of the relegation zone. It was David Moyes&rsquo; 500th Premier League match in charge of Everton, and he criticized his players&rsquo; desire and intensity as their league run without a win reached six games.</p>
+          <p>At the bottom of the table, Manchester United&rsquo;s defeat at Arsenal left them last at Christmas, the club&rsquo;s worst position at that point in the season in 90 years, and it adds to the pressure on Pochettino. Aston Villa play on Monday night to finish the round. Then comes a busy holiday schedule that will decide the shape of both the title race and the relegation fight.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.espn.com/soccer/report/_/gameId/401879198">ESPN match report (Dec 20)</a>, <a href="https://www.premierleague.com/en/news/4796664/report">Premier League</a>, <a href="https://www.grandoldteam.com/2026/12/21/nottingham-forest-2-1-everton-match-report/">Grand Old Team, Dec 21</a>, <a href="https://www.aljazeera.com/sports/2026/12/20/manchester-united-go-bottom-of-premier-league-table-after-defeat-to-arsenal">Al Jazeera, Dec 20</a> <em>(Read through search excerpts. BBC Sport could not be reached for this edition.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">NFL &middot; Week 15</span>
+          <h2 class="story-headline">Bryce Young throws four TDs as the Panthers rout the Bengals 45&ndash;20 to clinch a second straight NFC South title; Jaguars take the AFC South, the Rams eliminate Dallas, and the Steelers and Ravens tie 13&ndash;13</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>In Charlotte, Bryce Young threw for 340 yards and four touchdowns, and Tetairoa McMillan caught five passes for 171 yards and two scores. Carolina led 31&ndash;13 at halftime and beat Cincinnati 45&ndash;20. AP reports that New Orleans&rsquo; 32&ndash;20 win over Tampa Bay completed the clinching scenario, and Carolina moved to 8&ndash;6. Jacksonville beat Houston 16&ndash;10 to win the AFC South. The Rams beat the Cowboys 30&ndash;23, which eliminated Dallas from playoff contention.</p>
+          <p>In Pittsburgh&rsquo;s game against Baltimore, the two teams played to a 13&ndash;13 overtime tie, the first tie in the history of the rivalry. Reports describe clock-management mistakes and a struggling Steelers offense. The tie left Cincinnati, now 9&ndash;5, alone atop the AFC North and knocked Baltimore out of contention. Elsewhere, the Jets beat the Cardinals 35&ndash;14 to keep slim playoff hopes alive. Week 16 starts Thursday with Texans&ndash;Eagles, and Bills&ndash;Broncos is on Christmas Day.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.ksat.com/sports/2026/12/20/bryce-young-throws-4-tds-as-panthers-clobber-bengals-45-20-to-clinch-2nd-straight-nfc-south-title/">KSAT (AP), Dec 20</a>, <a href="https://www.espn.com/nfl/recap?gameId=401873129">ESPN recap (Dec 20)</a>, <a href="https://www.cbssports.com/nfl/news/nfl-week-15-grades-2026-bengals-panthers-steelers/">CBS Sports</a>, <a href="https://www.nfl.com/news/2026-nfl-season-week-15-what-we-learned-from-sunday-s-games">NFL.com</a>, <a href="https://sports.yahoo.com/nfl/articles/steelers-vs-ravens-takeaways-ugly-215055040.html">Yahoo Sports</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+
+<!-- MORNING:END -->
+
+
+  <footer class="colophon">
+    <div>Tailored News &middot; A personal front page</div>
+    <div>Facts from Tier-1 wire/news desks; Left/Right takes synthesized from opinion outlets and never used to select stories.</div>
+    <div><a href="history-and-ideas.html">History &amp; Ideas &rarr;</a></div>
+  </footer>
+
+</main>
+
+<script>
+  /* Theme toggle: overrides prefers-color-scheme and persists the choice. */
+  (function () {
+    var btn = document.querySelector('.theme-toggle');
+    var label = btn.querySelector('.theme-toggle-label');
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    function current() {
+      var explicit = document.documentElement.getAttribute('data-theme');
+      return explicit || (mq.matches ? 'dark' : 'light');
+    }
+    function sync() { label.textContent = current() === 'dark' ? 'Dark' : 'Light'; }
+    btn.addEventListener('click', function () {
+      var next = current() === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('brief-theme', next); } catch (e) {}
+      sync();
+    });
+    mq.addEventListener('change', sync);
+    sync();
+  })();
+</script>
+</body>
+</html>
