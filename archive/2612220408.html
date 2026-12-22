@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tailored News — Daily Brief</title>
+<script>
+  /* Set the reader's saved theme before first paint (no flash). */
+  try { var t = localStorage.getItem('brief-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+</script>
+<style>
+  /* ============================================================
+     TAILORED NEWS — canonical template (design handoff v1)
+     Self-contained: system fonts, inline CSS, no dependencies.
+     ============================================================ */
+  :root {
+    --paper:        #f4efe4;
+    --paper-raised: #faf6ec;
+    --ink:          #211c15;
+    --ink-soft:     #57503f;
+    --ink-faint:    #8a8272;
+    --rule:         #ddd4c0;
+    --rule-soft:    #e7dfce;
+    --accent:       #9a4a2f;   /* muted sienna — links, dividers */
+    --take-left:    #5a6b7a;   /* cool slate edge */
+    --take-right:   #8a7350;   /* warm stone edge */
+    --take-left-bg:  #eef0ef;
+    --take-right-bg: #f3ede1;
+
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua",
+             Georgia, Cambria, "Times New Roman", Times, serif;
+    --mono:  ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas,
+             "Liberation Mono", monospace;
+
+    --measure: 34rem;
+    --pad: clamp(1.25rem, 5vw, 2.5rem);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper:#17140f; --paper-raised:#201c15; --ink:#ece5d6; --ink-soft:#b3aa96;
+      --ink-faint:#7c7361; --rule:#3a3427; --rule-soft:#2c281f; --accent:#d68a5f;
+      --take-left:#7f92a3; --take-right:#b39a6f; --take-left-bg:#1c1f22; --take-right-bg:#221d13;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper:#17140f; --paper-raised:#201c15; --ink:#ece5d6; --ink-soft:#b3aa96;
+    --ink-faint:#7c7361; --rule:#3a3427; --rule-soft:#2c281f; --accent:#d68a5f;
+    --take-left:#7f92a3; --take-right:#b39a6f; --take-left-bg:#1c1f22; --take-right-bg:#221d13;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: var(--serif); font-size: 1.125rem; line-height: 1.62;
+    text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased;
+    font-feature-settings: "kern" 1, "liga" 1;
+  }
+  .page { max-width: calc(var(--measure) + var(--pad) * 2); margin: 0 auto; padding: 0 var(--pad) 5rem; }
+
+  /* ---------- Masthead ---------- */
+  .masthead { text-align: center; padding: 2.75rem 0 1.5rem; }
+  .masthead-title { font-size: clamp(2.5rem, 11vw, 4rem); line-height: 0.95; font-weight: 700; letter-spacing: 0.01em; margin: 0; }
+  .masthead-rule { border: 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); height: 4px; margin: 1.25rem auto 0; }
+  .masthead-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; margin-top: 0.75rem; font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-faint); }
+  .masthead-date { white-space: nowrap; }
+  .masthead-link { color: var(--accent); text-decoration: none; border-bottom: 1px solid transparent; white-space: nowrap; transition: border-color 0.15s; }
+  .masthead-link:hover { border-bottom-color: var(--accent); }
+
+  /* ---------- Edition band (Evening / Morning dividers) ---------- */
+  .edition-band { text-align: center; margin: 1.25rem 0 2.5rem; }
+  .edition-band .kick { display: block; font-family: var(--mono); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); }
+  .edition-band .big { display: block; font-size: 1.7rem; font-weight: 700; letter-spacing: -0.01em; margin-top: 0.3rem; }
+  .edition-band .when { display: block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-top: 0.4rem; }
+  .edition-band .barred { display: flex; align-items: center; gap: 1rem; justify-content: center; }
+  .edition-band .barred::before, .edition-band .barred::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+  .edition-return { margin-top: 3.5rem; padding-top: 1.5rem; border-top: 4px double var(--rule); text-align: center; font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); }
+
+  /* ---------- Section ---------- */
+  .section { margin-top: 3.25rem; }
+  .section-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+  .section-label { font-family: var(--mono); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); white-space: nowrap; }
+  .section-header::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+
+  /* ---------- Story ---------- */
+  .story { border-top: 1px solid var(--rule-soft); padding: 0.35rem 0; }
+  .story:first-of-type { border-top: 0; }
+  .story > summary { list-style: none; cursor: pointer; padding: 0.9rem 0; display: grid; grid-template-columns: 1fr auto; align-items: start; gap: 1rem; }
+  .story > summary::-webkit-details-marker { display: none; }
+  .story-headline { font-size: clamp(1.4rem, 5vw, 1.7rem); line-height: 1.18; font-weight: 600; letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+  .story-kicker { display: block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 0.45rem; }
+  .story-toggle { font-family: var(--mono); font-size: 1.4rem; line-height: 1; color: var(--ink-faint); margin-top: 0.15rem; transition: transform 0.2s ease; user-select: none; }
+  .story[open] .story-toggle { transform: rotate(45deg); }
+  .story-body { padding-bottom: 1.5rem; }
+  .story-body p { margin: 0 0 1rem; }
+  .story-body p:last-child { margin-bottom: 0; }
+  .facts { color: var(--ink); }
+  .sources { font-family: var(--mono); font-size: 0.64rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-faint); margin-top: 1.1rem; padding-top: 0.6rem; border-top: 1px dashed var(--rule); }
+  .sources a { color: var(--accent); text-decoration: none; }
+
+  /* ---------- Takes ---------- */
+  .takes { margin-top: 1.4rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
+  @media (max-width: 33rem) { .takes { grid-template-columns: 1fr; } }
+  .take { padding: 0.9rem 1.1rem; border-radius: 2px; font-size: 1rem; line-height: 1.55; }
+  .take p { margin: 0 0 0.7rem; }
+  .take p:last-child { margin-bottom: 0; }
+  .take-label { display: block; font-family: var(--mono); font-size: 0.64rem; font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; color: var(--ink-soft); }
+  .take--left { background: var(--take-left-bg); border-left: 2px solid var(--take-left); }
+  .take--left .take-label { color: var(--take-left); }
+  .take--right { background: var(--take-right-bg); border-left: 2px solid var(--take-right); }
+  .take--right .take-label { color: var(--take-right); }
+
+  /* ---------- Columnist aside ---------- */
+  .columnist { margin-top: 1.4rem; padding-left: 1.1rem; border-left: 1px solid var(--rule); font-style: italic; color: var(--ink-soft); font-size: 1rem; line-height: 1.55; }
+  .columnist p { margin: 0; }
+  .columnist-byline { display: block; font-family: var(--mono); font-style: normal; font-size: 0.64rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 0.4rem; }
+
+  /* ---------- Footer ---------- */
+  .colophon { margin-top: 4rem; padding-top: 1.5rem; border-top: 4px double var(--rule); font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-faint); text-align: center; line-height: 1.8; }
+  .colophon a { color: var(--accent); text-decoration: none; }
+
+  @media (min-width: 720px) { body { font-size: 1.1875rem; } }
+
+  /* ---------- Theme toggle ---------- */
+  .theme-toggle { position: fixed; top: 0.9rem; right: 0.9rem; z-index: 20; display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.8rem; font-family: var(--mono); font-size: 0.62rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); background: var(--paper-raised); border: 1px solid var(--rule); border-radius: 999px; line-height: 1; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: color 0.15s, border-color 0.15s; }
+  .theme-toggle:hover { color: var(--accent); border-color: var(--accent); }
+  .theme-toggle-dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; border: 1px solid currentColor; background: linear-gradient(90deg, currentColor 0 50%, transparent 50% 100%); }
+</style>
+</head>
+<body>
+
+  <button class="theme-toggle" type="button" aria-label="Toggle light or dark theme">
+    <span class="theme-toggle-dot" aria-hidden="true"></span>
+    <span class="theme-toggle-label">Light</span>
+  </button>
+
+<main class="page">
+
+  <!-- ===================== MASTHEAD ===================== -->
+  <header class="masthead">
+    <h1 class="masthead-title">Tailored News</h1>
+    <hr class="masthead-rule">
+    <div class="masthead-meta">
+      <span class="masthead-date">Tuesday, December 22, 2026</span>
+      <a class="masthead-link" href="history-and-ideas.html">This week in History &amp; Ideas &rarr;</a>
+    </div>
+  </header>
+<!-- EVENING:SLOT:START -->
+<!-- EVENING:SLOT:END -->
+
+<!-- MORNING:START -->
+
+  <!-- ===================== POLITICS ===================== -->
+  <section id="politics">
+    <div class="section-header"><span class="section-label">Politics &amp; Current Events</span></div>
+
+    <details class="story story--politics" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Family Policy &middot; HHS</span>
+          <h2 class="story-headline">HHS proposes letting states use federal child care money to pay married couples with a stay-at-home parent, up to $9,000 per child, without adding new money to the fund</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Monday, the Department of Health and Human Services published a proposed rule for the Child Care and Development Fund, which sends states more than $12 billion a year to subsidize child care. States could choose to pay married couples in which one parent stays home with the children and the other works at least 35 hours a week. Reports put the benefit at up to $9,000 per child. Single parents and unmarried couples would stay eligible for ordinary subsidies but not for the new payment. The rule would also tighten eligibility rules related to immigration status and require states to send child attendance records to HHS for the first time. It is open for public comment for 60 days.</p>
+          <p>The Washington Post and Stateline report that the administration has not proposed adding money to the fund. Without more money, the new option would draw on the same pool that pays for day care for working parents. An earlier AP analysis found that in nearly half of states, plus Washington, D.C., eligible families were already being turned away because programs had run out of money. The idea appeared in the Heritage Foundation&rsquo;s Project 2025 plan and fits the push by Vice President JD Vance and others in the administration to encourage marriage and parenthood.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window column turned up at Mother Jones, Vox, Slate or Guardian Opinion. The left&rsquo;s argument against the idea when it was first floated has two parts. First, the fund already falls short for working parents, so moving its money to one-earner married households takes help from the poorest families. Second, a marriage requirement uses a program meant to get parents into work to reward one kind of household. House Education and Workforce Democrats made both points in a letter to HHS.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window piece turned up at National Review, The Dispatch or the WSJ editorial page, and conservatives are split. Social conservatives, including the American Principles Project, praise it for treating a parent at home as child care in its own right and for ending a bias toward day care. Fiscal and market-oriented conservatives, including FREOPP and a Washington Examiner columnist, call it a new benefit reaching further up the income ladder that may not survive in court because the law is about child care for working parents. The Daily Wire&rsquo;s Megan Basham objects that ranking day care above parents is wrong, but she would rather the government fund neither.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.washingtonpost.com/politics/2026/12/21/trump-rfk-parents-children-stay-at-home/aa58e9f2-fd52-11f1-80de-af242cb53285_story.html">Washington Post, Dec 21</a>, <a href="https://stateline.org/2026/12/21/trump-admin-proposes-childcare-subsidies-for-married-stay-at-home-parents/">Stateline, Dec 21</a>, <a href="https://www.npr.org/2026/12/22/nx-s1-6087957/trump-administration-wants-to-pay-stay-at-home-parents-for-the-childcare-they-provide">NPR, Dec 22</a>, <a href="https://www.nbcnews.com/politics/trump-administration/trump-administration-hhs-pay-parents-stay-home-children-rcna615813">NBC News</a>, <a href="https://thehill.com/homenews/administration/6295253-vance-push-stay-at-home-pay/">The Hill</a>, <a href="https://freopp.org/oppblog/the-trump-administrations-proposed-new-stay-at-home-parent-subsidy-would-be-a-mistake/">FREOPP</a>, <a href="https://thehill.com/homenews/administration/6077706-trump-childcare-subsidy-stay-at-home-parents/">The Hill (background)</a> <em>(Read through search excerpts. The Left and Right takes summarize positions on record, not in-window columns.)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">Trump Accounts &middot; Musk</span>
+          <h2 class="story-headline">Two SpaceX shares land in children&rsquo;s Trump Accounts, but only about 9 million of the 70 million accounts Treasury opened have been claimed and can receive them</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Monday, Treasury Secretary Scott Bessent announced at Mar-a-Lago that the department has opened more than 70 million Trump Accounts, the government-seeded investment accounts for children. He said about 9 million have been claimed. Only accounts that parents have activated can receive the donated stock. SpaceX is giving one share per claimed account, Elon Musk is matching it with a second, and Musk says shares will be added monthly as more families sign up. AP and Forbes put the two shares at a little over $300. Treasury says SpaceX president Gwynne Shotwell and her husband separately funded shares for about 2 million accounts.</p>
+          <p>The shares generally must be held for at least five years. Treasury&rsquo;s own rules acknowledge that holding stock in a single company concentrates risk. Semafor reports that the gifts arrive as Democrats resist the program. Incoming House Ways and Means Chair Richard Neal has said stock donations let CEOs &ldquo;take advantage&rdquo; of families, and some Democrats have told parents not to sign up. Trump said even his harshest critics like the program.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window column turned up at Mother Jones, Vox, Slate or Guardian Opinion. Progressive critics, led by antitrust writer Matt Stoller, call the donations a corporate branding scheme run through a program named for the president. Stoller says they may be illegal and argues a future president should sell the shares. Others warn that families are being steered into one company&rsquo;s stock, and that low sign-up shows the program helps families already comfortable with paperwork and markets more than poorer ones.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window piece turned up at National Review, The Dispatch or the WSJ editorial page. Supporters, including Bessent and investor Bill Ackman, describe the program as a way to give every child a share of ownership in the economy. A Washington Post opinion piece published Monday told skeptical parents to &ldquo;take his SpaceX shares anyway&rdquo; and claim the accounts, whatever they think of Musk. Libertarian critics of single-stock risk and of mixing private gifts with a government program have not yet weighed in on this rollout.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.usnews.com/news/business/articles/2026-12-21/2-spacex-shares-arrive-in-millions-of-trump-accounts-for-children">U.S. News (AP), Dec 21</a>, <a href="https://www.washingtontimes.com/news/2026/dec/21/2-spacex-shares-arrive-millions-trump-accounts-children/">Washington Times (AP), Dec 21</a>, <a href="https://www.npr.org/2026/12/22/nx-s1-6088651/spacex-shares-children">NPR, Dec 22</a>, <a href="https://www.semafor.com/article/12/21/2026/stock-donations-hit-trump-accounts-amid-democratic-resistance">Semafor, Dec 21</a>, <a href="https://www.forbes.com/sites/saradorn/2026/12/21/spacex-shares-hit-trump-accounts/">Forbes, Dec 21</a>, <a href="https://www.washingtonpost.com/opinions/2026/12/21/musk-spacex-trump-accounts-parents-get-off-sidelines/">Washington Post Opinion, Dec 21</a>, <a href="https://www.benzinga.com/markets/equities/26/12/64365727/elon-musk-just-gave-millions-of-american-kids-spacex-stock-through-trump-accounts-one-critic-says-next-president-should-sell-them-all">Benzinga</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+  <!-- ===================== FOREIGN AFFAIRS ===================== -->
+  <section id="foreign-affairs">
+    <div class="section-header"><span class="section-label">Foreign Affairs</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Israel &middot; United States &middot; Iran</span>
+          <h2 class="story-headline">Eisenkot meets Trump at Mar-a-Lago today, their first meeting in person, aiming to rebuild trust after the Netanyahu years with Iran first on the agenda</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Israel&rsquo;s new prime minister, Gadi Eisenkot, sees President Trump in Florida on Tuesday afternoon in what he called a &ldquo;very short and focused&rdquo; visit. Reuters and AP say Iran will lead the agenda. On a November 30 call, Eisenkot reportedly told Trump that he does not support Israel acting alone against Iran. He is also expected to recommit to Trump&rsquo;s 20-point Gaza plan, under which Israeli withdrawal and reconstruction depend on verified disarmament. Syria, Lebanon and Saudi normalization may also come up. Axios reports that Eisenkot plans to promise transparency and avoid commitments he cannot keep, and to restore direct contact between Israeli ministers and their American counterparts.</p>
+          <p><em>Analysis:</em> The meeting is about trust as much as policy. Reports describe Trump advisers frustrated with Benjamin Netanyahu, whom they accuse of overpromising on the Iran war. That gives Eisenkot an opening. But he governs at home with a fragile coalition that depends on Arab-led parties. Netanyahu, now in opposition, calls the government illegitimate, and pro-Netanyahu protests over the weekend turned violent. Any commitment on Iran or Gaza that Eisenkot brings home will be tested quickly.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.usnews.com/news/world/articles/2026-12-22/trump-israels-eisenkot-to-meet-for-first-time-with-iran-and-gaza-on-agenda">U.S. News (Reuters), Dec 22</a>, <a href="https://www.pbs.org/newshour/world/israels-eisenkot-heads-to-florida-to-rebuild-u-s-support-at-high-stakes-meeting-with-trump">PBS NewsHour (AP)</a>, <a href="https://www.washingtonpost.com/politics/2026/12/22/eisenkot-meet-trump-he-seeks-rebuild-frayed-us-israeli-relationship/">Washington Post, Dec 22</a>, <a href="https://www.thenationalnews.com/news/us/2026/12/22/trump-to-meet-israels-new-prime-minister-eisenkot-as-iran-war-and-gaza-reconstruction-hang-in-balance/">The National, Dec 22</a>, <a href="https://www.timesofisrael.com/eisenkot-to-meet-trump-at-mar-a-lago-on-tuesday-in-whirlwind-visit/">Times of Israel</a>, <a href="https://www.abc.net.au/news/2026-12-21/israeli-protests-condemned-eisenkot-netanyahu/107522498">ABC Australia, Dec 21</a> <em>(Read through search excerpts. The meeting had not taken place at press time.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Western Hemisphere &middot; China &middot; Cuba</span>
+          <h2 class="story-headline">The State Department revokes visas for nine people from Belize, Jamaica, Panama and Trinidad and Tobago it accuses of working for China, as Marines prepare to deploy to Guantanamo Bay</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Monday, the State Department said it had revoked the U.S. visas of nine former officials, executives and influencers from four Caribbean and Central American countries. It accused them of promoting Chinese policy at the expense of U.S. interests. Those named include Godfrey Philip Smith of Belize and two figures from Trinidad and Tobago: former National Security Minister Fitzgerald Hinds and acting chief magistrate Brian Dabideen. The department accuses those two of taking bribes from Chinese organized-crime groups. AP notes that the department did not publish its evidence. China&rsquo;s foreign ministry said the move &ldquo;won&rsquo;t stop&rdquo; cooperation between China and Latin America.</p>
+          <p>At the same time, pressure on Cuba is rising. ABC News, citing two sources, reports that several hundred troops, mostly Marines, will soon head to Naval Station Guantanamo Bay for training. U.S. Southern Command confirmed that maritime and amphibious exercises are under way in the Caribbean. Defense officials call the movements routine and say no operation against Cuba has been ordered. The deployment follows new State Department sanctions on Cuban financial and energy firms on December 18. Sen. Jack Reed, who becomes chair of the Senate Armed Services Committee in January, said on Sunday that Cuba poses no imminent threat and that any military action needs authorization from Congress.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.washingtonpost.com/politics/2026/12/21/us-latin-america-china-rubio-visa-revocations/49c35106-fd73-11f1-80de-af242cb53285_story.html">Washington Post (AP), Dec 21</a>, <a href="https://www.usnews.com/news/world/articles/2026-12-21/us-revokes-visas-of-9-latin-americans-accused-of-helping-china-undermine-american-interests">U.S. News (AP), Dec 21</a>, <a href="https://abcnews.com/Politics/marines-guantanamo-bay-training-exercises/story?id=139103652">ABC News</a>, <a href="https://political.org/2026/12/21/us-military-holds-maritime-and-amphibious-drills-near-guantanamo-bay-as-cuba-tensions-rise/">Political.org, Dec 21</a>, <a href="https://www.state.gov/releases/office-of-the-spokesman/2026/12/further-sanctions-on-the-cuban-regimes-financial-facilitators-and-economic-enablers/">State Department, Dec 18 (background)</a>, <a href="https://thehill.com/homenews/senate/6294168-democrat-jack-reed-donald-trump-cuba-operation-pushback/">The Hill (Reed)</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+  <!-- ===================== SCIENCE / TECH / ENERGY / CLIMATE ===================== -->
+  <section id="science-tech">
+    <div class="section-header"><span class="section-label">Science, Tech, Energy &amp; Climate</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Space</span>
+          <h2 class="story-headline">Starship Flight 16 launches, and the tower catches a third-generation Super Heavy booster for the first time; SpaceX tries to catch the ship itself this afternoon</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>A day after Sunday&rsquo;s ground-side scrub, Starship lifted off from Starbase, Texas, on Monday. About six and a half minutes later, the launch tower&rsquo;s arms caught Booster 23, the first catch of a V3 Super Heavy. Ship 43 reached orbit at about 275 kilometers and released 24 Starlink V3 satellites, one by one, over roughly 40 minutes. It carried two fewer than planned so it could hold back extra propellant for the trip home.</p>
+          <p>SpaceX plans to bring Ship 43 back to the same tower for a catch about 22.5 hours after launch, or around 2:45 p.m. Eastern time today. It will try only if system checks at about 1.5, 7 and 20.5 hours into the flight are all normal. Otherwise the ship will splash down in the ocean. Catching both stages would be the first full recovery of an orbital launch vehicle, the main goal of Starship&rsquo;s plan to make rockets fully reusable.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.space.com/news/live/spacex-starship-flight-16-live-updates-december-21-2026-starship-launch-double-landing-attempt">Space.com live, Dec 21</a>, <a href="https://spaceflightnow.com/2026/12/20/live-coverage-spacex-attempts-full-rocket-recovery-with-starship-flight-16/">Spaceflight Now</a>, <a href="https://www.technology.org/2026/12/22/starship-flight-16-booster-catch-ship-43-return-attempt/">Technology.org, Dec 22</a>, <a href="https://spaceq.ca/starship-flight-16-first-v3-booster-catch/">SpaceQ</a> <em>(Read through search excerpts. Ship catch not yet attempted at press time.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">AI</span>
+          <h2 class="story-headline">Anthropic ships Claude Opus 5.6 and Sonnet 5.6, and the pretraining block is now live: Opus 5.6 sends LLM-pretraining requests to an older model, while Anthropic&rsquo;s internal models are exempt</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Monday, Anthropic released Claude Opus 5.6 and Claude Sonnet 5.6. Opus 5.6 includes a classifier that flags work on pretraining large language models, including training data, tokenizers, architectures, optimizers and scaling. It sends those requests to the older Opus 5.5 instead of answering them itself. Anthropic says this affects fewer than 0.1% of sessions. The restriction does not apply to Anthropic&rsquo;s own internal research models. SiliconANGLE reports that the company has delayed its next major pretraining run by at least six weeks. In its launch post, Anthropic said it still believes blocking outside pretraining research is right, and that it is &ldquo;sympathetic&rdquo; to the argument that its own internal AI research should face limits too.</p>
+          <p>The weekend backlash has continued. Antitrust economist Cristina Caffarra called the policy &ldquo;plainly outrageous&rdquo; and argued that Anthropic has market power. Yann LeCun posted &ldquo;Anthropic delenda est.&rdquo; Some developers say they are cancelling subscriptions under a #DeClaude hashtag. Some earlier reports said the block would come with an unnamed future model, but SiliconANGLE and Quartz report that it shipped with Opus 5.6.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://siliconangle.com/2026/12/21/anthropic-ships-claude-opus-5-6-and-sonnet-5-6-amid-backlash-over-its-pretraining-block/">SiliconANGLE, Dec 21</a>, <a href="https://qz.com/anthropic-claude-opus-sonnet-5-6-launch-safeguards-122126">Quartz, Dec 21</a>, <a href="https://thenextweb.com/news/anthropic-claude-research-block-antitrust-caffarra-lecun">The Next Web</a> <em>(Read through search excerpts. Tier-1 tech desks could not be reached.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Chips &middot; China</span>
+          <h2 class="story-headline">Reuters: ByteDance, Alibaba and Tencent commit to buying more than 2 million Intel Crescent Island AI chips, worth up to $22 billion, as Nvidia&rsquo;s China business stalls under export-control scrutiny</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>In an exclusive published Tuesday, Reuters reports that major Chinese tech firms have committed to buy more than two million of Intel&rsquo;s upcoming Crescent Island AI chips. One person said Intel is pricing them at $8,000 to $11,000 each, which would put the commitments at $16 billion to $22 billion. That is below the roughly $11,400 Reuters previously reported for Nvidia&rsquo;s competing chip. Intel is pitching Crescent Island as a replacement for Nvidia&rsquo;s RTX Pro 5500, whose shipments to China Nvidia has suspended. Intel has told customers it can supply more than 500,000 chips a year and is aiming for a million, with mass production expected in the second quarter of 2027.</p>
+          <p>The sources disagree on how firm the deals are. One person said no binding orders have been placed, while two others said big Chinese cloud providers have already ordered. Intel declined to name customers. The deals depend on the same export-control crackdown that has hurt Nvidia. Commerce Secretary Howard Lutnick was questioned by the Senate Banking Committee last week over how restricted Nvidia chips reached China, and new limits on AI chip exports could reach Intel too.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.bnnbloomberg.ca/business/artificial-intelligence/2026/12/22/intel-wins-major-china-ai-chip-commitments-as-nvidia-falters-reuters-exclusive/">BNN Bloomberg (Reuters), Dec 22</a>, <a href="https://kelo.com/2026/12/22/exclusive-intel-wins-major-china-ai-chip-commitments-as-nvidia-falters/">KELO (Reuters), Dec 22</a>, <a href="https://www.npr.org/2026/12/17/nx-s1-6078568/takeaways-lutnick-commerce-senate-nvidia">NPR, Dec 17 (background)</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Energy &middot; Oil</span>
+          <h2 class="story-headline">Gulf energy under fire from two directions: Iran says another tanker hit a mine east of Hormuz, the Houthis hit a Saudi gas facility in Jeddah, and Brent settles at $90.61 despite forecasts of a glut</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Iran&rsquo;s army said an oil tanker caught fire after hitting a naval mine east of the Strait of Hormuz at 10:45 p.m. local time on Monday. It said the ship had entered a restricted area with its tracking systems switched off. Iran did not name the vessel or say who laid the mine, and Iranian mine claims have been disputed before. On Sunday, the UK Maritime Trade Operations agency reported that projectiles hit a tanker and a bulk carrier in the strait. To the west, the Saudi-led coalition confirmed that a Houthi drone struck the Khazeen gas facility in Jeddah, which stores and distributes LPG. The Houthis also claimed hits on an East-West pipeline pumping station and on Jizan port.</p>
+          <p>In Monday trading, Brent rose 59 cents to settle at $90.61 a barrel, after briefly turning negative. Expiring January WTI settled at $81.94. Reuters reports that traders were weighing next year&rsquo;s expected oversupply against the attacks. Brent is up about 49% this year. &ldquo;The problem is not necessarily a lack of barrels, but the uncertainty surrounding their movement,&rdquo; said Phillip Nova&rsquo;s Priyanka Sachdeva. Goldman Sachs expects high shipping costs to last until the conflict ends.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://lufkindailynews.com/news_reuters/business/oil-settles-higher-as-middle-east-attacks-outweigh-concerns-about-oversupply/article_15cd66c5-a88e-508e-90b7-2c8293a4df33.html">Reuters (via Lufkin Daily News), Dec 21</a>, <a href="https://www.aljazeera.com/news/2026/12/21/two-more-ships-attacked-in-hormuz-as-iran-remains-defiant">Al Jazeera, Dec 21</a>, <a href="https://www.aa.com.tr/en/middle-east/iranian-army-says-another-oil-tanker-caught-fire-after-striking-naval-mine-east-of-strait-of-hormuz/4165437">Anadolu</a>, <a href="https://www.bernama.com/en/world/news.php?id=2650336">Bernama</a>, <a href="https://www.usnews.com/news/world/articles/2026-12-18/yemens-houthis-say-they-targeted-energy-facilities-across-saudi-arabia">U.S. News (Reuters), Dec 18 (background)</a> <em>(Read through search excerpts. The Iranian claims are unverified.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+  <!-- ===================== SPORTS ===================== -->
+  <section id="sports">
+    <div class="section-header"><span class="section-label">Sports</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Arsenal</span>
+          <h2 class="story-headline">Arsenal stay six points clear over Christmas and don&rsquo;t play again until Crystal Palace on December 27; Arsenal Women end their 2026 with a 3&ndash;0 win at Charlton</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>ArseBlog spent Monday digesting Sunday&rsquo;s 3&ndash;2 win over Manchester United, including in its Arsecast Extra podcast. Arsenal go into the holiday programme six points clear at the top. Their next match is not on Boxing Day: they play Crystal Palace at Selhurst Park at 7 p.m. UK time on Sunday, December 27. Then comes Fulham away on December 30 and Ipswich at home on January 2. The week off gives Mikel Arteta time to work on the defensive lapses he said had created &ldquo;unnecessary nerves&rdquo; against United. Injury news has centred on Bukayo Saka, who has been out with a quad injury since October. Arteta said before the Bournemouth match that Saka was close to returning to training.</p>
+          <p>On Sunday, Arsenal Women won 3&ndash;0 at bottom side Charlton. Alessia Russo scored just before half-time, her eighth WSL goal of the season, and Charlton added two own goals after the break. It was Arsenal&rsquo;s first run of back-to-back league wins this season. They sit sixth on 21 points, five behind London City Lionesses in third. Interim manager Melissa Clarke-Reed finished unbeaten before Nick Cushing takes over.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://arseblog.com/2026/12/arsecast-extra-episode-726-21-12-2026/">Arseblog: Arsecast Extra 726, Dec 21</a>, <a href="https://arseblog.news/2026/12/arteta-reacts-united-dec-2026/">Arseblog News (Arteta reaction)</a>, <a href="https://arseblog.news/2026/12/report-charlton-0-3-arsenal-inc-goals/">Arseblog News (Charlton 0&ndash;3 Arsenal)</a>, <a href="https://www.arsenal.com/news/report-charlton-athletic-0-3-arsenal-women-akzDI1t8pTHk">Arsenal.com</a>, <a href="https://www.skysports.com/football/news/13626024/wsl-round-up-man-city-thrash-everton-arsenal-win">Sky Sports</a>, <a href="https://sportsbrackets.net/2026/12/21/boxing-day-2026-premier-league-schedule/">Sportsbrackets, Dec 21 (fixtures)</a> <em>(Read through search excerpts. The Athletic&rsquo;s Arsenal desk could not be reached. No new Arsenal men&rsquo;s match in this window.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">English Football</span>
+          <h2 class="story-headline">Ten-man Aston Villa win 2&ndash;0 at Chelsea through two Alysson goals, stretching their unbeaten league run to 12 and closing the pre-Christmas round</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Alysson scored in the 9th and 37th minutes at Stamford Bridge on Monday night, his seventh and eighth league goals of the season. Villa lost Jo&atilde;o Gomes to a red card for a foul on Mois&eacute;s Caicedo in the 55th minute. Alysson had a red card of his own downgraded to a yellow after a VAR review. Chelsea had two goals ruled out for offside but did not manage a shot on target after the sending-off. Unai Emery called the win his Christmas present.</p>
+          <p>Villa are now unbeaten in 12 league games, the longest current run in the Premier League, and Sky Sports puts them seventh on 25 points from 16 games. Chelsea drop to tenth on 23. The Premier League&rsquo;s holiday programme begins on Boxing Day.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.avfc.co.uk/news/2026/december/21/report-chelsea-0-2-aston-villa/">Aston Villa FC, Dec 21</a>, <a href="https://www.skysports.com/football/chelsea-vs-aston-villa/report/559598">Sky Sports match report</a>, <a href="https://sports.yahoo.com/soccer/articles/10-man-aston-villa-survives-221932365.html">Yahoo Sports (AP)</a>, <a href="https://www.nbcsports.com/soccer/live/chelsea-vs-aston%20villa-live-updates-score-goals-highlights-stats-2026-december-21">NBC Sports, Dec 21</a> <em>(Read through search excerpts. BBC Sport could not be reached for this edition.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">NFL &middot; Monday Night Football</span>
+          <h2 class="story-headline">Patriots 23, Chiefs 20: Tommy DeVito hits Hunter Henry for the winning touchdown with seconds left at Arrowhead, and New England moves into the AFC&rsquo;s final wild-card spot</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>DeVito was listed as questionable with a rib injury and was starting again with Drake Maye out with a broken fibula. He went 23 of 36 for 255 yards and two touchdowns. On the final drive he converted a fourth-and-10 with a 14-yard pass to DeMario Douglas, then threw a nine-yard touchdown to Henry with about eight seconds left. Some reports say 13 seconds. Kansas City had led by seven in the fourth quarter. Andy Reid&rsquo;s decision to pass on a fourth down near midfield turned the ball over on downs, and AP noted that the Patriots also overcame several questionable calls by the officials.</p>
+          <p>New England improves to 8&ndash;6 and moves into the AFC&rsquo;s seventh and final playoff spot. Kansas City falls to 9&ndash;5 after another late collapse. Week 16 opens Thursday.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.boston.com/sports/new-england-patriots/2026/12/21/patriots-chiefs-score-final-takeaways-highlights-calls-refs-officials-stevenson-mike-vrabel-devito-majomes/">Boston.com, Dec 21</a>, <a href="https://sports.yahoo.com/nfl/articles/patriots-stunned-chiefs-comeback-23-044651870.html">Yahoo Sports</a>, <a href="https://www.dazn.com/en-US/news/football/nfl-mnf-patriots-chiefs-23-20-report-devito-henry-week-15/1crtnqk5i90l51oo6x001bre1r">DAZN</a>, <a href="https://www.kshb.com/sports/football/chiefs/5-takeaways-chiefs-falter-late-again-as-patriots-pull-off-mnf-stunner-at-arrowhead">KSHB</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+
+<!-- MORNING:END -->
+
+
+  <footer class="colophon">
+    <div>Tailored News &middot; A personal front page</div>
+    <div>Facts from Tier-1 wire/news desks; Left/Right takes synthesized from opinion outlets and never used to select stories.</div>
+    <div><a href="history-and-ideas.html">History &amp; Ideas &rarr;</a></div>
+  </footer>
+
+</main>
+
+<script>
+  /* Theme toggle: overrides prefers-color-scheme and persists the choice. */
+  (function () {
+    var btn = document.querySelector('.theme-toggle');
+    var label = btn.querySelector('.theme-toggle-label');
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    function current() {
+      var explicit = document.documentElement.getAttribute('data-theme');
+      return explicit || (mq.matches ? 'dark' : 'light');
+    }
+    function sync() { label.textContent = current() === 'dark' ? 'Dark' : 'Light'; }
+    btn.addEventListener('click', function () {
+      var next = current() === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('brief-theme', next); } catch (e) {}
+      sync();
+    });
+    mq.addEventListener('change', sync);
+    sync();
+  })();
+</script>
+</body>
+</html>
