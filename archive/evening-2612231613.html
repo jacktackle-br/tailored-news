@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tailored News — Daily Brief</title>
+<script>
+  /* Set the reader's saved theme before first paint (no flash). */
+  try { var t = localStorage.getItem('brief-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+</script>
+<style>
+  /* ============================================================
+     TAILORED NEWS — canonical template (design handoff v1)
+     Self-contained: system fonts, inline CSS, no dependencies.
+     ============================================================ */
+  :root {
+    --paper:        #f4efe4;
+    --paper-raised: #faf6ec;
+    --ink:          #211c15;
+    --ink-soft:     #57503f;
+    --ink-faint:    #8a8272;
+    --rule:         #ddd4c0;
+    --rule-soft:    #e7dfce;
+    --accent:       #9a4a2f;   /* muted sienna — links, dividers */
+    --take-left:    #5a6b7a;   /* cool slate edge */
+    --take-right:   #8a7350;   /* warm stone edge */
+    --take-left-bg:  #eef0ef;
+    --take-right-bg: #f3ede1;
+
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua",
+             Georgia, Cambria, "Times New Roman", Times, serif;
+    --mono:  ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas,
+             "Liberation Mono", monospace;
+
+    --measure: 34rem;
+    --pad: clamp(1.25rem, 5vw, 2.5rem);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper:#17140f; --paper-raised:#201c15; --ink:#ece5d6; --ink-soft:#b3aa96;
+      --ink-faint:#7c7361; --rule:#3a3427; --rule-soft:#2c281f; --accent:#d68a5f;
+      --take-left:#7f92a3; --take-right:#b39a6f; --take-left-bg:#1c1f22; --take-right-bg:#221d13;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper:#17140f; --paper-raised:#201c15; --ink:#ece5d6; --ink-soft:#b3aa96;
+    --ink-faint:#7c7361; --rule:#3a3427; --rule-soft:#2c281f; --accent:#d68a5f;
+    --take-left:#7f92a3; --take-right:#b39a6f; --take-left-bg:#1c1f22; --take-right-bg:#221d13;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: var(--serif); font-size: 1.125rem; line-height: 1.62;
+    text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased;
+    font-feature-settings: "kern" 1, "liga" 1;
+  }
+  .page { max-width: calc(var(--measure) + var(--pad) * 2); margin: 0 auto; padding: 0 var(--pad) 5rem; }
+
+  /* ---------- Masthead ---------- */
+  .masthead { text-align: center; padding: 2.75rem 0 1.5rem; }
+  .masthead-title { font-size: clamp(2.5rem, 11vw, 4rem); line-height: 0.95; font-weight: 700; letter-spacing: 0.01em; margin: 0; }
+  .masthead-rule { border: 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); height: 4px; margin: 1.25rem auto 0; }
+  .masthead-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; margin-top: 0.75rem; font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-faint); }
+  .masthead-date { white-space: nowrap; }
+  .masthead-link { color: var(--accent); text-decoration: none; border-bottom: 1px solid transparent; white-space: nowrap; transition: border-color 0.15s; }
+  .masthead-link:hover { border-bottom-color: var(--accent); }
+
+  /* ---------- Edition band (Evening / Morning dividers) ---------- */
+  .edition-band { text-align: center; margin: 1.25rem 0 2.5rem; }
+  .edition-band .kick { display: block; font-family: var(--mono); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); }
+  .edition-band .big { display: block; font-size: 1.7rem; font-weight: 700; letter-spacing: -0.01em; margin-top: 0.3rem; }
+  .edition-band .when { display: block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-top: 0.4rem; }
+  .edition-band .barred { display: flex; align-items: center; gap: 1rem; justify-content: center; }
+  .edition-band .barred::before, .edition-band .barred::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+  .edition-return { margin-top: 3.5rem; padding-top: 1.5rem; border-top: 4px double var(--rule); text-align: center; font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); }
+
+  /* ---------- Section ---------- */
+  .section { margin-top: 3.25rem; }
+  .section-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+  .section-label { font-family: var(--mono); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); white-space: nowrap; }
+  .section-header::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+
+  /* ---------- Story ---------- */
+  .story { border-top: 1px solid var(--rule-soft); padding: 0.35rem 0; }
+  .story:first-of-type { border-top: 0; }
+  .story > summary { list-style: none; cursor: pointer; padding: 0.9rem 0; display: grid; grid-template-columns: 1fr auto; align-items: start; gap: 1rem; }
+  .story > summary::-webkit-details-marker { display: none; }
+  .story-headline { font-size: clamp(1.4rem, 5vw, 1.7rem); line-height: 1.18; font-weight: 600; letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+  .story-kicker { display: block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 0.45rem; }
+  .story-toggle { font-family: var(--mono); font-size: 1.4rem; line-height: 1; color: var(--ink-faint); margin-top: 0.15rem; transition: transform 0.2s ease; user-select: none; }
+  .story[open] .story-toggle { transform: rotate(45deg); }
+  .story-body { padding-bottom: 1.5rem; }
+  .story-body p { margin: 0 0 1rem; }
+  .story-body p:last-child { margin-bottom: 0; }
+  .facts { color: var(--ink); }
+  .sources { font-family: var(--mono); font-size: 0.64rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-faint); margin-top: 1.1rem; padding-top: 0.6rem; border-top: 1px dashed var(--rule); }
+  .sources a { color: var(--accent); text-decoration: none; }
+
+  /* ---------- Takes ---------- */
+  .takes { margin-top: 1.4rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
+  @media (max-width: 33rem) { .takes { grid-template-columns: 1fr; } }
+  .take { padding: 0.9rem 1.1rem; border-radius: 2px; font-size: 1rem; line-height: 1.55; }
+  .take p { margin: 0 0 0.7rem; }
+  .take p:last-child { margin-bottom: 0; }
+  .take-label { display: block; font-family: var(--mono); font-size: 0.64rem; font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; color: var(--ink-soft); }
+  .take--left { background: var(--take-left-bg); border-left: 2px solid var(--take-left); }
+  .take--left .take-label { color: var(--take-left); }
+  .take--right { background: var(--take-right-bg); border-left: 2px solid var(--take-right); }
+  .take--right .take-label { color: var(--take-right); }
+
+  /* ---------- Columnist aside ---------- */
+  .columnist { margin-top: 1.4rem; padding-left: 1.1rem; border-left: 1px solid var(--rule); font-style: italic; color: var(--ink-soft); font-size: 1rem; line-height: 1.55; }
+  .columnist p { margin: 0; }
+  .columnist-byline { display: block; font-family: var(--mono); font-style: normal; font-size: 0.64rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 0.4rem; }
+
+  /* ---------- Footer ---------- */
+  .colophon { margin-top: 4rem; padding-top: 1.5rem; border-top: 4px double var(--rule); font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-faint); text-align: center; line-height: 1.8; }
+  .colophon a { color: var(--accent); text-decoration: none; }
+
+  @media (min-width: 720px) { body { font-size: 1.1875rem; } }
+
+  /* ---------- Theme toggle ---------- */
+  .theme-toggle { position: fixed; top: 0.9rem; right: 0.9rem; z-index: 20; display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.8rem; font-family: var(--mono); font-size: 0.62rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); background: var(--paper-raised); border: 1px solid var(--rule); border-radius: 999px; line-height: 1; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: color 0.15s, border-color 0.15s; }
+  .theme-toggle:hover { color: var(--accent); border-color: var(--accent); }
+  .theme-toggle-dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; border: 1px solid currentColor; background: linear-gradient(90deg, currentColor 0 50%, transparent 50% 100%); }
+</style>
+</head>
+<body>
+
+  <button class="theme-toggle" type="button" aria-label="Toggle light or dark theme">
+    <span class="theme-toggle-dot" aria-hidden="true"></span>
+    <span class="theme-toggle-label">Light</span>
+  </button>
+
+<main class="page">
+
+  <!-- ===================== MASTHEAD ===================== -->
+  <header class="masthead">
+    <h1 class="masthead-title">Tailored News</h1>
+    <hr class="masthead-rule">
+    <div class="masthead-meta">
+      <span class="masthead-date">Wednesday, December 23, 2026</span>
+      <a class="masthead-link" href="history-and-ideas.html">This week in History &amp; Ideas &rarr;</a>
+    </div>
+  </header>
+<!-- EVENING:SLOT:START -->
+<div class="edition-band"><span class="kick">The Evening Edition</span><span class="big">Evening Briefing</span><span class="when">Updated Wednesday, December 23, 2026</span></div>
+
+<section class="section" id="evening-politics"><div class="section-header"><span class="section-label">Politics &amp; Current Events</span></div>
+
+    <details class="story story--politics" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Immigration &middot; Courts</span>
+          <h2 class="story-headline">Federal judge in Boston pauses Rubio&rsquo;s plan to deport about 4,400 Somali refugees without green cards until at least January 8</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Wednesday, U.S. District Judge Myong Joun issued an administrative stay of the &ldquo;Somali Refugee Removal Policy.&rdquo; Secretary of State Marco Rubio announced the policy on December 18. It declared Somali refugees who have not become lawful permanent residents a potential national-security threat and cleared Homeland Security to begin removing them. The administration had told them to leave on their own by mid-February. The stay runs through January 8, 2027, unless the court orders otherwise. It blocks enforcement while the judge considers a longer order such as a preliminary injunction. The parties must file a joint report on next steps by December 31.</p>
+          <p>The plaintiffs are refugee groups including African Communities Together, the International Institute of New England and Church World Service. They argue the policy violates equal protection and due process, exceeds the government&rsquo;s immigration authority and breaks the Administrative Procedure Act. The government has argued that Somali nationals are &ldquo;inherently impossible to screen or vet properly.&rdquo; DHS said it would fight the ruling, adding that &ldquo;district courts in Massachusetts never have the last word.&rdquo; NPR notes that the administration has also paused pending green-card applications, so some refugees may be in this group only because their paperwork was frozen. The Washington Post reported Wednesday that the administration is also moving to expand deportations to countries where migrants have no ties, even as the Supreme Court weighs that program.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window column turned up at Mother Jones, Vox, Slate or Guardian Opinion. The plaintiffs and critics quoted by NPR say the policy is a blanket judgment against an entire nationality of refugees, people the U.S. already vetted and admitted. They point out that the State Department itself tells Americans not to travel to Somalia.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window piece turned up at National Review, The Dispatch or the WSJ editorial page. The administration&rsquo;s case, from the State Department&rsquo;s statement, is that a persistent terrorist threat comes from Somalia and that benefits-fraud money is being sent there. Conservative outlets such as RedState called the ruling another example of a district judge blocking national-security policy.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.wosu.org/politics-government/2026-12-23/federal-judge-halts-trump-administrations-plan-to-deport-thousands-of-somali-refugees">AP (via WOSU), Dec 23</a>, <a href="https://www.pbs.org/newshour/politics/federal-judge-halts-trump-administrations-plan-to-deport-thousands-of-somali-refugees">PBS NewsHour (AP)</a>, <a href="https://www.cbsnews.com/news/judge-somali-refugees-trump-administration-deportations/">CBS News</a>, <a href="https://www.npr.org/2026/12/19/nx-s1-6086253/rubio-somali-refugees-threat">NPR, Dec 19 (background)</a>, <a href="https://www.washingtonpost.com/politics/2026/12/23/supreme-court-weighs-deportations-trump-adm-pushes-expand-them/">Washington Post, Dec 23</a>, <a href="https://redstate.com/terichristoph/2026/12/23/of-course-judge-hits-the-brakes-on-rubios-plan-to-deport-thousands-of-somali-refugees-n2210808">RedState, Dec 23</a> <em>(Read through search excerpts. The Left and Right takes summarize positions on record, not in-window columns.)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">Farm Bill &middot; SNAP</span>
+          <h2 class="story-headline">Trump signs the first farm bill since 2018 at Mar-a-Lago, delaying SNAP cost-shifting to states, and adds an order making states repay benefits lost to fraud</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Wednesday, with farmers present at his Palm Beach club, President Trump signed the Farm, Food, and National Security Act of 2026. The five-year, roughly 1,370-page law passed the House 376&ndash;43 and the Senate 88&ndash;9 this month. It shores up the farm safety net and allows year-round sales of E15 ethanol-blend gasoline. It also makes online SNAP shopping permanent. Its central compromise postpones until October 2029 the requirement, from last year&rsquo;s One Big Beautiful Bill Act, that states pay part of SNAP benefit costs. Democrats had demanded that two-year delay. The law leaves that act&rsquo;s other SNAP cuts and its expanded work requirements in place.</p>
+          <p>Trump also signed an executive order directing USDA to recover from states the full value of SNAP benefits issued improperly because of state negligence or fraud. It also tells USDA to propose a larger quality-control sample for states with high error rates. Trump said states with &ldquo;rampant fraud&rdquo; would have to audit up to 10% of their rolls each year. Reporting notes that payment-error rates count both overpayments and underpayments, so they are not a measure of fraud, and it is not yet clear how parts of the order will work.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window column turned up at Mother Jones, Vox, Slate or Guardian Opinion. Anti-hunger advocates call the bill &ldquo;a reprieve for SNAP, but not a restoration&rdquo; (FRAC). Progressive outlets such as Common Dreams argue that the delay helps state budgets more than recipients and does nothing for people who have already lost aid. Catholic Charities objected that the work requirements were left untouched.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window piece turned up at National Review, The Dispatch, Reason or the WSJ editorial page. Some Republicans argued during the debate that delaying cost-sharing takes away the pressure on states to cut improper payments. The White House presents the fraud order as a way to restore that accountability.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.opb.org/article/2026/12/23/a-5-year-farm-bill-to-expand-ethanol-in-gasoline-and-delay-snap-changes-becomes-law/">AP (via OPB), Dec 23</a>, <a href="https://www.cnbc.com/2026/12/23/trump-farm-bill.html">CNBC, Dec 23</a>, <a href="https://www.washingtontimes.com/news/2026/dec/23/donald-trump-signs-order-making-states-repay-snap-benefits-lost-fraud/">Washington Times, Dec 23</a>, <a href="https://thehill.com/homenews/administration/6300512-trump-farm-bill-executive-order-fraud/">The Hill</a>, <a href="https://www.npr.org/2026/12/18/nx-s1-6076328/farm-bill-snap-food-assistance-delay-cuts">NPR, Dec 18 (background)</a>, <a href="https://frac.org/blog/the-2026-farm-bill-a-reprieve-for-snap-but-not-a-restoration/">FRAC</a> <em>(Read through search excerpts. The Left and Right takes summarize positions on record, not in-window columns.)</em></div>
+      </div>
+    </details>
+
+</section>
+
+<section class="section" id="evening-foreign"><div class="section-header"><span class="section-label">Global Affairs</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Russia &middot; Ukraine</span>
+          <h2 class="story-headline">The first 48-hour Christmas truce takes effect after a day of strikes that set the Red Cross&rsquo;s Kyiv offices on fire and damaged a Canadian diplomatic residence</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>The first of three U.S.-backed holiday ceasefires began at 23:01 Kyiv time on Wednesday (21:01 GMT) and runs through the end of Friday, December 25. The Kremlin said Russian forces would observe it, and Ukraine&rsquo;s General Staff made the same pledge. Both sides said they would answer any violation immediately. Two more 48-hour pauses are planned, for New Year and for Orthodox Christmas on January 6&ndash;7.</p>
+          <p>The truce followed some of the heaviest strikes of the month. AFP reported that attacks over about 24 hours killed at least 16 people, and other outlets count 17. More than 330,000 people in Kyiv lost power. Ukrainian Foreign Minister Andrii Sybiha said a Russian drone hit the central Kyiv offices of the International Committee of the Red Cross. One building was badly damaged and one person was slightly hurt. Canada summoned Russia&rsquo;s ambassador after a Canadian diplomatic residence in Kyiv was damaged, and Foreign Minister Anita Anand said Canadian staff were safe. The EU&rsquo;s Kaja Kallas wrote that &ldquo;the Kremlin&rsquo;s brutality is on full display, even on the eve of Christmas.&rdquo; Earlier short truces, including the Orthodox Easter pause, brought accusations from both sides of hundreds of violations along the front, so the next 48 hours will test whether this one holds.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.usnews.com/news/world/articles/2026-12-23/russia-strikes-kyiv-offices-of-international-committee-of-the-red-cross-ukrainian-minister-says">Reuters (via U.S. News), Dec 23</a>, <a href="https://www.freemalaysiatoday.com/category/world/2026/12/24/ukraine-truce-starts-after-day-of-massive-russian-attacks">AFP (via Free Malaysia Today), Dec 24</a>, <a href="https://www.thejournal.ie/russian-strikes-on-kyiv-2-7268540-Dec2026/">TheJournal.ie</a>, <a href="https://www.trtworld.com/article/6682a069d79f">TRT World</a>, <a href="https://www.usnews.com/news/world/articles/2026-12-14/russia-says-it-will-observe-ukraine-ceasefire-for-western-christmas-on-december-24-25">Reuters (via U.S. News), Dec 14 (background)</a> <em>(Read through search excerpts. Casualty figures differ by outlet.)</em></div>
+      </div>
+    </details>
+
+    <p>No other global story had a verified new development since this morning.</p>
+
+</section>
+
+<div class="edition-return">Earlier today — the Morning Brief ↓</div>
+<!-- EVENING:SLOT:END -->
+
+<!-- MORNING:START -->
+
+  <!-- ===================== POLITICS ===================== -->
+  <section id="politics">
+    <div class="section-header"><span class="section-label">Politics &amp; Current Events</span></div>
+
+    <details class="story story--politics" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Red Cross &middot; GSA</span>
+          <h2 class="story-headline">Trump says &ldquo;I don&rsquo;t know that we&rsquo;re going to be able to do it&rdquo; on the Red Cross headquarters sale, and floats taking only part of the site or dropping the deal</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Tuesday, at a short news conference at Mar-a-Lago after meeting Israeli Prime Minister Gadi Eisenkot, President Trump cast doubt on the deal for the first time. The General Services Administration has agreed to sell the American Red Cross&rsquo;s century-old Washington headquarters, next to the White House, to his presidential library foundation for $25 million. Trump said he did not know whether the sale could go through. He suggested the foundation might take only part of the site, or drop the deal, depending on what the Red Cross needs. He also said he would donate the property back to the government when he leaves office and use it in the meantime for White House offices and conference space. He argued that the Red Cross &ldquo;barely uses&rdquo; the complex.</p>
+          <p>The GSA did not list the property publicly or seek competing bids. It says the price is 45 percent above an independent appraisal, that it followed federal property law, and that the Red Cross could stay on the premises. It expects the sale to close within 90 days. The Red Cross says it was not consulted. Its president called the decision &ldquo;terribly disappointing&rdquo; and said the charity sees &ldquo;no legal basis&rdquo; for the sale, pointing to a 1913 law that names the building the organization&rsquo;s permanent headquarters. Incoming House Speaker Hakeem Jeffries called the deal &ldquo;the classic definition of corrupt self-dealing,&rdquo; and Senate Democratic leader Chuck Schumer called it &ldquo;illegal and outrageous.&rdquo; Democrats, who take control of both chambers in January, say they will block it and investigate.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window column turned up at Mother Jones, Vox, Slate or Guardian Opinion. The left&rsquo;s case, as Democrats and watchdog groups have made it, is that a no-bid sale of public property to the president&rsquo;s own foundation is self-dealing on its face, that the price is far below what the block would fetch on the open market, and that Trump&rsquo;s talk of backing off shows the deal could not survive scrutiny. Rep. Mary Gay Scanlon said Trump had no more right to sell the building than to sell someone&rsquo;s grandmother&rsquo;s home.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window piece turned up at National Review, The Dispatch or the WSJ editorial page. The defense so far has come from the administration, which says the sale followed the law, keeps the Red Cross in place and gives the White House needed space, and from commentators such as CNN&rsquo;s Scott Jennings. The Hill&rsquo;s analysis column found few defenders outside the White House, writing that there are &ldquo;no serious defenders on the left or right.&rdquo;</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.washingtonpost.com/politics/2026/12/22/democrats-vow-block-trump-foundations-25m-deal-red-cross-headquarters/">Washington Post, Dec 22</a>, <a href="https://www.npr.org/2026/12/22/nx-s1-6088752/red-cross-dc-hq-trump-library">NPR, Dec 22</a>, <a href="https://www.forbes.com/sites/siladityaray/2026/12/22/trump-says-deal-is-done-transferring-red-cross-building-to-his-library-as-25-million-sale-draws-backlash/">Forbes, Dec 22</a>, <a href="https://www.aljazeera.com/news/2026/12/23/why-sale-of-the-us-red-cross-building-to-trump-foundation-prompted-backlash">Al Jazeera, Dec 23</a>, <a href="https://thehill.com/homenews/analysis/6298464-trump-administration-red-cross-deal/">The Hill (The Memo)</a>, <a href="https://www.yahoo.com/news/politics/articles/trump-says-turning-red-cross-173300848.html">Yahoo News</a> <em>(Read through search excerpts. The Left and Right takes summarize positions on record, not in-window columns.)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">Iran War &middot; Oversight</span>
+          <h2 class="story-headline">Incoming Armed Services chair Jack Reed calls Hegseth to testify on the Iran war on January 12, the first public hearing on the war&rsquo;s rationale, cost and end state</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Tuesday, Sen. Jack Reed of Rhode Island, who becomes chairman of the Senate Armed Services Committee when Democrats take over the Senate in January, asked Defense Secretary Pete Hegseth to testify on January 12. He also asked Adm. Brad Cooper, head of Central Command, to appear at a second hearing on January 14, and he wrote to Pentagon policy chief Elbridge Colby and other officials. Reed&rsquo;s letter says Congress has not held a single public hearing on the war&rsquo;s rationale, costs, conduct or end state. It asks Hegseth to explain the war&rsquo;s changing strategic aims, how success will be measured and how the war will end. Congress has never authorized the military action against Iran.</p>
+          <p>The hearings will also look at Pentagon contracting, which some Democrats say favors allies of the administration. It would be Hegseth&rsquo;s first congressional testimony about the war since July. The Washington Post notes the move breaks with the past two years, when a Republican Congress mostly deferred to the administration on foreign policy. Because Reed is not yet chairman, this is a request, not a subpoena. A Pentagon official said the department would respond to the letter&rsquo;s authors directly and looked forward to discussing its &ldquo;historic achievements&rdquo; with the next Congress.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window column turned up at Mother Jones, Vox, Slate or Guardian Opinion. Democrats&rsquo; position is that a war that has run since February without authorization or a single public hearing is a failure of Congress, not only of the Pentagon. They have promised wider oversight of Hegseth&rsquo;s tenure, including his removal of senior officers and the strikes on alleged drug boats.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window piece turned up at National Review, The Dispatch or the WSJ editorial page. The administration&rsquo;s answer, through the Pentagon, is that the war has delivered results it is happy to defend. Republican hawks and skeptics have not yet responded to Reed&rsquo;s request.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.washingtonpost.com/politics/2026/12/22/hegseth-summoned-congressional-testimony-iran-war/">Washington Post, Dec 22</a>, <a href="https://npr.org/2026/12/22/nx-s1-6088786/senate-armed-services-committee-announces-hearings-focused-on-the-war-in-iran">NPR, Dec 22</a>, <a href="https://www.clickondetroit.com/news/politics/2026/12/22/democrats-are-calling-hegseth-and-other-pentagon-officials-to-testify-about-the-iran-war/">AP (via ClickOnDetroit), Dec 22</a>, <a href="https://www.upi.com/Top_News/US/2026/12/22/hegseth-senate-armed-services-committee-iran/8481797957855">UPI, Dec 22</a>, <a href="https://www.inquirer.com/news/nation-world/hegseth-hearing-iran-war-senate-armed-services-committee-jack-reed-20261222.html">Philadelphia Inquirer, Dec 22</a>, <a href="https://www.huffpost.com/entry/hegseth-summons-iran-war_n_6b2a8b15e4b0abd3a8e8d627">HuffPost</a> <em>(Read through search excerpts. The Left and Right takes summarize positions on record, not in-window columns.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+  <!-- ===================== FOREIGN AFFAIRS ===================== -->
+  <section id="foreign-affairs">
+    <div class="section-header"><span class="section-label">Foreign Affairs</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Russia &middot; Ukraine</span>
+          <h2 class="story-headline">Russia fires about 30 ballistic missiles at Ukrainian cities hours before a U.S.-brokered Christmas truce, killing civilians in Kyiv and Zaporizhzhia</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Overnight into Wednesday, Russia launched what President Volodymyr Zelensky said were around 30 ballistic missiles. Police in Kyiv reported two dead and 20 injured, including an 8-year-old. Ukraine&rsquo;s Interior Ministry said a separate attack on Zaporizhzhia killed seven people and injured nine. Reuters, as carried by NBC News, put the overall toll at at least 14 dead, and counts differ between outlets. Moscow said it hit Ukraine&rsquo;s &ldquo;military-industrial complex,&rdquo; including energy, transport, storage and port facilities. Zelensky called the attack &ldquo;utterly asinine evil.&rdquo;</p>
+          <p>The strikes came less than a day before the first of three U.S.-mediated holiday pauses: December 24&ndash;26 for Christmas, December 31&ndash;January 2 for New Year, and a third around Orthodox Christmas. Kyiv says it will observe them but will answer violations, and its military said it had seen no signs that Russian forces were preparing to stop. On Tuesday, Zelensky spoke with President Trump. He said U.S. interceptor missiles for Ukraine&rsquo;s air defenses would arrive soon, a week after he warned that supplies had been halted, and that he hopes to bring another 700 Ukrainian prisoners home in new exchanges. Bloomberg reported that the call went better than their previous one on December 11, though U.S.-mediated peace talks have made little progress.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.wsls.com/news/world/2026/12/23/russian-missile-barrages-kill-civilians-in-ukrainian-cities-on-eve-of-christmas-ceasefire/">AP (via WSLS), Dec 23</a>, <a href="https://www.nbcnews.com/world/ukraine/russia-deadly-missile-barrage-ukraine-christmas-ceasefire-rcna616099">NBC News (Reuters)</a>, <a href="https://kyivpost.com/post/93713">Kyiv Post</a>, <a href="https://www.pravda.com.ua/eng/news/2026/12/22/8068946">Ukrainska Pravda, Dec 22</a>, <a href="https://thedefensepost.com/2026/12/23/zelensky-trump-air-defense/">The Defense Post, Dec 23</a>, <a href="https://charter97.org/en/news/2026/12/23/709867">Charter97 (citing Bloomberg), Dec 23</a> <em>(Read through search excerpts. Casualty figures were still changing at publication.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Australia &middot; Cyber</span>
+          <h2 class="story-headline">Australia blames offshore criminal gangs, not foreign states, for a near-daily run of hacks that Prime Minister Albanese calls &ldquo;unprecedented&rdquo;</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Tuesday, Abigail Bradshaw, head of the Australian Cyber Security Centre, said most of the publicly known attacks in recent weeks were the work of &ldquo;well-resourced and capable cybercriminals&rdquo; based offshore in several countries. She said they are after sensitive data they can turn into money, not widespread disruption. Officials described the attacks as opportunistic rather than a campaign aimed at Australia. The breach at supermarket chain Woolworths was one of a near-daily stream of incidents. Prime Minister Anthony Albanese called the scale &ldquo;unprecedented&rdquo; and said attacks are increasing in speed, sophistication and persistence.</p>
+          <p>Blaming criminals rather than a foreign government matters. It keeps the government&rsquo;s response in policing, data-protection rules and corporate accountability rather than diplomacy or sanctions. Officials said they do not yet know how many of the breaches involved AI tools.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.npr.org/2026/12/22/g-s1-160806/australia-says-criminal-groups-not-state-actors-are-behind-a-wave-of-cyberattacks">NPR (AP), Dec 22</a>, <a href="https://www.kpbs.org/news/international/2026/12/22/australia-says-criminal-groups-not-state-actors-are-behind-a-wave-of-cyberattacks">KPBS, Dec 22</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+  <!-- ===================== SCIENCE / TECH / ENERGY / CLIMATE ===================== -->
+  <section id="science-tech">
+    <div class="section-header"><span class="section-label">Science, Tech, Energy &amp; Climate</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Space &middot; SpaceX</span>
+          <h2 class="story-headline">SpaceX catches the Starship upper stage after 14 orbits, completing the first recovery of both stages of an orbital rocket</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Tuesday, about 22 and a half hours after launch on Monday, Ship 43 returned to Starbase in South Texas. The tower&rsquo;s &ldquo;chopstick&rdquo; arms caught it at 2:45 p.m. Eastern. On Monday, the tower caught the Super Heavy booster about six and a half minutes into the flight. One of the booster&rsquo;s three center engines failed to relight during the landing burn, and the flight computer brought in another engine to replace it. Elon Musk said both stages are in good shape and will fly again.</p>
+          <p>Catching both stages is the step that makes Starship&rsquo;s plan of rapid, full reuse possible, and SpaceX&rsquo;s cost case for lunar and Mars missions depends on it. The booster catch came after four missed attempts this year. The Next Web reports the next flight could launch from Florida in January.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.space.com/news/live/spacex-starship-flight-16-live-updates-december-22-2026-starship-launch-double-landing-attempt">Space.com live, Dec 22</a>, <a href="https://gizmodo.com/watch-live-as-spacex-tries-to-complete-the-first-double-starship-catch-today-2000855204">Gizmodo</a>, <a href="https://thenextweb.com/news/starship-double-catch-flight-16-full-recovery">The Next Web</a>, <a href="https://www.teslarati.com/spacex-starship-flight-16-booster-catch/">Teslarati</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Space &middot; ISS</span>
+          <h2 class="story-headline">A pump failure shuts down half of the space station&rsquo;s external cooling, and NASA schedules Christmas Eve and December 26 spacewalks to replace it</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Monday, the pump module on Loop B, one of the station&rsquo;s two external ammonia cooling loops, shut down unexpectedly, and attempts to restart it failed. Loop A is working normally. NASA says the seven crew members are not in danger. Controllers turned off non-essential equipment in the Harmony, Columbus and Kibo modules to reduce the load on the working loop. The station has a spare pump on board.</p>
+          <p>On December 24, NASA astronaut Anil Menon and Canadian Space Agency astronaut Joshua Kutryk are scheduled to disconnect fluid lines and cables and install jumpers. On December 26, a second spacewalk is to remove the failed pump and install the spare. One report says a third spacewalk on December 29 is possible. This is the third time NASA has had to replace one of these pumps. The 2010 and 2013 failures were each fixed within 16 days.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://spacepolicyonline.com/news/sudden-iss-cooling-loop-failure-prompts-at-least-two-evas-this-week/">SpacePolicyOnline</a>, <a href="https://www.techtimes.com/articles/332869/20261222/nasa-investigates-iss-cooling-system-failure-after-pump-malfunction.htm">Tech Times, Dec 22</a>, <a href="https://keeptrack.space/space-brief/space-brief-2026-12-23">KeepTrack (summarizing Ars Technica), Dec 23</a> <em>(Read through search excerpts. Sources disagree on the exact time of the shutdown.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Tech &middot; AI Policy</span>
+          <h2 class="story-headline">White House AI task force memo tells agencies to police AI harms with existing laws and adds no new safety rules for developers</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>The 19-page memo was made public on Tuesday. Axios and others report that it was drafted under FTC Chairman Andrew Ferguson, the task force&rsquo;s vice chair. It lists dozens of existing enforcement powers across four risk areas: harm to children and families, fraud and financial crime, cyberattacks and threats to critical infrastructure, and national security. It points to examples such as recalling unsafe self-driving cars, regulating AI medical devices, going after AI-voice robocalls, and the Computer Fraud and Abuse Act, wire-fraud and identity-theft laws, COPPA and the Take It Down Act. Prosecutors could also examine whether companies knew their systems were being used to commit crimes and failed to step in.</p>
+          <p>The memo imposes nothing new on AI labs, though it says new powers may be needed during a &ldquo;time of transition&rdquo; and that agencies will consider updating rules. The administration is also fighting states that write their own AI laws. Democrats, who take over Congress in January, have made AI safety a priority, and Trump said he would work with them &ldquo;in a very bipartisan way.&rdquo;</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.axios.com/2026/12/22/trump-ai-task-force-safety-regulation-laws">Axios, Dec 22</a>, <a href="https://www.walb.com/2026/12/22/facing-ai-fears-trump-task-force-says-new-memo-it-will-enforce-laws-protect-americans/">AP (via WALB), Dec 22</a>, <a href="https://www.washingtontimes.com/news/2026/dec/22/facing-ai-fears-trumps-task-force-says-new-memo-enforce-laws-protect/">Washington Times (AP), Dec 22</a>, <a href="https://www.pbs.org/newshour/politics/facing-ai-fears-trump-task-force-says-in-new-memo-it-will-enforce-laws-to-protect-americans">PBS NewsHour</a> <em>(Read through search excerpts. Outlets differ on the task force&rsquo;s exact name.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Climate</span>
+          <h2 class="story-headline">AP: 2026 is on track to be the planet&rsquo;s second-hottest year and the hottest on record for the lower 48 states, and 2027 is forecast to set a new global record</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>An Associated Press year-end analysis published Tuesday says 2026 is projected to finish as the second-hottest year on record worldwide. The official ranking will not come until January. The report says it was the hottest year on record for the contiguous United States, and NOAA has said August 2026 was the hottest August on record. Earlier this month the Copernicus Climate Change Service reported that November 2026 was the first month on record to average more than 2&deg;C above pre-industrial levels.</p>
+          <p>The outlook for next year is warmer still. A strong El Ni&ntilde;o is expected to peak late this year or early next, and global temperatures usually surge a few months after the peak, so 2027 is forecast to break the annual record as emissions keep rising. This is a forecast, not a measurement.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.wlky.com/article/heat-records-broken-2026-2027/74775107">AP (via WLKY), Dec 22</a>, <a href="https://www.npr.org/2026/12/03/g-s1-156750/climate-november-record-heat">NPR, Dec 3 (background)</a>, <a href="https://www.pbs.org/newshour/science/crazy-november-record-heat-was-so-far-above-normal-it-hit-levels-not-expected-until-the-2030s">PBS NewsHour (background)</a> <em>(Read through search excerpts. No in-window energy-policy story could be verified for this edition.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+  <!-- ===================== SPORTS ===================== -->
+  <section id="sports">
+    <div class="section-header"><span class="section-label">Sports</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Arsenal</span>
+          <h2 class="story-headline">Arsenal&rsquo;s U21s go out of the EFL Trophy 3&ndash;1 at Wycombe as 15-year-old Luis Mu&ntilde;oz becomes the competition&rsquo;s youngest-ever player; Saka still not back in training</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Tuesday night at Adams Park, Arsenal&rsquo;s under-21s lost their first knockout tie since the competition was reformatted. Wycombe&rsquo;s Jamie Mullins scored twice and Emre Tezgel added another before half-time, and James Scanlon pulled one back for Arsenal in the 57th minute. ArseBlog noted that Luis Mu&ntilde;oz, who has just turned 15, came on late and became the youngest player ever to appear in the competition. With Arsenal out, no Premier League under-21 sides are left in it. Also on Tuesday, ArseBlog reported that the Premier League had set new kick-off times for four of Arsenal&rsquo;s February league games, though the Ipswich and Fulham matches could move again depending on FA Cup and Champions League dates.</p>
+          <p>Arsenal&rsquo;s first team, six points clear at the top, next plays Crystal Palace away on Sunday, December 27. Reports on Tuesday said Bukayo Saka, who has missed 13 games in a row with a quad injury sustained against Bayern Munich in October, was not yet back in full training but could return later this week. Mikel Arteta has said only that it will be &ldquo;pretty soon&rdquo; before Saka is training again, and the club has not set a return date.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://arseblog.news/2026/12/arsenal-u21s-knocked-out-of-efl-trophy/">Arseblog News (U21s out of EFL Trophy)</a>, <a href="https://arseblog.news/2026/12/arsenals-february-schedule-sort-of-confirmed-but-not-really/">Arseblog News (February schedule), Dec 22</a>, <a href="https://www.vavel.com/en/football/2026/12/22/1284898-wycombe-wanderers-vs-arsenal-efl-trophy-last-16-spot-at-stake.html">VAVEL, Dec 22</a>, <a href="https://www.football.com/gh/news/183975">Football.com (result)</a>, <a href="https://www.nowarsenal.com/latest-news/arsenal-suffer-injury-blow-ahead-of-crystal-palace-clash/">Now Arsenal</a>, <a href="https://sports.yahoo.com/soccer/articles/bukayo-saka-return-arsenal-130200352.html">Yahoo Sports</a> <em>(Read through search excerpts. The Athletic&rsquo;s Arsenal desk could not be reached. No Arsenal first-team match in this window.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">English Football</span>
+          <h2 class="story-headline">Leicester win 5&ndash;1 at Barnet and Luton beat Palace&rsquo;s under-21s 5&ndash;1 as the EFL Trophy last 16 is set, while the Premier League waits for Boxing Day</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Tuesday night, EFL Trophy (now the Jersey Mike&rsquo;s Trophy) round-of-32 ties settled the last 16. At The Hive, Leicester City led 2&ndash;0 at half-time through Sammy Braybrooke and Liam Cullen. Cullen scored again after the break, Barnet&rsquo;s Damola Ajayi pulled one back, and Kamari Doyle and Admir Bristri&#263; completed a 5&ndash;1 win. Leicester play MK Dons next. Luton beat Crystal Palace U21 5&ndash;1, Blackpool beat Notts County on penalties after a 2&ndash;2 draw, and Wycombe knocked out Arsenal&rsquo;s under-21s. The last-16 ties are scheduled for the week of January 11. In League One, Mansfield and Leyton Orient drew 1&ndash;1.</p>
+          <p>The Premier League is on its pre-Christmas break and returns on Boxing Day. The main managerial story is still at Ipswich: the club, 19th in the table, sacked Gary O&rsquo;Neil on Sunday and has not yet named a successor.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.efl.com/news/2026/december/22/luton--leicester--blackpool---wycombe-progress-as-jersey-mike-s-trophy-last-16-set/">EFL, Dec 22</a>, <a href="https://www.lcfc.com/media-article/match-report-barnet-leicester-city-jersey-mikes-trophy">Leicester City FC</a>, <a href="https://filbertway.com/2026/12/22/barnet-1-leicester-5-positives-and-negatives-player-ratings-and-match-report-jersey-mikes-trophy-fixture/">Filbert Way, Dec 22</a>, <a href="https://www.footballwebpages.co.uk/20261222">Football Web Pages (Dec 22 results)</a>, <a href="https://www.espn.com/soccer/story/_/id/50816620/ipswich-sack-gary-oneil-premier-league">ESPN (Ipswich, background)</a> <em>(Read through search excerpts. BBC Sport could not be reached for this edition.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">NBA</span>
+          <h2 class="story-headline">Pistons 127, Thunder 117: Detroit hits a season-high 20 threes in Oklahoma City despite 31 from Shai Gilgeous-Alexander</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Both teams were short-handed. Detroit played without Cade Cunningham and Jalen Duren. Oklahoma City was missing Chet Holmgren, Jalen Williams, Cason Wallace and Ajay Mitchell. Duncan Robinson led the Pistons with 22 points and Daniss Jenkins added 21. Detroit opened the third quarter by making seven straight threes and finished with 20, along with 36 assists and only 13 turnovers. The Thunder cut the lead to two in the fourth quarter but got no closer.</p>
+          <p>Gilgeous-Alexander scored 31; one early AP version said 27. Isaiah Hartenstein had 19 points and 12 rebounds. In Tuesday&rsquo;s other games, Cooper Flagg scored 29 as Dallas won 128&ndash;118 at Golden State, which played without Stephen Curry, and Washington beat Toronto 109&ndash;102 despite 40 points from Immanuel Quickley.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.espn.com/nba/recap?gameId=401910170">ESPN recap, Dec 22</a>, <a href="https://www.cecildaily.com/ap/pistons-beat-the-thunder-127-117-in-a-matchup-of-short-handed-teams/article_2d1cc053-6def-5030-9f96-dc426fb09718.html">AP (via Cecil Daily)</a>, <a href="https://sports.yahoo.com/nba/articles/pistons-continue-reign-3-pointers-035131865.html">Yahoo Sports</a>, <a href="https://www.nba.com/game/dal-vs-gsw-0022600422">NBA.com (Mavericks&ndash;Warriors)</a>, <a href="https://www.nba.com/game/tor-vs-was-0022600420">NBA.com (Raptors&ndash;Wizards)</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+
+<!-- MORNING:END -->
+
+
+  <footer class="colophon">
+    <div>Tailored News &middot; A personal front page</div>
+    <div>Facts from Tier-1 wire/news desks; Left/Right takes synthesized from opinion outlets and never used to select stories.</div>
+    <div><a href="history-and-ideas.html">History &amp; Ideas &rarr;</a></div>
+  </footer>
+
+</main>
+
+<script>
+  /* Theme toggle: overrides prefers-color-scheme and persists the choice. */
+  (function () {
+    var btn = document.querySelector('.theme-toggle');
+    var label = btn.querySelector('.theme-toggle-label');
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    function current() {
+      var explicit = document.documentElement.getAttribute('data-theme');
+      return explicit || (mq.matches ? 'dark' : 'light');
+    }
+    function sync() { label.textContent = current() === 'dark' ? 'Dark' : 'Light'; }
+    btn.addEventListener('click', function () {
+      var next = current() === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('brief-theme', next); } catch (e) {}
+      sync();
+    });
+    mq.addEventListener('change', sync);
+    sync();
+  })();
+</script>
+</body>
+</html>
