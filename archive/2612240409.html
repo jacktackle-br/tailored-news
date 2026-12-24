@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tailored News — Daily Brief</title>
+<script>
+  /* Set the reader's saved theme before first paint (no flash). */
+  try { var t = localStorage.getItem('brief-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+</script>
+<style>
+  /* ============================================================
+     TAILORED NEWS — canonical template (design handoff v1)
+     Self-contained: system fonts, inline CSS, no dependencies.
+     ============================================================ */
+  :root {
+    --paper:        #f4efe4;
+    --paper-raised: #faf6ec;
+    --ink:          #211c15;
+    --ink-soft:     #57503f;
+    --ink-faint:    #8a8272;
+    --rule:         #ddd4c0;
+    --rule-soft:    #e7dfce;
+    --accent:       #9a4a2f;   /* muted sienna — links, dividers */
+    --take-left:    #5a6b7a;   /* cool slate edge */
+    --take-right:   #8a7350;   /* warm stone edge */
+    --take-left-bg:  #eef0ef;
+    --take-right-bg: #f3ede1;
+
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua",
+             Georgia, Cambria, "Times New Roman", Times, serif;
+    --mono:  ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas,
+             "Liberation Mono", monospace;
+
+    --measure: 34rem;
+    --pad: clamp(1.25rem, 5vw, 2.5rem);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper:#17140f; --paper-raised:#201c15; --ink:#ece5d6; --ink-soft:#b3aa96;
+      --ink-faint:#7c7361; --rule:#3a3427; --rule-soft:#2c281f; --accent:#d68a5f;
+      --take-left:#7f92a3; --take-right:#b39a6f; --take-left-bg:#1c1f22; --take-right-bg:#221d13;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper:#17140f; --paper-raised:#201c15; --ink:#ece5d6; --ink-soft:#b3aa96;
+    --ink-faint:#7c7361; --rule:#3a3427; --rule-soft:#2c281f; --accent:#d68a5f;
+    --take-left:#7f92a3; --take-right:#b39a6f; --take-left-bg:#1c1f22; --take-right-bg:#221d13;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: var(--serif); font-size: 1.125rem; line-height: 1.62;
+    text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased;
+    font-feature-settings: "kern" 1, "liga" 1;
+  }
+  .page { max-width: calc(var(--measure) + var(--pad) * 2); margin: 0 auto; padding: 0 var(--pad) 5rem; }
+
+  /* ---------- Masthead ---------- */
+  .masthead { text-align: center; padding: 2.75rem 0 1.5rem; }
+  .masthead-title { font-size: clamp(2.5rem, 11vw, 4rem); line-height: 0.95; font-weight: 700; letter-spacing: 0.01em; margin: 0; }
+  .masthead-rule { border: 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); height: 4px; margin: 1.25rem auto 0; }
+  .masthead-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; margin-top: 0.75rem; font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-faint); }
+  .masthead-date { white-space: nowrap; }
+  .masthead-link { color: var(--accent); text-decoration: none; border-bottom: 1px solid transparent; white-space: nowrap; transition: border-color 0.15s; }
+  .masthead-link:hover { border-bottom-color: var(--accent); }
+
+  /* ---------- Edition band (Evening / Morning dividers) ---------- */
+  .edition-band { text-align: center; margin: 1.25rem 0 2.5rem; }
+  .edition-band .kick { display: block; font-family: var(--mono); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); }
+  .edition-band .big { display: block; font-size: 1.7rem; font-weight: 700; letter-spacing: -0.01em; margin-top: 0.3rem; }
+  .edition-band .when { display: block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-top: 0.4rem; }
+  .edition-band .barred { display: flex; align-items: center; gap: 1rem; justify-content: center; }
+  .edition-band .barred::before, .edition-band .barred::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+  .edition-return { margin-top: 3.5rem; padding-top: 1.5rem; border-top: 4px double var(--rule); text-align: center; font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); }
+
+  /* ---------- Section ---------- */
+  .section { margin-top: 3.25rem; }
+  .section-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+  .section-label { font-family: var(--mono); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); white-space: nowrap; }
+  .section-header::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+
+  /* ---------- Story ---------- */
+  .story { border-top: 1px solid var(--rule-soft); padding: 0.35rem 0; }
+  .story:first-of-type { border-top: 0; }
+  .story > summary { list-style: none; cursor: pointer; padding: 0.9rem 0; display: grid; grid-template-columns: 1fr auto; align-items: start; gap: 1rem; }
+  .story > summary::-webkit-details-marker { display: none; }
+  .story-headline { font-size: clamp(1.4rem, 5vw, 1.7rem); line-height: 1.18; font-weight: 600; letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+  .story-kicker { display: block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 0.45rem; }
+  .story-toggle { font-family: var(--mono); font-size: 1.4rem; line-height: 1; color: var(--ink-faint); margin-top: 0.15rem; transition: transform 0.2s ease; user-select: none; }
+  .story[open] .story-toggle { transform: rotate(45deg); }
+  .story-body { padding-bottom: 1.5rem; }
+  .story-body p { margin: 0 0 1rem; }
+  .story-body p:last-child { margin-bottom: 0; }
+  .facts { color: var(--ink); }
+  .sources { font-family: var(--mono); font-size: 0.64rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-faint); margin-top: 1.1rem; padding-top: 0.6rem; border-top: 1px dashed var(--rule); }
+  .sources a { color: var(--accent); text-decoration: none; }
+
+  /* ---------- Takes ---------- */
+  .takes { margin-top: 1.4rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
+  @media (max-width: 33rem) { .takes { grid-template-columns: 1fr; } }
+  .take { padding: 0.9rem 1.1rem; border-radius: 2px; font-size: 1rem; line-height: 1.55; }
+  .take p { margin: 0 0 0.7rem; }
+  .take p:last-child { margin-bottom: 0; }
+  .take-label { display: block; font-family: var(--mono); font-size: 0.64rem; font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; color: var(--ink-soft); }
+  .take--left { background: var(--take-left-bg); border-left: 2px solid var(--take-left); }
+  .take--left .take-label { color: var(--take-left); }
+  .take--right { background: var(--take-right-bg); border-left: 2px solid var(--take-right); }
+  .take--right .take-label { color: var(--take-right); }
+
+  /* ---------- Columnist aside ---------- */
+  .columnist { margin-top: 1.4rem; padding-left: 1.1rem; border-left: 1px solid var(--rule); font-style: italic; color: var(--ink-soft); font-size: 1rem; line-height: 1.55; }
+  .columnist p { margin: 0; }
+  .columnist-byline { display: block; font-family: var(--mono); font-style: normal; font-size: 0.64rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 0.4rem; }
+
+  /* ---------- Footer ---------- */
+  .colophon { margin-top: 4rem; padding-top: 1.5rem; border-top: 4px double var(--rule); font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-faint); text-align: center; line-height: 1.8; }
+  .colophon a { color: var(--accent); text-decoration: none; }
+
+  @media (min-width: 720px) { body { font-size: 1.1875rem; } }
+
+  /* ---------- Theme toggle ---------- */
+  .theme-toggle { position: fixed; top: 0.9rem; right: 0.9rem; z-index: 20; display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.8rem; font-family: var(--mono); font-size: 0.62rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); background: var(--paper-raised); border: 1px solid var(--rule); border-radius: 999px; line-height: 1; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: color 0.15s, border-color 0.15s; }
+  .theme-toggle:hover { color: var(--accent); border-color: var(--accent); }
+  .theme-toggle-dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; border: 1px solid currentColor; background: linear-gradient(90deg, currentColor 0 50%, transparent 50% 100%); }
+</style>
+</head>
+<body>
+
+  <button class="theme-toggle" type="button" aria-label="Toggle light or dark theme">
+    <span class="theme-toggle-dot" aria-hidden="true"></span>
+    <span class="theme-toggle-label">Light</span>
+  </button>
+
+<main class="page">
+
+  <!-- ===================== MASTHEAD ===================== -->
+  <header class="masthead">
+    <h1 class="masthead-title">Tailored News</h1>
+    <hr class="masthead-rule">
+    <div class="masthead-meta">
+      <span class="masthead-date">Thursday, December 24, 2026</span>
+      <a class="masthead-link" href="history-and-ideas.html">This week in History &amp; Ideas &rarr;</a>
+    </div>
+  </header>
+<!-- EVENING:SLOT:START -->
+<!-- EVENING:SLOT:END -->
+
+<!-- MORNING:START -->
+
+  <!-- ===================== POLITICS ===================== -->
+  <section id="politics">
+    <div class="section-header"><span class="section-label">Politics &amp; Current Events</span></div>
+
+    <details class="story story--politics" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Trump Family &middot; Crypto &middot; UAE</span>
+          <h2 class="story-headline">UAE investors give away their 49% stake in the Trump family&rsquo;s World Liberty Financial to a U.S. charity trust as Democrats prepare investigations</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Wednesday, a spokesman for the United Arab Emirates government confirmed that investors tied to the country&rsquo;s ruling family have left World Liberty Financial, the Trump family&rsquo;s cryptocurrency company. They did so by &ldquo;irrevocably donating&rdquo; their ownership interests to a newly formed U.S. Health and Education Trust. The Wall Street Journal reported the move first. A UAE-linked company bought the stake for about $500 million shortly before President Trump&rsquo;s January 2025 inauguration. Former Democratic Sen. Tom Harkin will serve as the trust&rsquo;s distribution trustee without pay. He says he has no ties to World Liberty or the UAE and that the value will go to American charities. Forbes reports the stake&rsquo;s value has fallen steeply since the purchase. No current valuation was given.</p>
+          <p>The exit comes about ten days before Democrats take control of both chambers. Sen. Elizabeth Warren, the incoming Senate Banking chair, has said she will investigate how World Liberty got its banking license. Senate Democrats had already asked the Treasury Department whether the stake required a national-security review by CFIUS, the committee that screens foreign investments. Sen. Richard Blumenthal called the donation a &ldquo;PR stunt&rdquo; that &ldquo;won&rsquo;t sidetrack&rdquo; his inquiry. World Liberty said the two sides were parting ways amicably and denied that the investment was linked to U.S. decisions on AI chip sales to the UAE. The White House has said Trump acts only in the public interest.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window column turned up at Mother Jones, Vox, Slate or Guardian Opinion. Critics on the left argue the timing shows what the stake was for. Forbes&rsquo; Dan Alexander questioned whether the UAE would walk away if the investment offered anything beyond access to the president. Wired&rsquo;s Noah Shachtman called it perhaps &ldquo;the biggest sign yet that Trump is a lame duck.&rdquo; Democrats say a donation after the fact does not answer whether the 2025 deal was linked to chip-export approvals.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window piece turned up at National Review, The Dispatch or the WSJ editorial page, and The Bulwark did not appear in searches. The defense so far comes from the company and the administration: the investment was lawful, the parting is amicable, and the money now goes to U.S. charities rather than back to Abu Dhabi.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.ksat.com/business/2026/12/23/uae-investors-are-pulling-stake-in-trump-family-linked-crypto-firm/">AP (via KSAT), Dec 23</a>, <a href="https://www.cbsnews.com/news/uae-investors-exit-world-liberty-financial-stake/">CBS News</a>, <a href="https://www.nbcnews.com/tech/crypto/uae-investors-donate-stake-trump-backed-crypto-venture-democratic-over-rcna616162">NBC News</a>, <a href="https://www.forbes.com/sites/siladityaray/2026/12/23/uae-royal-donates-stake-in-trumps-crypto-venture-to-charity-after-value-plunges-74-report-says/">Forbes, Dec 23</a>, <a href="https://www.theweek.in/news/middle-east/2026/12/24/behind-the-uaes-decision-to-exit-world-liberty-financial-amid-congressional-scrutiny.html">The Week, Dec 24</a> <em>(Read through search excerpts. The WSJ original could not be reached. The Left and Right takes summarize positions on record, not in-window columns from the listed outlets.)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">Courts &middot; Presidential Library</span>
+          <h2 class="story-headline">Federal judge in Miami dismisses the lawsuit against Trump&rsquo;s presidential library for lack of standing, without ruling on whether the land transfer is constitutional</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Wednesday, U.S. District Judge Rodolfo Ruiz dismissed the suit challenging the transfer of a 2.63-acre downtown Miami parcel, formerly a Miami Dade College employee parking lot, to Trump&rsquo;s presidential library foundation. In a 25-page order, he found that the plaintiffs had not shown the library would cause them concrete harm, so they lacked standing to sue. The plaintiffs were a Miami nonprofit, a college student and two nearby residents. They argued the transfer gave the president and his family an unconstitutional financial benefit. The dismissal is without prejudice, so the suit can be refiled.</p>
+          <p>The judge did not decide whether the land transfer itself is legal. He also wrote that Trump&rsquo;s plans are &ldquo;very much in flux&rdquo; and that the project may look &ldquo;quite different&rdquo; from other presidential libraries, &ldquo;if it even resembles a library at all.&rdquo; The ruling comes as the same foundation faces Democratic opposition to its separate $25 million purchase of the Red Cross&rsquo;s Washington headquarters. The reports reviewed do not say whether the plaintiffs will refile or appeal.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window column turned up at Mother Jones, Vox, Slate or Guardian Opinion. Opponents of the transfer argue that a ruling on standing leaves the main question, whether public land can be given to a sitting president&rsquo;s foundation, unanswered. They point to the judge&rsquo;s own doubts about what the &ldquo;library&rdquo; will be.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window piece turned up at National Review, The Dispatch or the WSJ editorial page. Supporters see the dismissal as the expected result for a suit by plaintiffs who could not show they were harmed, and as a win that lets the project go ahead under Florida&rsquo;s approval.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.freemalaysiatoday.com/category/world/2026/12/24/us-judge-dismisses-lawsuit-to-block-trump-s-presidential-library-in-florida">Reuters (via Free Malaysia Today), Dec 24</a>, <a href="https://www.nbcnews.com/politics/donald-trump/judge-dismisses-lawsuit-block-trumps-presidential-library-florida-rcna616263">NBC News</a>, <a href="https://www.yahoo.com/news/politics/articles/judge-dismisses-legal-challenge-trumps-093026186.html">Yahoo News (UPI)</a> <em>(Read through search excerpts. The Left and Right takes summarize positions on record, not in-window columns.)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">Oversight &middot; Federal Statistics</span>
+          <h2 class="story-headline">Warren, Baldwin and Kim ask the GAO to review the integrity of U.S. jobs, census and other data after deep staff and survey cuts at statistical agencies</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Three Democratic senators, Elizabeth Warren, Tammy Baldwin and Andy Kim, asked the Government Accountability Office on Wednesday to examine the independence, capacity and integrity of the federal statistical system. That system produces the monthly jobs report, census data and other economic measures. Their letter calls the administration&rsquo;s actions an &ldquo;assault&rdquo; on the system. It cites a July American Statistical Association report finding that most of the dozen or so major statistical agencies have lost at least a third of their staff and that many leadership posts are vacant. It also notes that the Commerce Department, which oversees the Census Bureau and the Bureau of Economic Analysis, removed language banning political interference from its scientific-integrity policy.</p>
+          <p>NPR notes a counterpoint: a GAO study in June found that the monthly jobs report &ldquo;generally meets users&rsquo; needs,&rdquo; while also warning that eliminating outside advisory committees has left gaps in feedback on data quality. Commerce and Census spokespeople did not respond before the letter was released. The request is one of several oversight moves Democrats have made before they take control of Congress on January 3.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>No in-window column turned up at Mother Jones, Vox, Slate or Guardian Opinion. The argument from the senators and data advocates is that trusted statistics are basic infrastructure. They say hollowing out the agencies invites both errors and suspicion of political manipulation.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>No in-window piece turned up at National Review, The Dispatch or the WSJ editorial page. The administration&rsquo;s position has been that the agencies can be smaller and modernized without lowering quality, and defenders point to the GAO&rsquo;s own June finding that the jobs report still serves its users.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.npr.org/2026/12/23/nx-s1-6089069/gao-data-integrity-labor-statistics-census">NPR, Dec 23</a>, <a href="https://www.opb.org/article/2026/12/23/gao-asked-to-probe-health-of-census-data-labor-statistics/">OPB (NPR), Dec 23</a> <em>(Read through search excerpts. Only NPR reported this in the window. The Left and Right takes summarize positions on record, not in-window columns.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+  <!-- ===================== FOREIGN AFFAIRS ===================== -->
+  <section id="foreign-affairs">
+    <div class="section-header"><span class="section-label">Foreign Affairs</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Ukraine &middot; Russia &middot; Truce</span>
+          <h2 class="story-headline">The Christmas truce largely holds through its first night as Moscow claims 346 Ukrainian breaches and Zelensky offers to extend the pause past January 8</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>The U.S.-brokered 48-hour ceasefire began at 21:00 GMT on Wednesday, the first of three holiday pauses. The others run from December 31 to January 2 and from January 6 to January 8. By Thursday morning, the BBC and other outlets reported that it appeared to be holding. Russia&rsquo;s defence ministry said it had recorded 346 Ukrainian violations, mostly drones it says it shot down, but it also described a &ldquo;reduction in the intensity of fire and combat operations along the entire front line&rdquo; and did not call the incidents a breach of the deal. Kyiv had not responded to the claim. Ukrainian officials say the United States is monitoring the truce. One frontline Ukrainian city reported a blackout after a Russian strike on the first day.</p>
+          <p><em>Analysis:</em> Each side has promised to answer any violation, and the Kremlin has threatened a &ldquo;massive&rdquo; response. That leaves little room for misreading the other side. Zelensky says Kyiv has told Washington it is ready to turn the three short pauses into one continuous truce through January 8 or longer. Kremlin spokesman Dmitry Peskov said there had been no talks on a long-term ceasefire. Reuters notes that earlier short truces have collapsed into mutual accusations, so the gaps between the pauses will be the real test.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.business-standard.com/amp/world-news/kremlin-says-russia-will-stick-to-holiday-ceasefire-if-kyiv-does-too-126122301052_1.html">Reuters (via Business Standard), Dec 23</a>, <a href="https://www.aljazeera.com/news/2026/12/24/russia-ukraine-ceasefire-begins-history-suggests-these-deals-rarely-hold">Al Jazeera, Dec 24</a>, <a href="https://euromaidanpress.com/2026/12/24/christmas-truce-begins-after-russia-fires-at-least-76-missiles-at-ukraine-moscow-claims-346-ukrainian-violations-while-a-frontline-ukrainian-city-reports-a-first-day-blackout-after-a-russian-strike/">Euromaidan Press, Dec 24</a>, <a href="https://tass.com/politics/2240457">TASS (Russian MoD claim), Dec 24</a>, <a href="https://www.lbc.co.uk/article/ceasefire-russia-ukraine-christmas-5Hjdprd_2/">LBC</a>, <a href="https://censor.net/en/news/4040359/there-were-no-discussions-about-long-term-ceasefire-instead-of-three-short-ones-peskov">Censor.net (Peskov)</a> <em>(Read through search excerpts. Russia&rsquo;s violation count cannot be independently verified.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">U.S. &middot; China &middot; Trade</span>
+          <h2 class="story-headline">Washington and Beijing extend their trade truce by six months to July 10, 2027, keeping tariffs low and rare-earth curbs eased</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>The Trump administration said on Wednesday that the United States and China had agreed to extend their trade truce, which was due to expire January 10, by six months. Under the truce, both sides keep tariffs on each other&rsquo;s goods at reduced levels and relax export restrictions, including China&rsquo;s limits on rare-earth products. China&rsquo;s Commerce Ministry confirmed the extension on Thursday.</p>
+          <p><em>Analysis:</em> The extension buys time but does not settle the next fight. Congress has unanimously passed the Export Controls Modernization Act, which would tighten curbs on chips and chipmaking equipment going to China, and Beijing has threatened retaliation if Trump signs it. Reuters has reported that the options include an outright ban on rare-earth exports. Trump has until the end of the year to act and has hinted at a veto, warning the bill could set off a trade war (see Science &amp; Tech below). Democrats, who take over Congress in January, say they would pass it again.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.wsls.com/news/politics/2026/12/23/trump-administration-says-the-us-and-china-have-agreed-to-extend-their-trade-truce-for-6-months/">AP (via WSLS), Dec 23</a>, <a href="https://www.pbs.org/newshour/politics/trump-administration-says-the-u-s-and-china-have-agreed-to-extend-their-trade-truce-for-6-months">PBS NewsHour (AP)</a>, <a href="https://thehill.com/homenews/administration/6300441-us-china-trade-deal-extended/">The Hill</a>, <a href="https://www.cnbc.com/2026/12/22/chip-export-controls-china.html">CNBC, Dec 22</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Lebanon &middot; Hezbollah</span>
+          <h2 class="story-headline">Hezbollah pauses its street protests for Christmas, a day after Beirut&rsquo;s main Christmas tree burned during its widest road blockades yet</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Early Wednesday, the large Christmas tree in Beirut&rsquo;s Martyrs&rsquo; Square was set on fire while Hezbollah supporters blocked roads in and around the capital with burning tires and dirt and scuffled with security forces. For the first time, the blockades reached some Christian-majority areas. Hezbollah-linked organizers denied responsibility, saying the tree was already burning before the protests began and that demonstrators helped put it out. A Hezbollah MP called the burning &ldquo;shameful.&rdquo; On Thursday, the group said it would suspend protests for Christmas Eve and Christmas Day but that the mobilization &ldquo;will resume after the occasion has passed.&rdquo;</p>
+          <p><em>Analysis:</em> The protests began December 1, after the Cabinet referred a seized half-tonne Hezbollah explosives shipment to Lebanon&rsquo;s top national-security court. The wider fight is over the government&rsquo;s effort to disarm the group. Prime Minister Nawaf Salam says the protests &ldquo;sow and nourish the seeds of strife.&rdquo; In his Christmas message, Maronite Patriarch Bechara al-Rai called them &ldquo;subversive&rdquo; and backed President Joseph Aoun and Salam on disarmament. With Christian leaders now openly siding with the state, the protests risk taking on a sectarian character, which is what Lebanese officials have warned about.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.washingtonpost.com/world/2026/12/23/beirut-christmas-tree-goes-up-flames-during-protests/">Washington Post, Dec 23</a>, <a href="https://www.usnews.com/news/world/articles/2026-12-23/a-beirut-christmas-tree-was-torched-as-hezbollah-supporters-block-roads">AP (via U.S. News), Dec 23</a>, <a href="https://www.thenationalnews.com/news/mena/2026/12/24/hezbollah-suspends-protests-for-christmas-as-fears-of-violence-mount-in-lebanon/">The National, Dec 24</a>, <a href="https://www.rte.ie/news/world/2026/1224/1603993-hezbollah-lebanon/">RT&Eacute;, Dec 24</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+  <!-- ===================== SCIENCE / TECH ===================== -->
+  <section id="science-tech">
+    <div class="section-header"><span class="section-label">Science, Tech, Energy &amp; Climate</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Tech &middot; Chips &middot; Export Controls</span>
+          <h2 class="story-headline">Trump hints he may veto the unanimous chip-export bill, warning it could start a &ldquo;large-scale trade war,&rdquo; as China weighs a rare-earth ban</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Wednesday, Trump said the Export Controls Modernization Act, together with the related MATCH Act on chipmaking equipment, would &ldquo;likely cause a large-scale trade war&rdquo; and could hurt the stock market. He told Politico he was not sure he would sign it. He said he still favors some limits, such as keeping Nvidia&rsquo;s Blackwell and future top-end chips out of China. The bill passed both chambers without opposition, and Trump has until the end of the year to act. Reuters has reported that Chinese officials are considering a total ban on rare-earth exports if the bill becomes law. The pushback has also come from allies: the Dutch prime minister called the MATCH Act a &ldquo;bad, bad bill,&rdquo; because the Netherlands is home to ASML, which makes chipmaking machines.</p>
+          <p>The vote margins are more than enough to override a veto. But the current Congress is nearly finished, and an override would fall to the Democratic majorities arriving January 3, which have said they would pass the bill again. Foreign Policy argued on Wednesday that the measure could backfire in the AI race with China.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.axios.com/2026/12/23/trump-china-chips-veto">Axios, Dec 23</a>, <a href="https://foreignpolicy.com/2026/12/23/chips-ai-exports-trump-act-semiconductor/">Foreign Policy, Dec 23</a>, <a href="https://thehill.com/homenews/administration/6298447-trump-chip-export-bill-china/">The Hill</a>, <a href="https://www.cnbc.com/2026/12/22/chip-export-controls-china.html">CNBC, Dec 22</a>, <a href="https://www.scmp.com/news/china/diplomacy/article/3378908/us-congress-passes-sweeping-chip-export-controls-targeting-china-pending-trumps-signature">SCMP</a> <em>(Read through search excerpts. The Reuters rare-earth report is cited secondhand.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Energy &middot; The Grid</span>
+          <h2 class="story-headline">PJM&rsquo;s capacity auction for 2029&ndash;30 comes up 16.3 gigawatts short of its reliability target as data-center demand pushes prices to the cap again</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>PJM runs the largest U.S. power grid, covering 13 states and Washington, D.C. Its latest auction for the 2029&ndash;30 delivery year secured 131,466 megawatts of generation and demand response, 16,313 MW short of its reliability requirement. That gap is more than double the shortfall in each of the previous two auctions. Prices cleared at the federally approved cap of $337.83 per megawatt-day. The projected reserve margin is 8.0 percent, against a 20.4 percent target. PJM blamed load growth, mainly but not only from data centers: its peak forecast rose about 6,000 MW. It also cited fewer resources offered and a price cap below what some generators can earn under private contracts.</p>
+          <p>PJM warned that areas with limited infrastructure could face controlled customer outages on peak-demand days as early as summer 2027. It is still trying to fill the 6,831 MW gap left by its July auction through a one-time backstop auction, which needs FERC approval. Reports differ on timing: one says it is proposed for March, and another says PJM may delay its May auction and file with regulators in February. Capacity costs feed into retail electricity bills across the region.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.bizjournals.com/pittsburgh/news/2026/12/23/pjm-grid-operator-reliability-shortfall.html">Pittsburgh Business Times, Dec 23</a>, <a href="https://www.utilitydive.com/news/pjm-auction-falls-16-gw-short-of-reliability-requirement-prices-hit-cap-ag/886687/">Utility Dive</a>, <a href="https://insidelines.pjm.com/pjm-capacity-auction-underscores-urgent-need-for-new-electricity-supply/">PJM Inside Lines</a>, <a href="https://qz.com/pjm-power-auction-shortfall-data-centers-122326">Quartz</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Space &middot; ISS</span>
+          <h2 class="story-headline">NASA lays out a two- to three-spacewalk plan to swap the station&rsquo;s failed 780-pound ammonia pump, starting with Menon and Kutryk on Christmas Eve</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>An ammonia pump on the station&rsquo;s Loop B, one of its two external cooling loops, failed on Monday. Controllers powered down equipment to keep it from overheating, and restart attempts failed. Spaceflight Now reports that removing the dead pump and installing a 780-pound replacement, one of three spares on board, will take at least two and possibly three spacewalks. NASA astronaut Anil Menon and Canadian Space Agency astronaut Joshua Kutryk are assigned to the first, set to begin around 7:30 a.m. EST Thursday and last about seven hours. Menon has five previous spacewalks, totaling 33.5 hours. Kutryk has two, totaling just over 14.</p>
+          <p>NASA says the crew is safe and the station stable, with Loop A working normally. Reports differ on when the next spacewalks will happen: some list December 26, with a possible third on December 29. This is only the second spacewalk ever conducted on Christmas Eve. The station had similar cooling-loop failures in 2010 and 2013, and both were fixed by spacewalks within about two weeks. This edition went out before the spacewalk began.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://spaceflightnow.com/2026/12/24/nasa-orders-emergency-spacewalks-to-replace-space-station-cooling-system-pump/">Spaceflight Now, Dec 24</a>, <a href="https://www.cbsnews.com/news/christmas-eve-spacewalk-space-station-cooling-system-repair/">CBS News</a>, <a href="https://www.iflscience.com/emergency-christmas-eve-spacewalk-scheduled-following-failure-of-iss-thermal-system-85533">IFLScience</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+  <!-- ===================== SPORTS ===================== -->
+  <section id="sports">
+    <div class="section-header"><span class="section-label">Sports</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Arsenal</span>
+          <h2 class="story-headline">Hincapi&eacute; signs a new contract to 2032, and Arteta says Saka is &ldquo;not yet&rdquo; back on the grass before Sunday&rsquo;s trip to Palace</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Arsenal announced on Wednesday that defender Piero Hincapi&eacute;, 24, has signed a new long-term contract running to July 2032, subject to regulatory approval. ESPN reports the deal includes a significant pay rise. He joined on loan from Bayer Leverkusen in September 2025, the move became permanent in June, and he has made 54 appearances. He is the third first-team player to extend this month, after Declan Rice and Jurri&euml;n Timber, and ESPN says talks with David Raya are under way. ArseBlog&rsquo;s Christmas Eve round-up welcomed the deal.</p>
+          <p>Mikel Arteta held his pre-Palace press conference two days early because of Christmas. Asked whether Bukayo Saka, out since October with a quad injury, was back on the grass, he said &ldquo;Not yet.&rdquo; He said Saka should take part in team training at the end of the week if all goes to plan, that he is &ldquo;ahead of where we believed,&rdquo; and that &ldquo;we&rsquo;re not going to rush him back.&rdquo; Arteta said there were no other new injuries, &ldquo;touch wood.&rdquo; ArseBlog News expects Saka to hit the ground running when he does return, but not yet. The league leaders play at Selhurst Park on Sunday, December 27, then at Fulham on December 30, and host Ipswich on January 2.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://arseblog.news/2026/12/arteta-expects-saka-to-hit-the-ground-running-but-hes-not-ready-just-yet/">Arseblog News (Saka)</a>, <a href="https://arseblog.com/2026/12/christmas-eve-round-up-hincapie-white-nwaneri-and-more/">Arseblog (Christmas Eve round-up)</a>, <a href="https://arseblog.com/2026/12/the-last-press-conference-before-christmas/">Arseblog (press conference)</a>, <a href="https://www.espn.com/soccer/story/_/id/50865819/piero-hincapie-arsenal-contract">ESPN</a>, <a href="https://www.arsenal.com/news/piero-hincapie-signs-new-long-term-contract-akmD26i3Kefy">Arsenal.com</a> <em>(Read through search excerpts. The Athletic&rsquo;s Arsenal desk could not be reached.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">English Football</span>
+          <h2 class="story-headline">Manchester United spend Christmas bottom of the Premier League as Lammens calls Sunday&rsquo;s visit of Forest the most important game of the players&rsquo; careers</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>The Premier League returns on Boxing Day after its pre-Christmas break, with Manchester United at the foot of the table on 11 points from 16 games. Goalkeeper Senne Lammens said this week that Sunday&rsquo;s home game against Nottingham Forest is the most important match of the players&rsquo; careers. Pressure on manager Mauricio Pochettino keeps growing: he has won only one league game since taking over in November. Spanish press reports that club advisers favor a change have not been confirmed by the club. Forest arrive unbeaten in five league games. United have money for only limited January signings, and Benjamin &Scaron;e&scaron;ko is still recovering from a shin injury.</p>
+          <p>Elsewhere, Ipswich, 19th, still had not named a replacement for Gary O&rsquo;Neil before their Boxing Day home game against Brentford. Liverpool are waiting on Virgil van Dijk&rsquo;s knee before their trip to Hull. The Boxing Day card closes with Newcastle against second-placed Manchester City.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://worldsoccertalk.com/news/manchester-united-news-and-rumors-today-december-23-2026/">World Soccer Talk, Dec 23</a>, <a href="https://fanbanter.co.uk/football-injury-and-suspension-news-23-december-2026">FanBanter (injury news), Dec 23</a>, <a href="https://sports.yahoo.com/soccer/articles/premier-league-2026-27-matchday-070000475.html">Yahoo Sports (preview)</a>, <a href="https://www.espn.com/soccer/story/_/id/50816620/ipswich-sack-gary-oneil-premier-league">ESPN (Ipswich, background)</a> <em>(Read through search excerpts. BBC Sport could not be reached, so this paragraph relies on secondary outlets. Treat the transfer and manager reports as provisional.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">NBA</span>
+          <h2 class="story-headline">Bulls 143, Heat 110: Chicago&rsquo;s 51&ndash;17 second-half burst ends Miami&rsquo;s 13-game home winning streak</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Wednesday night at Kaseya Center, the Bulls outscored Miami 51&ndash;17 over roughly 11&frac12; minutes after halftime and led by as many as 34. Chicago made 21 of 41 three-point attempts, turned the ball over only 10 times to Miami&rsquo;s 16, and won the rebounding battle 46&ndash;36. Its bench carried the scoring, led by Tre Jones with 15 and Leonard Miller with 14. One outlet says the reserves&rsquo; 93 points set a franchise record. Giannis Antetokounmpo had 28 points and nine rebounds for Miami, which fell to 20&ndash;10. The teams split their two-game set in Miami.</p>
+          <p>In Wednesday&rsquo;s other games, Kevin Durant scored 26 as Houston beat a Philadelphia team missing LeBron James and Joel Embiid, 124&ndash;97. Obi Toppin had 25 as Indiana ended Phoenix&rsquo;s five-game winning streak, 111&ndash;82. Rudy Gobert had 23 points and 18 rebounds in Minnesota&rsquo;s 104&ndash;96 win at Milwaukee.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.espn.com/nba/recap?gameId=401910177">ESPN recap, Dec 23</a>, <a href="https://www.nba.com/heat/news/coups-takeaways-bulls-catch-fire-heat-home-streak-over-hield-antetokounmpo">NBA.com (Heat)</a>, <a href="https://wsvn.com/sports/miami-heat/bulls-romp-heat-hield-25/">AP (via WSVN)</a>, <a href="https://www.nba.com/game/hou-vs-phi-0022600430">NBA.com (Rockets&ndash;76ers)</a>, <a href="https://www.cbssports.com/nba/gametracker/boxscore/NBA_20261223_IND@PHO/">CBS Sports (Pacers&ndash;Suns)</a>, <a href="https://www.nba.com/game/0022600432-timberwolves-vs-bucks-milwaukee-wi-12-23-2026">NBA.com (Timberwolves&ndash;Bucks)</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+
+<!-- MORNING:END -->
+
+
+  <footer class="colophon">
+    <div>Tailored News &middot; A personal front page</div>
+    <div>Facts from Tier-1 wire/news desks; Left/Right takes synthesized from opinion outlets and never used to select stories.</div>
+    <div><a href="history-and-ideas.html">History &amp; Ideas &rarr;</a></div>
+  </footer>
+
+</main>
+
+<script>
+  /* Theme toggle: overrides prefers-color-scheme and persists the choice. */
+  (function () {
+    var btn = document.querySelector('.theme-toggle');
+    var label = btn.querySelector('.theme-toggle-label');
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    function current() {
+      var explicit = document.documentElement.getAttribute('data-theme');
+      return explicit || (mq.matches ? 'dark' : 'light');
+    }
+    function sync() { label.textContent = current() === 'dark' ? 'Dark' : 'Light'; }
+    btn.addEventListener('click', function () {
+      var next = current() === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('brief-theme', next); } catch (e) {}
+      sync();
+    });
+    mq.addEventListener('change', sync);
+    sync();
+  })();
+</script>
+</body>
+</html>
