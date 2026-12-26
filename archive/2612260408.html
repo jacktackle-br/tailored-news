@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tailored News — Daily Brief</title>
+<script>
+  /* Set the reader's saved theme before first paint (no flash). */
+  try { var t = localStorage.getItem('brief-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+</script>
+<style>
+  /* ============================================================
+     TAILORED NEWS — canonical template (design handoff v1)
+     Self-contained: system fonts, inline CSS, no dependencies.
+     ============================================================ */
+  :root {
+    --paper:        #f4efe4;
+    --paper-raised: #faf6ec;
+    --ink:          #211c15;
+    --ink-soft:     #57503f;
+    --ink-faint:    #8a8272;
+    --rule:         #ddd4c0;
+    --rule-soft:    #e7dfce;
+    --accent:       #9a4a2f;   /* muted sienna — links, dividers */
+    --take-left:    #5a6b7a;   /* cool slate edge */
+    --take-right:   #8a7350;   /* warm stone edge */
+    --take-left-bg:  #eef0ef;
+    --take-right-bg: #f3ede1;
+
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua",
+             Georgia, Cambria, "Times New Roman", Times, serif;
+    --mono:  ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas,
+             "Liberation Mono", monospace;
+
+    --measure: 34rem;
+    --pad: clamp(1.25rem, 5vw, 2.5rem);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper:#17140f; --paper-raised:#201c15; --ink:#ece5d6; --ink-soft:#b3aa96;
+      --ink-faint:#7c7361; --rule:#3a3427; --rule-soft:#2c281f; --accent:#d68a5f;
+      --take-left:#7f92a3; --take-right:#b39a6f; --take-left-bg:#1c1f22; --take-right-bg:#221d13;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper:#17140f; --paper-raised:#201c15; --ink:#ece5d6; --ink-soft:#b3aa96;
+    --ink-faint:#7c7361; --rule:#3a3427; --rule-soft:#2c281f; --accent:#d68a5f;
+    --take-left:#7f92a3; --take-right:#b39a6f; --take-left-bg:#1c1f22; --take-right-bg:#221d13;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: var(--serif); font-size: 1.125rem; line-height: 1.62;
+    text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased;
+    font-feature-settings: "kern" 1, "liga" 1;
+  }
+  .page { max-width: calc(var(--measure) + var(--pad) * 2); margin: 0 auto; padding: 0 var(--pad) 5rem; }
+
+  /* ---------- Masthead ---------- */
+  .masthead { text-align: center; padding: 2.75rem 0 1.5rem; }
+  .masthead-title { font-size: clamp(2.5rem, 11vw, 4rem); line-height: 0.95; font-weight: 700; letter-spacing: 0.01em; margin: 0; }
+  .masthead-rule { border: 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); height: 4px; margin: 1.25rem auto 0; }
+  .masthead-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; margin-top: 0.75rem; font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-faint); }
+  .masthead-date { white-space: nowrap; }
+  .masthead-link { color: var(--accent); text-decoration: none; border-bottom: 1px solid transparent; white-space: nowrap; transition: border-color 0.15s; }
+  .masthead-link:hover { border-bottom-color: var(--accent); }
+
+  /* ---------- Edition band (Evening / Morning dividers) ---------- */
+  .edition-band { text-align: center; margin: 1.25rem 0 2.5rem; }
+  .edition-band .kick { display: block; font-family: var(--mono); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); }
+  .edition-band .big { display: block; font-size: 1.7rem; font-weight: 700; letter-spacing: -0.01em; margin-top: 0.3rem; }
+  .edition-band .when { display: block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-top: 0.4rem; }
+  .edition-band .barred { display: flex; align-items: center; gap: 1rem; justify-content: center; }
+  .edition-band .barred::before, .edition-band .barred::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+  .edition-return { margin-top: 3.5rem; padding-top: 1.5rem; border-top: 4px double var(--rule); text-align: center; font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); }
+
+  /* ---------- Section ---------- */
+  .section { margin-top: 3.25rem; }
+  .section-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+  .section-label { font-family: var(--mono); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); white-space: nowrap; }
+  .section-header::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+
+  /* ---------- Story ---------- */
+  .story { border-top: 1px solid var(--rule-soft); padding: 0.35rem 0; }
+  .story:first-of-type { border-top: 0; }
+  .story > summary { list-style: none; cursor: pointer; padding: 0.9rem 0; display: grid; grid-template-columns: 1fr auto; align-items: start; gap: 1rem; }
+  .story > summary::-webkit-details-marker { display: none; }
+  .story-headline { font-size: clamp(1.4rem, 5vw, 1.7rem); line-height: 1.18; font-weight: 600; letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+  .story-kicker { display: block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 0.45rem; }
+  .story-toggle { font-family: var(--mono); font-size: 1.4rem; line-height: 1; color: var(--ink-faint); margin-top: 0.15rem; transition: transform 0.2s ease; user-select: none; }
+  .story[open] .story-toggle { transform: rotate(45deg); }
+  .story-body { padding-bottom: 1.5rem; }
+  .story-body p { margin: 0 0 1rem; }
+  .story-body p:last-child { margin-bottom: 0; }
+  .facts { color: var(--ink); }
+  .sources { font-family: var(--mono); font-size: 0.64rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-faint); margin-top: 1.1rem; padding-top: 0.6rem; border-top: 1px dashed var(--rule); }
+  .sources a { color: var(--accent); text-decoration: none; }
+
+  /* ---------- Takes ---------- */
+  .takes { margin-top: 1.4rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
+  @media (max-width: 33rem) { .takes { grid-template-columns: 1fr; } }
+  .take { padding: 0.9rem 1.1rem; border-radius: 2px; font-size: 1rem; line-height: 1.55; }
+  .take p { margin: 0 0 0.7rem; }
+  .take p:last-child { margin-bottom: 0; }
+  .take-label { display: block; font-family: var(--mono); font-size: 0.64rem; font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; color: var(--ink-soft); }
+  .take--left { background: var(--take-left-bg); border-left: 2px solid var(--take-left); }
+  .take--left .take-label { color: var(--take-left); }
+  .take--right { background: var(--take-right-bg); border-left: 2px solid var(--take-right); }
+  .take--right .take-label { color: var(--take-right); }
+
+  /* ---------- Columnist aside ---------- */
+  .columnist { margin-top: 1.4rem; padding-left: 1.1rem; border-left: 1px solid var(--rule); font-style: italic; color: var(--ink-soft); font-size: 1rem; line-height: 1.55; }
+  .columnist p { margin: 0; }
+  .columnist-byline { display: block; font-family: var(--mono); font-style: normal; font-size: 0.64rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 0.4rem; }
+
+  /* ---------- Footer ---------- */
+  .colophon { margin-top: 4rem; padding-top: 1.5rem; border-top: 4px double var(--rule); font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-faint); text-align: center; line-height: 1.8; }
+  .colophon a { color: var(--accent); text-decoration: none; }
+
+  @media (min-width: 720px) { body { font-size: 1.1875rem; } }
+
+  /* ---------- Theme toggle ---------- */
+  .theme-toggle { position: fixed; top: 0.9rem; right: 0.9rem; z-index: 20; display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.8rem; font-family: var(--mono); font-size: 0.62rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); background: var(--paper-raised); border: 1px solid var(--rule); border-radius: 999px; line-height: 1; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: color 0.15s, border-color 0.15s; }
+  .theme-toggle:hover { color: var(--accent); border-color: var(--accent); }
+  .theme-toggle-dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; border: 1px solid currentColor; background: linear-gradient(90deg, currentColor 0 50%, transparent 50% 100%); }
+</style>
+</head>
+<body>
+
+  <button class="theme-toggle" type="button" aria-label="Toggle light or dark theme">
+    <span class="theme-toggle-dot" aria-hidden="true"></span>
+    <span class="theme-toggle-label">Light</span>
+  </button>
+
+<main class="page">
+
+  <!-- ===================== MASTHEAD ===================== -->
+  <header class="masthead">
+    <h1 class="masthead-title">Tailored News</h1>
+    <hr class="masthead-rule">
+    <div class="masthead-meta">
+      <span class="masthead-date">Saturday, December 26, 2026</span>
+      <a class="masthead-link" href="history-and-ideas.html">This week in History &amp; Ideas &rarr;</a>
+    </div>
+  </header>
+<!-- EVENING:SLOT:START -->
+<!-- EVENING:SLOT:END -->
+
+<!-- MORNING:START -->
+
+  <!-- ===================== POLITICS ===================== -->
+  <section id="politics">
+    <div class="section-header"><span class="section-label">Politics &amp; Current Events</span></div>
+
+    <details class="story story--politics" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Cuba &middot; Military &middot; Caribbean</span>
+          <h2 class="story-headline">A U.S. Navy ship is filmed about 12 km off Cuba&rsquo;s coast, and Trinidad and Tobago pulls its diplomats out of Havana, as Trump weighs military action</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Reuters has verified a passenger&rsquo;s video, filmed from the cruise ship MS Volendam, of the U.S. Navy&rsquo;s USS Hershel &ldquo;Woody&rdquo; Williams about 12 kilometers off Playa Covarrubias on Cuba&rsquo;s north-east coast. The video was first shared on Thursday. Reuters matched the ship&rsquo;s stern and deck to archive photos, and tracking data showed it passing close to the cruise ship. At least four MH-60 helicopters appeared to be on board. U.S. Southern Command did not immediately say what the ship was doing there. The U.S. military has held a series of sea and amphibious drills in the Caribbean in recent days, including near the Guant&aacute;namo Bay base. Outlets disagree on what kind of ship it is: The Hill called it an aircraft carrier, while Reuters and AFP call it a warship.</p>
+          <p>Trinidad and Tobago said on Thursday night that it would withdraw its diplomats from Havana and downgrade relations with Cuba, citing fears of a U.S. military intervention, the AP reported. Cuba&rsquo;s foreign ministry called it an &ldquo;unwarranted decision&rdquo; driven by submission to U.S. policy. The U.S. charg&eacute; d&rsquo;affaires in Port of Spain welcomed it. Trump told NBC on Christmas Eve that he would decide over &ldquo;the next couple of weeks&rdquo; whether military action is necessary. Planning first reported by the New York Times on December 22 includes overt strikes and covert options. Sen. Jerry Moran (R-Kan.) and other lawmakers said earlier this week that any action would need approval from Congress.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>We found no in-window piece on the warship or Trinidad&rsquo;s move at Mother Jones, Vox, Slate or Guardian Opinion, and we have not filled the gap with an assumed position. In the news coverage, congressional Democrats, including Sen. Jack Reed, who is set to chair the Senate Armed Services Committee, are reported to oppose any escalation without a vote in Congress.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>We found no in-window piece at National Review, The Dispatch, the WSJ editorial page or Reason. Republicans in Congress are split, as the news coverage shows. Sens. Moran and Bill Cassidy have said a preemptive strike needs approval from Congress unless there is an imminent threat. The administration says no decision has been made, and Secretary of State Rubio is reported to have advised against a strike without a defined goal and exit plan.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.france24.com/en/americas/20261226-us-warship-spotted-off-the-coast-of-cuba-amid-mounting-tensions">France 24 / AFP, Dec 26</a>, <a href="https://www.aljazeera.com/news/2026/12/26/us-warship-spotted-off-cuban-coast-as-fears-of-strike-grow">Al Jazeera (Reuters verification), Dec 26</a>, <a href="https://abcnews.com/International/wireStory/trinidad-tobago-pulls-diplomats-cuba-amid-fears-us-139181507">AP (via ABC News), Trinidad</a>, <a href="https://www.cbsnews.com/news/trinidad-tobago-recalls-diplomats-cuba/">CBS News</a>, <a href="https://www.semafor.com/article/12/25/2026/trump-says-he-is-weighing-military-action-against-cuba">Semafor, Dec 25</a>, <a href="https://thehill.com/policy/defense/6302499-us-navy-warship-spotted-cuba/">The Hill</a> <em>(Read through search excerpts. Background on Moran and Cassidy is from reporting earlier in the week.)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">White House &middot; Christmas Day</span>
+          <h2 class="story-headline">Trump&rsquo;s Christmas Day post wishes a merry Christmas to all except &ldquo;sickos&rdquo; who commit violent crimes, and makes another case on crime and immigration</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Friday morning President Trump posted a holiday message on Truth Social from Mar-a-Lago. It wished &ldquo;MERRY CHRISTMAS&rdquo; to everyone except people who rob, murder and kill innocents, whom he called &ldquo;sickos&rdquo; and &ldquo;barbarians.&rdquo; He used the post to claim the murder rate is at its lowest level since 1900, and to attack crime in Democratic-run states and cities and immigration. Al Jazeera and Fox News both reported the post. The Daily Beast counted it at 378 words.</p>
+          <p>The post repeats themes from Trump&rsquo;s Christmas Eve remarks to reporters, which covered Iran and the chip-export bill (see Thursday&rsquo;s brief). It set out no new policy. Trump is in the middle of a long holiday stay in Palm Beach that runs into the new year.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>We found no in-window piece on the post at Mother Jones, Vox, Slate or Guardian Opinion. The most critical coverage we saw came from news-and-commentary sites outside our Tier-3 list, such as the Daily Beast, which called it a &ldquo;tirade.&rdquo; We have not counted that as the left&rsquo;s position.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>We found no in-window piece at National Review, The Dispatch, the WSJ editorial page or Reason, and The Bulwark did not come up in searches. Fox News&rsquo; news coverage put the crime-statistics claim at the center of its story.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.aljazeera.com/economy/2026/12/25/trump-says-merry-christmas-while-railing-against-criminals-immigration">Al Jazeera, Dec 25</a>, <a href="https://www.foxnews.com/politics/trump-says-america-is-great-again-calling-out-blue-state-crime-christmas-post">Fox News</a>, <a href="https://thedailybeast.com/trump-singles-out-sickos-in-christmas-day-tirade">Daily Beast</a> <em>(Read through search excerpts. A holiday news day: no Tier-1 desk story on the post could be fetched directly.)</em></div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===================== FOREIGN AFFAIRS ===================== -->
+  <section id="foreign-affairs">
+    <div class="section-header"><span class="section-label">Foreign Affairs</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Ukraine &middot; Russia &middot; Kyiv</span>
+          <h2 class="story-headline">The post-truce strike on Kyiv kills one and wounds 13 and leaves the whole east bank without water, as the Kremlin says extending the pause is &ldquo;not under discussion&rdquo;</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Saturday morning Kyiv counted the damage from the ballistic-missile and drone attack that began about an hour after the 48-hour Christmas truce ended at 2101 GMT on Friday. Ukraine&rsquo;s State Emergency Service said one person had died and 13 were in hospital. Mayor Vitali Klitschko put the number injured at 14, seven of them seriously. Klitschko said a strike on an infrastructure site cut water to the entire left (east) bank of the Dnipro and parts of the right bank. The energy company DTEK said power had been restored to 265,000 homes by morning, though emergency outages continued across the city. Ukraine&rsquo;s air force said Russia also launched 73 drones, 56 of which were shot down. Russia&rsquo;s Defense Ministry said it hit a power plant that supplies military production.</p>
+          <p>Each side accused the other of thousands of violations during the truce: Ukraine&rsquo;s General Staff counted 7,383 and Moscow 3,210. On Friday the Kremlin said it had received no concrete proposals to extend the pause and that an extension was not under discussion. That rules out the single truce through January 8 that Kyiv and European leaders had asked for. The second of the three U.S.-brokered pauses is scheduled for December 31 to January 2. Whether it holds is now the next test.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://npr.org/2026/12/26/g-s1-161161/russia-hits-kyiv-with-missiles-after-christmas-truce-ends">NPR, Dec 26</a>, <a href="https://theprint.in/world/russia-attacks-kyiv-after-christmas-ceasefire-one-person-killed/3136992/">Reuters (via ThePrint)</a>, <a href="https://kyivindependent.com/russia-launches-ballistic-missile-at-kyiv-shortly-after-christmas-ceasefire-ends/">Kyiv Independent</a>, <a href="https://www.thepinknews.com/2026/12/26/kyiv-missile-attack-2026/">PinkNews, Dec 26</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Gaza &middot; Christmas</span>
+          <h2 class="story-headline">Gaza&rsquo;s Christians mark Christmas after an Israeli strike hits a residential block next to Holy Family Church during Christmas Eve Mass</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>An Israeli airstrike on Christmas Eve hit a residential building next to Holy Family Church, Gaza City&rsquo;s only Catholic parish, in the al-Zaytoun neighborhood, while Mass was under way, Middle East Eye and other outlets reported. A second strike was reported near a Caritas Jerusalem site. Israel&rsquo;s military said it had targeted a Hamas weapons-production site. Reports differ on the details. A compilation of nine outlets noted that neither the AP nor the Latin Patriarchate had independently confirmed the impact or any casualties, and the second strike is also unconfirmed.</p>
+          <p>Al Jazeera described this as the fourth Christmas Gaza&rsquo;s small Christian community has marked under Israeli attack, with parishioners praying for the war to stop. The AP reported on Thursday that at least 1,820 Palestinians have been killed since the October 2025 ceasefire, according to Gaza&rsquo;s Health Ministry. Israel continues near-daily strikes, which it says target militants.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.aljazeera.com/news/2026/12/25/we-pray-to-stop-war-gazas-christians-mark-christmas-amid-uncertainty">Al Jazeera, Dec 25</a>, <a href="https://www.middleeasteye.net/news/israel-strikes-hit-gaza-near-church-christians-mark-christmas-eve">Middle East Eye</a>, <a href="https://newscord.org/article/israel-strikes-residential-building-beside-gazas-holy-family-church-on-christmas--Story_20261225_72d6329b">Newscord (9 outlets compared), Dec 25</a>, <a href="https://www.local10.com/news/world/2026/12/24/attacks-hit-gaza-and-saudi-arabia-as-christmas-celebrations-start-and-other-mideast-news/">AP Mideast roundup (via Local10), Dec 24</a> <em>(Read through search excerpts. Accounts of the strike conflict, as noted above.)</em></div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===================== SCIENCE / TECH / ENERGY / CLIMATE ===================== -->
+  <section id="science-tech">
+    <div class="section-header"><span class="section-label">Science, Tech, Energy &amp; Climate</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Space &middot; ISS</span>
+          <h2 class="story-headline">NASA lines up a second spacewalk to finish freeing the failed ISS coolant pump, after the Christmas Eve attempt stalled on a stuck clamp</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Astronauts will make a second spacewalk to finish removing the failed ammonia pump module on the International Space Station, AFP reported on Saturday. On the Christmas Eve spacewalk, which lasted about six hours and 20 minutes, NASA&rsquo;s Anil Menon and the Canadian Space Agency&rsquo;s Joshua Kutryk disconnected two of the module&rsquo;s four fluid lines. A stuck positioning clamp stopped them, and at one point Menon tried to pry it loose with a crowbar-like tool. Engineers on the ground are using the crew&rsquo;s photos and data to plan how to free the remaining connectors.</p>
+          <p>One report puts the second outing on Sunday, December 27, at 7:30 a.m. ET, with a possible third on Tuesday, December 29, to stow the old pump and clean up. NASA had said earlier that the dates were being reevaluated, so treat the timing as provisional until NASA confirms it. NASA says the seven-person crew is safe and the station&rsquo;s second external cooling loop is working normally. Failed pumps on the station have needed spacewalks to replace them before, in 2010 and 2013.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.france24.com/en/live-news/20261226-astronauts-to-take-second-spacewalk-to-replace-iss-cooling-pump">AFP (via France 24), Dec 26</a>, <a href="https://www.rte.ie/news/world/2026/1226/1604052-iss-spacewalk/">RT&Eacute;, Dec 26</a>, <a href="https://www.nasa.gov/blogs/spacestation/2026/12/24/astronauts-complete-first-spacewalk-for-thermal-repairs/">NASA space station blog, Dec 24</a> <em>(Read through search excerpts. Sources differ on the exact start time.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Tech &middot; Cybersecurity &middot; AI</span>
+          <h2 class="story-headline">South Korea&rsquo;s customs agency says a suspected AI-driven hack exposed data on about 860,000 travellers</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>The Korea Customs Service said it detected abnormal access to its online traveller-declaration system on Tuesday and blocked it, Reuters reported on Christmas Day. The exposed data includes names, birth dates, the first three characters of passport numbers, customs-declaration details, the number of accompanying family members, and whether a traveller was crew. The agency says it suspects artificial intelligence was used. It has not named any suspects or said how the breach happened, and it has not offered technical evidence for the AI claim. It is still working out the full scale of the breach.</p>
+          <p>The agency plans to notify everyone affected and has asked South Korea&rsquo;s spy agency and its cybersecurity agency for a joint inspection. The breach comes after months of cyberattacks on South Korean banks and other financial firms, the state utility and the justice ministry. Only partial passport numbers were exposed, which narrows the damage, but the claim about AI is the part security researchers will want evidence for.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://kathmandupost.com/world/2026/12/25/south-korea-says-suspected-ai-hack-exposes-data-of-860-000-travellers">Reuters (via Kathmandu Post), Dec 25</a>, <a href="https://www.scmp.com/news/asia/east-asia/article/3379330/south-korea-flags-suspected-ai-hack-exposed-data-860000-travellers">South China Morning Post</a>, <a href="https://www.ctvnews.ca/sci-tech/article/south-korea-says-suspected-ai-hack-exposes-data-of-860000-travellers/">CTV News (Reuters)</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Energy &middot; Oil &middot; Hormuz</span>
+          <h2 class="story-headline">Iran&rsquo;s Guards claim four more tankers hit mines near Hormuz on Christmas Day, and a separate projectile strikes a tanker off Saudi Arabia&rsquo;s Jubail</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Iran&rsquo;s Revolutionary Guards said four oil tankers struck mines and caught fire near the Strait of Hormuz on Christmas Day, two east of the strait near Ghanam Island and two to the west. They named no ships, and no one has independently verified the claim. Iranian bodies have given conflicting totals: the regular navy had separately claimed three tankers on fire on Thursday evening, and IRNA, quoting the navy, put the two-day total at 12. The Guards also said they destroyed a U.S. unmanned surface vessel in the strait. Separately, Britain&rsquo;s UKMTO reported on Friday that an unknown projectile hit a tanker about 66 nautical miles north-east of Al Jubail, well inside the Gulf. The crew were safe and the fire was put out. Nothing indicates it was one of the four ships Iran described.</p>
+          <p>Oil went into the holiday steady at about $90 Brent, after Trump appeared to rule out immediate military action against Iran. Markets have mostly treated Iran&rsquo;s mine claims with skepticism, and Treasury Secretary Bessent earlier accused the Guards of lying about tankers hitting mines. At the pump, AAA&rsquo;s national average was about $3.34 a gallon going into Christmas, well below this year&rsquo;s $4.56 peak but around 50 cents above a year ago. Analysts say Hormuz is the main risk to that easing.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://antigua.news/2026/12/26/iran-strait-of-hormuz-four-tankers-mines-claim">Antigua News (Reuters), Dec 26</a>, <a href="https://www.newarab.com/news/mellow-christmas-hormuz-tensions-strikes-yemen-and-gaza">The New Arab</a>, <a href="https://gulfnews.com/uae/middle-east-war-trump-claims-us-controls-irans-oil-and-hormuz-as-tehran-says-three-us-drones-downed-1.500795685">Gulf News, Dec 25</a>, <a href="https://dailycaller.com/2026/12/25/gas-prices-falling-christmas-iran-tanker-attacks-strait-of-hormuz-aaa/">Daily Caller (AAA figures), Dec 25</a> <em>(Read through search excerpts. Iran&rsquo;s figures are unverified and inconsistent.)</em></div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===================== SPORTS ===================== -->
+  <section id="sports">
+    <div class="section-header"><span class="section-label">Sports</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">NFL &middot; Christmas Day &middot; NBA</span>
+          <h2 class="story-headline">Bills 24, Broncos 20: Josh Allen&rsquo;s 46-yard touchdown pass to DJ Moore puts Buffalo in charge of the AFC, as the Bears clinch and Seattle beats the Rams</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>In Denver, Wil Lutz&rsquo;s 32-yard field goal put the Broncos up 20&ndash;17 with 90 seconds left. Buffalo needed three plays and 20 seconds to answer: Josh Allen threw 46 yards to DJ Moore, who had briefly left the game earlier with a hyperextended knee. Allen finished 26 of 39 for 291 yards and three touchdowns. The Bills are 13&ndash;2 and control the race for the AFC&rsquo;s No. 1 seed. Denver fell to 11&ndash;4, and its NFL-record run of 18 straight wins in one-score games is over. Earlier, Chicago beat Green Bay 21&ndash;19 at Soldier Field and clinched a second straight playoff berth when T.J. Edwards recovered an onside kick that bounced off Rome Odunze&rsquo;s helmet. D&rsquo;Andre Swift&rsquo;s 14th rushing touchdown of the season tied the franchise record held by Walter Payton and Gale Sayers. Chicago is 12&ndash;3 and Green Bay 8&ndash;7. In the late game, Seattle beat the Rams 20&ndash;13. The Seahawks stopped Matthew Stafford on a fourth-down sneak and scored on the next snap with Jaxon Smith-Njigba&rsquo;s 29-yard touchdown. Seattle is 10&ndash;5 and the Rams 8&ndash;7.</p>
+          <p>In the NBA&rsquo;s five Christmas games, Victor Wembanyama scored 41, including 18 in the fourth quarter, as San Antonio beat the Knicks 93&ndash;91. Boston routed Miami 131&ndash;85 for its 11th straight win. Philadelphia beat the Lakers 126&ndash;104 in LeBron James&rsquo; first game back in Los Angeles. Oklahoma City won 114&ndash;107 at Minnesota behind 38 from Shai Gilgeous-Alexander. Denver beat Golden State 116&ndash;108, with Nikola Joki&#263; posting his third Christmas Day triple-double.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.espn.com/nfl/recap?gameId=401873142">ESPN recap: Bills 24&ndash;20 Broncos (Dec 25, 2026)</a>, <a href="https://www.bostonglobe.com/2026/12/25/sports/bills-broncos-josh-allen/">Boston Globe (AP), Dec 25</a>, <a href="https://www.shawlocal.com/bears/2026/12/25/bears-beat-packers-21-19-in-christmas-day-thriller-clinch-return-to-playoffs/">Shaw Local, Dec 25</a>, <a href="https://www.westhawaiitoday.com/2026/12/26/sports/chicago-bears-clinch-a-playoff-berth-with-a-21-19-christmas-day-win-over-green-bay-packers/">AP (via West Hawaii Today), Dec 26</a>, <a href="https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/jaxon-smith-njigba-goes-off-again-seahawks-beat-rams-20-13-on-christmas-night">NBC Sports / PFT</a>, <a href="https://www.cbssports.com/nfl/news/seahawks-vs-rams-live-updates-score-highlights/live/">CBS Sports</a>, <a href="https://www.nba.com/news/nba-christmas-day-2026-live-updates-scores-highlights">NBA.com Christmas Day 2026 recaps</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Arsenal &middot; Crystal Palace &middot; Sunday</span>
+          <h2 class="story-headline">Reports disagree on whether Saka has returned to training, but every account has him missing Sunday&rsquo;s trip to Palace</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Arsenal do not play on Boxing Day. They go to Selhurst Park on Sunday (7pm GMT), then to Fulham on December 30, before hosting Ipswich on January 2. The only open team-news question is Bukayo Saka, and reports disagree. Arseblog News&rsquo; account of Arteta&rsquo;s last press conference says the winger has not yet returned to full first-team training, though Arteta expects him to &ldquo;hit the ground running&rdquo; and would not rule him out for Fulham. ESPN&rsquo;s team-news file, published since, describes Saka as back in training. All accounts agree he will not face Palace, and that Arteta does not intend to rush him back from the thigh injury.</p>
+          <p>For Palace, Thomas Frank has ruled out Jean-Philippe Mateta and Ben Chilwell, with J&oslash;rgen Strand Larsen and Tyrick Mitchell listed as doubts. Arseblog has posted nothing new on the fan side since its Christmas Eve round-up and Christmas greeting, so the next real reading of the mood will come after Sunday.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://arseblog.news/2026/12/arteta-expects-saka-to-hit-the-ground-running-but-hes-not-ready-just-yet/">Arseblog News (Saka)</a>, <a href="https://arseblog.com/2026/12/christmas-eve-round-up-hincapie-white-nwaneri-and-more/">Arseblog (Christmas Eve round-up)</a>, <a href="https://www.espn.com/soccer/story/_/id/50877726/crystal-palace-vs-arsenal-team-news-injury-updates">ESPN team news</a>, <a href="https://dave.sport/daily-talking-points/football/mauricio-pochettino-bukayo-saka-26-12-2026/">Football talking points, Dec 26</a>, <a href="https://thefalse9.com/2026/12/crystal-palace-vs-arsenal-lineups-team-news-mateta-chilwell-27-december.html">The False 9 (Palace team news)</a> <em>(Read through search excerpts. The Athletic&rsquo;s Arsenal desk could not be reached to corroborate. No in-window Arseblog post was found.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">English Football &middot; Boxing Day</span>
+          <h2 class="story-headline">Boxing Day kicks off with Villa chasing a club-record 13th straight unbeaten league game against Leeds; Newcastle host City tonight</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Seven Premier League games are being played on Saturday, and none had finished when this brief went to press. In the lunchtime game at Villa Park, Aston Villa, unbeaten in 12 league games, host Leeds. A draw or better would equal the club&rsquo;s Premier League record of 13 unbeaten from 2008&ndash;09. TNT Sports&rsquo; live page reports that Alysson misses out for Villa. Everton, Fulham, Ipswich, Tottenham and Hull (who host Liverpool) play in the afternoon. Everton are without the suspended James Garner and the injured Christian N&oslash;rgaard.</p>
+          <p>Newcastle against Manchester City at St James&rsquo; Park (8pm GMT) closes the day. Newcastle, eighth after winning four of their last five, have Dan Burn as a doubt. City, in second, are six points behind Arsenal and can cut the gap to three before Arsenal play at Palace on Sunday. Results will be in Sunday&rsquo;s brief.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.avfc.co.uk/news/2026/december/26/prematch-boxing-day-in-b6/">Aston Villa: &ldquo;Boxing Day in B6,&rdquo; Dec 26</a>, <a href="https://www.tntsports.co.uk/football/premier-league/2026-2027/aston-villa-leeds-united_mtc21883351/live-commentary.shtml">TNT Sports live: Villa v Leeds</a>, <a href="https://www.dazn.com/en-GB/news/football/premier-league-boxing-day-preview-newcastle-man-city-hull-liverpool-aston-villa-leeds/kxlot4ya1mk317oexykwj1i7c">DAZN Boxing Day preview</a>, <a href="https://www.newcastleunited.com/en/matches/mens-team/newcastle-united-v-manchester-city-english-premier-league-20261226">Newcastle United match centre</a> <em>(Read through search excerpts. The BBC Sport football pages could not be fetched directly. Standings are as reported going into the round.)</em></div>
+      </div>
+    </details>
+  </section>
+
+<!-- MORNING:END -->
+
+
+
+  <footer class="colophon">
+    <div>Tailored News &middot; A personal front page</div>
+    <div>Facts from Tier-1 wire/news desks; Left/Right takes synthesized from opinion outlets and never used to select stories.</div>
+    <div><a href="history-and-ideas.html">History &amp; Ideas &rarr;</a></div>
+  </footer>
+
+</main>
+
+<script>
+  /* Theme toggle: overrides prefers-color-scheme and persists the choice. */
+  (function () {
+    var btn = document.querySelector('.theme-toggle');
+    var label = btn.querySelector('.theme-toggle-label');
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    function current() {
+      var explicit = document.documentElement.getAttribute('data-theme');
+      return explicit || (mq.matches ? 'dark' : 'light');
+    }
+    function sync() { label.textContent = current() === 'dark' ? 'Dark' : 'Light'; }
+    btn.addEventListener('click', function () {
+      var next = current() === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('brief-theme', next); } catch (e) {}
+      sync();
+    });
+    mq.addEventListener('change', sync);
+    sync();
+  })();
+</script>
+</body>
+</html>
