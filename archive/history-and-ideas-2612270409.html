@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>History &amp; Ideas — Tailored News</title>
+<script>
+  /* Set the reader's saved theme before first paint (no flash). */
+  try { var t = localStorage.getItem('brief-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+</script>
+<style>
+  /* ============================================================
+     TAILORED NEWS — History & Ideas (weekly)
+     Shares the daily-brief design system verbatim.
+     ============================================================ */
+  :root {
+    --paper:        #f4efe4;
+    --paper-raised: #faf6ec;
+    --ink:          #211c15;
+    --ink-soft:     #57503f;
+    --ink-faint:    #8a8272;
+    --rule:         #ddd4c0;
+    --rule-soft:    #e7dfce;
+    --accent:       #9a4a2f;
+    --take-left:    #5a6b7a;
+    --take-right:   #8a7350;
+    --take-left-bg:  #eef0ef;
+    --take-right-bg: #f3ede1;
+
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua",
+             Georgia, Cambria, "Times New Roman", Times, serif;
+    --mono:  ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas,
+             "Liberation Mono", monospace;
+
+    --measure: 34rem;
+    --pad: clamp(1.25rem, 5vw, 2.5rem);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper:        #17140f;
+      --paper-raised: #201c15;
+      --ink:          #ece5d6;
+      --ink-soft:     #b3aa96;
+      --ink-faint:    #7c7361;
+      --rule:         #3a3427;
+      --rule-soft:    #2c281f;
+      --accent:       #d68a5f;
+      --take-left:    #7f92a3;
+      --take-right:   #b39a6f;
+      --take-left-bg:  #1c1f22;
+      --take-right-bg: #221d13;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper:        #17140f;
+    --paper-raised: #201c15;
+    --ink:          #ece5d6;
+    --ink-soft:     #b3aa96;
+    --ink-faint:    #7c7361;
+    --rule:         #3a3427;
+    --rule-soft:    #2c281f;
+    --accent:       #d68a5f;
+    --take-left:    #7f92a3;
+    --take-right:   #b39a6f;
+    --take-left-bg:  #1c1f22;
+    --take-right-bg: #221d13;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--serif);
+    font-size: 1.125rem;
+    line-height: 1.62;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: "kern" 1, "liga" 1;
+  }
+
+  .page {
+    max-width: calc(var(--measure) + var(--pad) * 2);
+    margin: 0 auto;
+    padding: 0 var(--pad) 5rem;
+  }
+
+  /* ---------- Masthead ---------- */
+  .masthead {
+    text-align: center;
+    padding: 2.75rem 0 1.5rem;
+  }
+  .masthead-title {
+    font-size: clamp(2.5rem, 11vw, 4rem);
+    line-height: 0.95;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    margin: 0;
+  }
+  .masthead-subtitle {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-top: 0.7rem;
+  }
+  .masthead-rule {
+    border: 0;
+    border-top: 1px solid var(--ink);
+    border-bottom: 1px solid var(--ink);
+    height: 4px;
+    margin: 1.25rem auto 0;
+  }
+  .masthead-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-top: 0.75rem;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+  }
+  .masthead-date { white-space: nowrap; }
+  .masthead-link {
+    color: var(--accent);
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+    white-space: nowrap;
+    transition: border-color 0.15s;
+  }
+  .masthead-link:hover { border-bottom-color: var(--accent); }
+
+  /* ---------- Standfirst ---------- */
+  .standfirst {
+    max-width: 30rem;
+    margin: 2.5rem auto 0;
+    text-align: center;
+    font-style: italic;
+    font-size: 1.2rem;
+    line-height: 1.55;
+    color: var(--ink-soft);
+    text-wrap: pretty;
+  }
+
+  /* ---------- Section ---------- */
+  .section { margin-top: 3rem; }
+
+  /* ---------- Essay (story) ---------- */
+  .story {
+    border-top: 1px solid var(--rule-soft);
+    padding: 0.35rem 0;
+  }
+  .story:first-of-type {
+    border-top: 4px double var(--rule);
+    margin-top: 2.5rem;
+  }
+
+  .story > summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 1.4rem 0;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: start;
+    gap: 1rem;
+  }
+  .story > summary::-webkit-details-marker { display: none; }
+
+  .story-domain {
+    display: block;
+    font-family: var(--mono);
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 0.55rem;
+  }
+  .story-headline {
+    font-size: clamp(1.5rem, 5.5vw, 1.95rem);
+    line-height: 1.16;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin: 0;
+    text-wrap: balance;
+  }
+  .story-toggle {
+    font-family: var(--mono);
+    font-size: 1.4rem;
+    line-height: 1;
+    color: var(--ink-faint);
+    margin-top: 0.15rem;
+    transition: transform 0.2s ease;
+    user-select: none;
+  }
+  .story[open] .story-toggle { transform: rotate(45deg); }
+
+  .story-body { padding-bottom: 1.75rem; }
+  .story-body p { margin: 0 0 1.1rem; }
+  .story-body p:last-child { margin-bottom: 0; }
+  /* essayistic drop-cap on the opening paragraph */
+  .story-body > p:first-child::first-letter {
+    font-size: 3.1rem;
+    line-height: 0.8;
+    float: left;
+    padding: 0.05em 0.12em 0 0;
+    font-weight: 600;
+    color: var(--accent);
+  }
+  .sources {
+    font-family: var(--mono);
+    font-size: 0.64rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin-top: 1.4rem;
+    padding-top: 0.6rem;
+    border-top: 1px dashed var(--rule);
+  }
+  .sources a { color: var(--accent); text-decoration: none; }
+
+  /* ---------- Footer ---------- */
+  .colophon {
+    margin-top: 4rem;
+    padding-top: 1.5rem;
+    border-top: 4px double var(--rule);
+    font-family: var(--mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    text-align: center;
+    line-height: 1.8;
+  }
+  .colophon a { color: var(--accent); text-decoration: none; }
+
+  @media (min-width: 720px) {
+    body { font-size: 1.1875rem; }
+  }
+
+  /* ---------- Theme toggle ---------- */
+  .theme-toggle {
+    position: fixed;
+    top: 0.9rem;
+    right: 0.9rem;
+    z-index: 20;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.8rem;
+    font-family: var(--mono);
+    font-size: 0.62rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    background: var(--paper-raised);
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .theme-toggle:hover { color: var(--accent); border-color: var(--accent); }
+  .theme-toggle-dot {
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 50%;
+    border: 1px solid currentColor;
+    background: linear-gradient(90deg, currentColor 0 50%, transparent 50% 100%);
+  }
+</style>
+</head>
+<body>
+
+  <button class="theme-toggle" type="button" aria-label="Toggle light or dark theme">
+    <span class="theme-toggle-dot" aria-hidden="true"></span>
+    <span class="theme-toggle-label">Light</span>
+  </button>
+
+<main class="page">
+
+  <!-- ===================== MASTHEAD ===================== -->
+  <header class="masthead">
+    <h1 class="masthead-title">History &amp; Ideas</h1>
+    <div class="masthead-subtitle">A weekly reading from Tailored News</div>
+    <hr class="masthead-rule">
+    <div class="masthead-meta">
+      <span class="masthead-date">Week of December 20, 2026</span>
+      <!-- edition: Sunday, December 27, 2026 -->
+      <a class="masthead-link" href="index.html">&larr; Back to the daily brief</a>
+    </div>
+  </header>
+
+  <p class="standfirst">Three pieces about what institutions say about themselves: a banquet-hall floor at the school where tradition says Aristotle taught Alexander, a philosopher&rsquo;s case that a good life means taking risks well, and a pope telling his own bureaucracy that abuse of power and conscience is its most pressing problem.</p>
+
+  <section class="section">
+
+    <!-- ESSAY 1 -->
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-domain">History &middot; Archaeology</span>
+          <h2 class="story-headline">A 150-square-meter pebble mosaic of flowers and nymphs is uncovered at Mieza, the Macedonian site long identified as the school where Aristotle taught Alexander</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <p>Greece&rsquo;s Culture Ministry has announced the discovery of a pebble mosaic of about 150 square meters at the royal gymnasium of Mieza, near modern Naousa in northern Greece. The ministry calls it the largest of its kind from the Classical era. It covered the floor of an <em>andron</em>, a banquet hall of about 240 square meters, and shows a paradise garden of blooming flowers with nymphs in the corners, including gilded figures that are half woman and half flower. Several reports say it is roughly three times the size of the pebble floor in the palace of Alexander&rsquo;s father, Philip II, at Aigai. That would make it a statement of royal ambition as much as decoration.</p>
+        <p>What makes the find more than a large floor is the question it reopens. The archaeologist Angeliki Kottaridi has long identified the complex as the school where Plutarch says Aristotle tutored the young Alexander, and the &ldquo;Temple of the Nymphs&rdquo; of ancient tradition fits nicely with a floor full of nymphs. Not everyone accepts it. Carlo Natali&rsquo;s authoritative biography of Aristotle, in its 2022 edition, calls the Mieza identification &ldquo;not credible.&rdquo; The mosaic does not settle the question. It does show that whoever built this hall meant it to impress, which is the kind of setting where Macedonian kings educated their sons and staged their feasts.</p>
+        <div class="sources">Sources: <a href="https://www.smithsonianmag.com/smart-news/archaeologists-in-greece-unearthed-a-pebble-mosaic-floor-of-blooming-flowers-and-nymphs-at-the-gymnasium-where-aristotle-tutored-alexander-the-great-180990113/">Smithsonian Magazine, Dec 23</a>, <a href="https://greekcitytimes.com/2026/12/21/150-square-metre-mosaic-found-at-aristotles-royal-gymnasium-in-mieza/">Greek City Times, Dec 21</a>, <a href="https://archaeologymag.com/2026/12/pebble-mosaic-found-at-the-school-mieza-greece/">Archaeology Magazine</a>, <a href="https://www.pbs.org/newshour/arts/archaeologists-uncover-ancient-mosaic-at-site-where-aristotle-taught-alexander-the-great">PBS NewsHour (AP)</a>, <a href="https://en.wikipedia.org/wiki/Mieza_(Macedonia)">Mieza (background on the identification debate)</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <!-- ESSAY 2 -->
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-domain">Philosophy &middot; Ethics</span>
+          <h2 class="story-headline">Duncan Pritchard argues that risk is a matter of fragility, not probability, and that a good life requires taking &ldquo;authenticity risks&rdquo; conscientiously</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <p>In Aeon, the UC Irvine philosopher Duncan Pritchard starts with a puzzle about Alex Honnold&rsquo;s rope-free climb of El Capitan. Honnold was so well prepared that a fall was very unlikely, yet almost everyone feels the climb was enormously risky. Pritchard says the standard probability-based account of risk cannot explain that intuition. His &ldquo;fragility theory&rdquo; can: how risky something is depends on how easily disaster could happen, on how small a change in the world would bring it about. A single slip would have killed Honnold, and no amount of skill changes that. Pritchard separates this <em>level</em> of risk from its <em>depth</em>, roughly how likely the bad outcome is, which preparation can reduce.</p>
+        <p>The essay then turns from climbing to everyday life. Pritchard argues that flourishing requires &ldquo;authenticity risks,&rdquo; the life-changing bets people make to live by what they care about most, such as leaving a secure career to start a business, moving countries or committing to a vocation. These cannot be made safe. They are admirable when they are taken conscientiously, as Honnold&rsquo;s was, with due diligence that reduces the depth of the risk while accepting its level. The piece draws on his book <em>Tempting Fate</em> (Princeton, 2026). Its value is that it explains why the cautious advice to minimize the probability of harm can lead people to skip the risks that make a life worth living.</p>
+        <div class="sources">Sources: <a href="https://aeon.co/essays/to-flourish-you-need-the-right-theory-of-risk">Aeon, Dec 24</a>, <a href="https://www.humanities.uci.edu/news/art-tempting-fate">UC Irvine Humanities (background)</a>, <a href="https://press.princeton.edu/node/66945">Princeton University Press, <em>Tempting Fate</em></a> <em>(Read through search excerpts. The publication date comes from search metadata.)</em></div>
+      </div>
+    </details>
+
+    <!-- ESSAY 3 -->
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-domain">Religion &middot; Institutions</span>
+          <h2 class="story-headline">In his Christmas address to the Curia, Pope Leo XIV names abuse of sex, of power and of conscience as the problem his own administration must confront</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <p>The pope&rsquo;s annual Christmas greeting to the Roman Curia is one of the few speeches in which a pope speaks directly to the Vatican&rsquo;s own administration. Francis used it in 2014 to list the Curia&rsquo;s &ldquo;fifteen diseases.&rdquo; Leo XIV&rsquo;s second address, on December 21, was quieter in tone. He built it around three reflections: the Church as a living organism, the virtue of hope and gratitude. He urged officials to absorb the synodal and missionary principles of <em>Praedicate Evangelium</em>, the 2022 constitution that reorganized the Curia. He thanked those who had prayed for him during his recent hospital stay.</p>
+        <p>America Magazine&rsquo;s Vatican correspondent noted that the most pressing passage was about abuse. Leo asked the Curia to work together to prevent and heal &ldquo;sexual abuse, abuse of power and abuse of conscience&rdquo; in church settings. Putting the three side by side treats spiritual manipulation and institutional power as part of the same problem as sexual abuse, a framing survivors&rsquo; groups have long pressed for. Hope, as he described it, was practical: better working relationships inside the offices of the Holy See. The speech is a useful text on how the first American pope intends to reform the institution from within, by changing its culture rather than its organization chart.</p>
+        <div class="sources">Sources: <a href="https://www.americamagazine.org/vatican-dispatch/2026/12/21/pope-leo-roman-curia-unity-vatican-abuse/">America Magazine, Dec 21</a>, <a href="https://www.vaticannews.va/en/pope/news/2026-12/pope-leo-xiv-roman-curia-christmas-greetings-unity-gratitude.html">Vatican News</a>, <a href="https://www.asianews.it/en/articles/pope-tells-roman-curia-to-work-for-the-good-of-humanity">AsiaNews</a>, <a href="https://www.vatican.va/content/leo-xiv/en/speeches/2026/december/documents/20261221-curia-romana.html">Vatican: text of the address, Dec 21</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+  </section>
+
+
+  <footer class="colophon">
+    <div>Tailored News &middot; History &amp; Ideas &middot; Weekly</div>
+    <div><a href="index.html">&larr; Return to the daily brief</a></div>
+  </footer>
+
+</main>
+
+<script>
+  /* Theme toggle: overrides prefers-color-scheme and persists the choice. */
+  (function () {
+    var btn = document.querySelector('.theme-toggle');
+    var label = btn.querySelector('.theme-toggle-label');
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    function current() {
+      var explicit = document.documentElement.getAttribute('data-theme');
+      return explicit || (mq.matches ? 'dark' : 'light');
+    }
+    function sync() { label.textContent = current() === 'dark' ? 'Dark' : 'Light'; }
+    btn.addEventListener('click', function () {
+      var next = current() === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('brief-theme', next); } catch (e) {}
+      sync();
+    });
+    mq.addEventListener('change', sync);
+    sync();
+  })();
+</script>
+
+</body>
+</html>
