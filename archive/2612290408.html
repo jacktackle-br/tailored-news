@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tailored News — Daily Brief</title>
+<script>
+  /* Set the reader's saved theme before first paint (no flash). */
+  try { var t = localStorage.getItem('brief-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+</script>
+<style>
+  /* ============================================================
+     TAILORED NEWS — canonical template (design handoff v1)
+     Self-contained: system fonts, inline CSS, no dependencies.
+     ============================================================ */
+  :root {
+    --paper:        #f4efe4;
+    --paper-raised: #faf6ec;
+    --ink:          #211c15;
+    --ink-soft:     #57503f;
+    --ink-faint:    #8a8272;
+    --rule:         #ddd4c0;
+    --rule-soft:    #e7dfce;
+    --accent:       #9a4a2f;   /* muted sienna — links, dividers */
+    --take-left:    #5a6b7a;   /* cool slate edge */
+    --take-right:   #8a7350;   /* warm stone edge */
+    --take-left-bg:  #eef0ef;
+    --take-right-bg: #f3ede1;
+
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua",
+             Georgia, Cambria, "Times New Roman", Times, serif;
+    --mono:  ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas,
+             "Liberation Mono", monospace;
+
+    --measure: 34rem;
+    --pad: clamp(1.25rem, 5vw, 2.5rem);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper:#17140f; --paper-raised:#201c15; --ink:#ece5d6; --ink-soft:#b3aa96;
+      --ink-faint:#7c7361; --rule:#3a3427; --rule-soft:#2c281f; --accent:#d68a5f;
+      --take-left:#7f92a3; --take-right:#b39a6f; --take-left-bg:#1c1f22; --take-right-bg:#221d13;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper:#17140f; --paper-raised:#201c15; --ink:#ece5d6; --ink-soft:#b3aa96;
+    --ink-faint:#7c7361; --rule:#3a3427; --rule-soft:#2c281f; --accent:#d68a5f;
+    --take-left:#7f92a3; --take-right:#b39a6f; --take-left-bg:#1c1f22; --take-right-bg:#221d13;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: var(--serif); font-size: 1.125rem; line-height: 1.62;
+    text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased;
+    font-feature-settings: "kern" 1, "liga" 1;
+  }
+  .page { max-width: calc(var(--measure) + var(--pad) * 2); margin: 0 auto; padding: 0 var(--pad) 5rem; }
+
+  /* ---------- Masthead ---------- */
+  .masthead { text-align: center; padding: 2.75rem 0 1.5rem; }
+  .masthead-title { font-size: clamp(2.5rem, 11vw, 4rem); line-height: 0.95; font-weight: 700; letter-spacing: 0.01em; margin: 0; }
+  .masthead-rule { border: 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); height: 4px; margin: 1.25rem auto 0; }
+  .masthead-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; margin-top: 0.75rem; font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-faint); }
+  .masthead-date { white-space: nowrap; }
+  .masthead-link { color: var(--accent); text-decoration: none; border-bottom: 1px solid transparent; white-space: nowrap; transition: border-color 0.15s; }
+  .masthead-link:hover { border-bottom-color: var(--accent); }
+
+  /* ---------- Edition band (Evening / Morning dividers) ---------- */
+  .edition-band { text-align: center; margin: 1.25rem 0 2.5rem; }
+  .edition-band .kick { display: block; font-family: var(--mono); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); }
+  .edition-band .big { display: block; font-size: 1.7rem; font-weight: 700; letter-spacing: -0.01em; margin-top: 0.3rem; }
+  .edition-band .when { display: block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-top: 0.4rem; }
+  .edition-band .barred { display: flex; align-items: center; gap: 1rem; justify-content: center; }
+  .edition-band .barred::before, .edition-band .barred::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+  .edition-return { margin-top: 3.5rem; padding-top: 1.5rem; border-top: 4px double var(--rule); text-align: center; font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); }
+
+  /* ---------- Section ---------- */
+  .section { margin-top: 3.25rem; }
+  .section-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+  .section-label { font-family: var(--mono); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); white-space: nowrap; }
+  .section-header::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+
+  /* ---------- Story ---------- */
+  .story { border-top: 1px solid var(--rule-soft); padding: 0.35rem 0; }
+  .story:first-of-type { border-top: 0; }
+  .story > summary { list-style: none; cursor: pointer; padding: 0.9rem 0; display: grid; grid-template-columns: 1fr auto; align-items: start; gap: 1rem; }
+  .story > summary::-webkit-details-marker { display: none; }
+  .story-headline { font-size: clamp(1.4rem, 5vw, 1.7rem); line-height: 1.18; font-weight: 600; letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+  .story-kicker { display: block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 0.45rem; }
+  .story-toggle { font-family: var(--mono); font-size: 1.4rem; line-height: 1; color: var(--ink-faint); margin-top: 0.15rem; transition: transform 0.2s ease; user-select: none; }
+  .story[open] .story-toggle { transform: rotate(45deg); }
+  .story-body { padding-bottom: 1.5rem; }
+  .story-body p { margin: 0 0 1rem; }
+  .story-body p:last-child { margin-bottom: 0; }
+  .facts { color: var(--ink); }
+  .sources { font-family: var(--mono); font-size: 0.64rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-faint); margin-top: 1.1rem; padding-top: 0.6rem; border-top: 1px dashed var(--rule); }
+  .sources a { color: var(--accent); text-decoration: none; }
+
+  /* ---------- Takes ---------- */
+  .takes { margin-top: 1.4rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
+  @media (max-width: 33rem) { .takes { grid-template-columns: 1fr; } }
+  .take { padding: 0.9rem 1.1rem; border-radius: 2px; font-size: 1rem; line-height: 1.55; }
+  .take p { margin: 0 0 0.7rem; }
+  .take p:last-child { margin-bottom: 0; }
+  .take-label { display: block; font-family: var(--mono); font-size: 0.64rem; font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; color: var(--ink-soft); }
+  .take--left { background: var(--take-left-bg); border-left: 2px solid var(--take-left); }
+  .take--left .take-label { color: var(--take-left); }
+  .take--right { background: var(--take-right-bg); border-left: 2px solid var(--take-right); }
+  .take--right .take-label { color: var(--take-right); }
+
+  /* ---------- Columnist aside ---------- */
+  .columnist { margin-top: 1.4rem; padding-left: 1.1rem; border-left: 1px solid var(--rule); font-style: italic; color: var(--ink-soft); font-size: 1rem; line-height: 1.55; }
+  .columnist p { margin: 0; }
+  .columnist-byline { display: block; font-family: var(--mono); font-style: normal; font-size: 0.64rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 0.4rem; }
+
+  /* ---------- Footer ---------- */
+  .colophon { margin-top: 4rem; padding-top: 1.5rem; border-top: 4px double var(--rule); font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-faint); text-align: center; line-height: 1.8; }
+  .colophon a { color: var(--accent); text-decoration: none; }
+
+  @media (min-width: 720px) { body { font-size: 1.1875rem; } }
+
+  /* ---------- Theme toggle ---------- */
+  .theme-toggle { position: fixed; top: 0.9rem; right: 0.9rem; z-index: 20; display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.8rem; font-family: var(--mono); font-size: 0.62rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); background: var(--paper-raised); border: 1px solid var(--rule); border-radius: 999px; line-height: 1; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: color 0.15s, border-color 0.15s; }
+  .theme-toggle:hover { color: var(--accent); border-color: var(--accent); }
+  .theme-toggle-dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; border: 1px solid currentColor; background: linear-gradient(90deg, currentColor 0 50%, transparent 50% 100%); }
+</style>
+</head>
+<body>
+
+  <button class="theme-toggle" type="button" aria-label="Toggle light or dark theme">
+    <span class="theme-toggle-dot" aria-hidden="true"></span>
+    <span class="theme-toggle-label">Light</span>
+  </button>
+
+<main class="page">
+
+  <!-- ===================== MASTHEAD ===================== -->
+  <header class="masthead">
+    <h1 class="masthead-title">Tailored News</h1>
+    <hr class="masthead-rule">
+    <div class="masthead-meta">
+      <span class="masthead-date">Tuesday, December 29, 2026</span>
+      <a class="masthead-link" href="history-and-ideas.html">This week in History &amp; Ideas &rarr;</a>
+    </div>
+  </header>
+<!-- EVENING:SLOT:START -->
+<!-- EVENING:SLOT:END -->
+
+<!-- MORNING:START -->
+
+  <!-- ===================== POLITICS ===================== -->
+  <section id="politics">
+    <div class="section-header"><span class="section-label">Politics &amp; Current Events</span></div>
+
+    <details class="story story--politics" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Cuba &middot; Diplomacy &middot; Law</span>
+          <h2 class="story-headline">D&iacute;az-Canel says Cuba will not talk &ldquo;under coercion,&rdquo; as legal experts and the U.N. secretary-general say the Havana strike broke international law</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>A day after the U.S. strike on a naval shipyard and military facility in Havana, Cuban President Miguel D&iacute;az-Canel rejected talks with Washington. &ldquo;Cuba does not engage in dialogue under coercion or intimidation,&rdquo; he said, after earlier on Monday saying Havana was open to &ldquo;constructive dialogue.&rdquo; Trump had said he would speak with Cuba&rsquo;s leaders, along with Secretary of State Marco Rubio, for &ldquo;a short period of time,&rdquo; and then act. He also said the U.S. &ldquo;may go all the way&rdquo; and declined to rule out regime change. AP reports that weapons experts and national-security hawks doubt Cuba has the drone and missile program Trump cited, and that Trump offered no evidence for it.</p>
+          <p>An AP analysis quoted international-law scholars who said the strike was almost certainly unlawful. The U.N. Charter permits force only in self-defense or with Security Council authorization. Washington has not publicly shown that Cuba attacked or was about to attack, and Trump himself has acknowledged he had no sign of an imminent attack. U.N. Secretary-General Ant&oacute;nio Guterres called the strike a violation of international law, according to Al Jazeera. The administration rejects those claims, and Trump said Cuba&rsquo;s human-rights abuses were the real breach of international law. On domestic law, Al Jazeera notes the Senate blocked a Cuba war powers resolution 51&ndash;47 in April on the theory that the U.S. was not in hostilities with Cuba. No court or U.N. body is positioned to rule on the strike soon.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>Mother Jones calls the strike an &ldquo;illegal attack.&rdquo; One piece argues Trump is using it to stoke fear of leftists and Black Lives Matter at home, after he tied Cuban spending in Minnesota and on BLM to his justification. Mother Jones also argues there was no sign Cuba posed any imminent threat, and urges Congress to act under the War Powers Act. A Slate headline asks what exactly Trump hopes to accomplish by bombing Cuba <em>(partial: headline only)</em>. We found no in-window Vox or Guardian Opinion piece we could read.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>The right is split on the legal question. At National Review, John Yoo argues the strike has constitutional precedent and says critics should explain why Kennedy&rsquo;s far riskier 1962 blockade was any different. From the libertarian side, Reason says Trump &ldquo;admits there was no imminent threat,&rdquo; and argues the case for the strike falls apart without one. The anti-Trump right goes further: at The Bulwark, Jonathan V. Last&rsquo;s &ldquo;America Is a Bully&rdquo; is subtitled &ldquo;All the ways we&rsquo;re about to screw Cuba&rdquo; <em>(partial: only the headline and subhead were visible)</em>.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.pbs.org/newshour/world/heres-why-experts-say-the-u-s-attack-on-cuba-violates-international-law">AP (via PBS), Dec 28</a>, <a href="https://www.inquirer.com/news/nation-world/us-attack-cuba-violation-international-law-weapons-rubio-trump-20261228.html">AP (via Inquirer), Dec 28</a>, <a href="https://www.aljazeera.com/news/2026/12/28/experts-say-us-strike-on-cuba-violates-domestic-and-international-law">Al Jazeera, Dec 28</a>, <a href="https://www.pravda.com.ua/eng/news/2026/12/29/8069832/">Ukrainska Pravda, Dec 29</a>, <a href="https://www.kpbs.org/news/international/2026/12/28/trump-says-were-not-finished-after-u-s-strikes-cuba">NPR (via KPBS), Dec 28</a>, <a href="https://www.motherjones.com/politics/2026/12/trump-uses-his-illegal-attack-on-cuba-to-gin-up-fear-about-blm-leftists-at-home/">Mother Jones, Dec 2026</a>, <a href="https://www.nationalreview.com/article/trump-s-justification-for-cuba-strikes-is-a-throwback-to-jfk">National Review (Yoo)</a>, <a href="https://reason.com/2026/12/28/trump-admits-there-was-no-imminent-threat-before-cuban-strikes/">Reason, Dec 28</a>, <a href="https://www.memeorandum.com/261228/p94">The Bulwark headline (via memeorandum), Dec 28</a> <em>(We read these through search excerpts because direct fetches were blocked.)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">Congress &middot; War Powers</span>
+          <h2 class="story-headline">Jeffries sets a House war powers vote on Cuba for the new Congress&rsquo;s first week, as Democrats split over whether to go further</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>House Minority Leader Hakeem Jeffries said Democrats will move a war powers resolution barring further hostilities against Cuba in the first week of January, once the Democratic-controlled Congress is seated on Jan. 3. He said no evidence justifying the strike has been presented to Congress or the public. Incoming Senate Majority Leader Chuck Schumer said Senate Democrats would &ldquo;immediately&rdquo; file their own resolution and press Defense Secretary Pete Hegseth and Rubio to testify under oath. He also called the administration&rsquo;s claim that it had consulted congressional leaders &ldquo;a lie.&rdquo; NPR notes that the War Powers Act gives such a resolution a fast track in the Senate. It still goes to the president, though, who can veto it.</p>
+          <p>Semafor reports that Democrats are divided over <em>how</em> to oppose the strike. Rep. Ro Khanna has called for impeachment, and he is the only prospective 2028 contender to do so. Pennsylvania Gov. Josh Shapiro urged Congress to &ldquo;immediately assert its authority to demand evidence.&rdquo; Republicans are split too: Rep. Thomas Massie wrote that &ldquo;Congress did not authorize this,&rdquo; while Cuban American Republicans from Florida back the strike.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>Mother Jones&rsquo;s David Corn frames the strike as &ldquo;the first test for the new Congress&rdquo; <em>(partial: headline and excerpt only)</em>. The left&rsquo;s argument is that the incoming majority must use its war powers right away, or it will have accepted presidential war-making against a country that posed no imminent threat. The Intercept, which is outside our usual tier, complains that top Democrats answered the strike by arguing about procedure.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>National Review&rsquo;s editors (&ldquo;Trump&rsquo;s Improvisational Cuba Policy,&rdquo; Dec. 28) say little about whether the strike was right. Their objection is to how it was done: a national-security policy that cuts out Congress and skips any real public debate is &ldquo;fraught with peril,&rdquo; they argue, and amounts to &ldquo;seat-of-the-pants&rdquo; policymaking. That mainstream-conservative call for Congress to be involved sits beside Yoo&rsquo;s defense of presidential power, so the right has no single line on the vote. We found nothing in-window at The Dispatch beyond a podcast, or from the WSJ editorial page.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.npr.org/2026/12/28/nx-s1-6094055/will-strikes-on-cuba-pressure-the-new-congress-to-reassert-its-power-over-war">NPR, Dec 28</a>, <a href="https://abcnews.com/Politics/reckless-warmongering-congress-demands-answers-cuba-strikes/story?id=139210370">ABC News, Dec 28</a>, <a href="https://thehill.com/homenews/6304953-jeffries-advances-war-powers-resolution/">The Hill, Dec 28</a>, <a href="https://www.semafor.com/article/12/28/2026/democrats-divided-over-how-to-oppose-trumps-cuba-strike">Semafor, Dec 28</a>, <a href="https://theintercept.com/2026/12/28/trump-cuba-airstrikes-democrats-congress/">The Intercept, Dec 28</a>, <a href="https://www.motherjones.com/politics/2026/12/trump-cuba-war-military-strikes-congress/">Mother Jones (Corn), Dec 2026</a>, <a href="https://www.nationalreview.com/article/trump-s-improvisational-cuba-policy">National Review editorial, Dec 28</a> <em>(We read these through search excerpts.)</em></div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===================== FOREIGN AFFAIRS ===================== -->
+  <section id="foreign-affairs">
+    <div class="section-header"><span class="section-label">Foreign Affairs</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Cuba &middot; United Nations</span>
+          <h2 class="story-headline">The Security Council meets on the Havana strike at 10 a.m. Eastern today, and Britain says it &ldquo;can&rsquo;t support&rdquo; it</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>The U.N. Security Council is due to hold an emergency meeting on Cuba at 15:00 GMT (10 a.m. Eastern) on Tuesday. Liberia, which holds the rotating presidency, confirmed it. Cuba&rsquo;s U.N. ambassador, Ernesto Soberón Guzmán, requested the meeting in a Dec. 28 letter, and China and Russia also asked for one. Reuters reports that he also wants a session of the General Assembly, which has not been scheduled. He again denied that Cuba has developed or acquired offensive weapons capable of attacking the United States.</p>
+          <p>The international reaction has spread beyond Washington&rsquo;s adversaries. Britain&rsquo;s Ed Miliband said the U.K. &ldquo;can&rsquo;t support&rdquo; the strikes because it had seen no evidence that would justify them under international law, and he called for de-escalation. Brazil, Canada and Mexico urged the U.S. not to strike again, and the African Union called for restraint. Russia called the raid &ldquo;blatant aggression.&rdquo; As a permanent member, the U.S. can veto any resolution, so the meeting is more likely to produce speeches than a binding outcome.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.usnews.com/news/world/articles/2026-12-28/cuba-calls-for-emergency-meeting-of-un-security-council-after-us-strikes">Reuters (via U.S. News), Dec 28</a>, <a href="https://www.timeslive.co.za/news/world/2026-12-29-cuba-calls-for-emergency-meeting-of-un-security-council-after-us-strikes/">Reuters (via TimesLIVE), Dec 29</a>, <a href="https://bworldonline.com/world/2026/12/29/803705/cuba-calls-for-emergency-meeting-of-un-security-council-after-us-strikes/">BusinessWorld, Dec 29</a>, <a href="https://www.securitycouncilreport.org/whatsinblue/2026/12/emergency-meeting-on-us-strikes-in-cuba.php">Security Council Report, Dec 2026</a>, <a href="https://www.memeorandum.com/261229/p12">Bloomberg on Miliband (via memeorandum), Dec 29</a></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Middle East &middot; Gaza</span>
+          <h2 class="story-headline">Gaza&rsquo;s Health Ministry says the war&rsquo;s death toll has reached 75,000, as strikes continue under Israel&rsquo;s new Eisenkot government</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Gaza&rsquo;s Health Ministry said on Monday that the death toll since Oct. 7, 2023 had reached 75,000. The figure crossed the line with the death of a health worker whose body was received at Al-Shifa Hospital. AP reports that Israeli military operations go on despite the fragile October 2025 ceasefire. Since the ceasefire, at least 1,849 Palestinians have been killed, according to an AFP tally of ministry data, including at least 85 since Prime Minister Gadi Eisenkot&rsquo;s government took office on Dec. 10. Eisenkot has said Hamas must be disarmed and Gaza demilitarized within 18 months. Al Jazeera reports that fuel shortages are now shutting down hospital generators.</p>
+          <p>The ministry is part of the Hamas-run government, but U.N. agencies and independent experts consider its records generally reliable. It does not distinguish civilians from fighters, and it says women and children make up about half the dead. Its count also leaves out deaths from cold, malnutrition and disease. Israel&rsquo;s military, in incidents reported by AP, says it fired on militants who crossed the &ldquo;yellow line&rdquo; and approached its troops. Press restrictions still limit independent verification.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.inquirer.com/news/nation-world/gaza-death-toll-75000-israel-hamas-war-eisenkot-netanyahu-20261228.html">AP (via Inquirer), Dec 28</a>, <a href="https://www.pbs.org/newshour/world/palestinian-death-toll-from-israel-hamas-war-has-reached-75000-gazas-health-ministry-says">AP (via PBS)</a>, <a href="https://www.haaretz.com/gaza/2026-12-28/ty-article/.premium/gaza-death-toll-reaches-75-000-since-october-7-health-ministry-says/000001a2-bd8d-df37-aff6-bfbfad5f0000">Haaretz, Dec 28 (partial: paywalled)</a>, <a href="https://www.aljazeera.com/news/2026/12/28/israeli-attacks-on-gaza-kill-one-person-as-hospital-generators-fail">Al Jazeera, Dec 28</a>, <a href="https://www.koreatimes.co.kr/world/20261229/gaza-war-death-toll-reaches-75000-health-ministry">AFP (via Korea Times), Dec 29</a></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Russia &middot; Ukraine</span>
+          <h2 class="story-headline">Russian drones set fires in Kyiv overnight, and Zelensky warns Moscow is stockpiling missiles for a massive strike before the New Year truce</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Russian drones attacked Kyiv overnight into Dec. 28, setting fires in the Dniprovskyi and Darnytskyi districts during repeated air-raid alerts. The State Emergency Service reported no casualties. President Volodymyr Zelensky said Russia is stockpiling missiles for the last days of the year and preparing &ldquo;a new massive strike&rdquo; before the short New Year ceasefire. That truce is one of three holiday pauses agreed earlier this month. Most reports say it runs Dec. 30 to Jan. 1, though some put its start on Dec. 31.</p>
+          <p>The pattern so far: Russian missiles hit Kyiv about an hour after the Christmas truce expired on Dec. 25, and Foreign Minister Sergei Lavrov has said Moscow will not agree to a permanent ceasefire. That makes the holiday pauses look like pauses in the bombing, not steps toward a settlement. The Kremlin says it expects trilateral talks to resume after the New Year holidays.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://my.ua/en/news/cluster/2026-12-28-russian-drones-attack-kyiv-setting-fires-during-waves-of-air-raid-alerts">AP report (via my.ua), Dec 28</a>, <a href="https://www.yahoo.com/news/world/articles/russian-drones-attack-kyiv-setting-060652120.html">Russian drones attack Kyiv (via Yahoo)</a>, <a href="https://kyivindependent.com/russia-preparing-another-massive-strike-ukraines-military-intelligence-warns-as-new-year-ceasefire-approaches">Kyiv Independent</a>, <a href="https://en.h.ua/index.php/2026/12/28/lavrov-russia-strikes-ukraine-despite-talks">h.ua, Dec 28</a></div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===================== SCIENCE / TECH ===================== -->
+  <section id="science-tech">
+    <div class="section-header"><span class="section-label">Science, Tech, Energy &amp; Climate</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Climate &middot; Grid</span>
+          <h2 class="story-headline">The nor&rsquo;easter &ldquo;bombs out&rdquo; over the East Coast, knocking out power to more than 600,000 customers and killing at least three</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>The storm became a bomb cyclone on Monday. More than 600,000 customers from North Carolina to New York had lost power by late afternoon, according to UPI, and one outage tracker counted about 750,000 by evening. Virginia and West Virginia were hit hardest: heavy wet snow brought down lines, and Bartow, W.Va., recorded at least 22 inches. Mon Power warned that some repairs could take several days. Atlantic City, N.J., recorded a 71 mph gust. Death tolls in early reports range from three (Fox Weather) to four (UPI), and West Virginia declared a state of emergency.</p>
+          <p>The flood risk lasts into Tuesday. Up to 3 inches of rain was forecast along the I-95 corridor from the Mid-Atlantic to Maine, on ground still saturated from the storm before Christmas, and coastal flooding of 1.5 to 2.5 feet was expected at the Jersey Shore and Delaware beaches. Most outages came from snow on lines and poles in the inland highlands, not from coastal wind, a reminder of how exposed the distribution grid is to heavy, wet snow.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://weather.com/2026/12/28/sports-recreation/ski/noreaster-bomb-cyclone-winds-flooding-northeast">Weather.com, Dec 28</a>, <a href="https://www.upi.com/Top_News/US/2026/12/28/bomb-cyclone-noreaster-storm-flood-watch/6641798476919">UPI, Dec 28</a>, <a href="https://www.foxweather.com/weather-news/super-el-nino-noreaster-rain-snow-bomb-cyclone-2026">Fox Weather</a>, <a href="https://www.yahoo.com/news/weather-news/articles/bomb-cyclone-hammers-mid-atlantic-182443516.html">Bomb cyclone hammers mid-Atlantic (via Yahoo)</a></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Tech &middot; Chips &middot; AI</span>
+          <h2 class="story-headline">SK hynix starts early mass production of HBM4E, the next generation of AI memory, months ahead of Samsung</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>SK hynix said it has finished developing HBM4E, the next generation of the high-bandwidth memory stacked beside AI accelerators, and has begun early mass production. The first product is an 8-high, 32GB stack built from 32Gb DRAM dies on the company&rsquo;s 1c process. SK hynix claims speeds above 16 Gbps per pin and more than 20% better power efficiency than HBM4. It said customers are moving toward the 8-high configuration, which is why it shipped that version before the 12-high, 48GB part it began sampling in June.</p>
+          <p>Reports differ on what &ldquo;mass production&rdquo; means here. The Elec and StorageReview say these are production-grade units for customers to validate ahead of AI accelerators launching in 2027, and that qualification is not yet complete. Tom&rsquo;s Hardware puts SK hynix months ahead of Samsung&rsquo;s reported March 2027 target. HBM supply has been one of the main limits on AI-chip output, so an early lead in HBM4E matters for both memory makers and the accelerator designers who buy from them.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://en.sedaily.com/business/2026/12/27/sk-hynix-starts-worlds-first-hbm4e-output-targeting-big">Seoul Economic Daily, Dec 27</a>, <a href="https://thebostonreport.com/2026/12/28/sk-hynix-hbm4e-mass-production-early-ai-memory/">The Boston Report, Dec 28</a>, <a href="https://www.thelec.net/news/articleView.html?idxno=16786">The Elec</a>, <a href="https://www.storagereview.com/news/sk-hynix-hbm4e-mass-production-8-high-32gb-stack">StorageReview</a>, <a href="https://www.tomshardware.com/pc-components/dram/sk-hynix-starts-hbm4e-mass-production-months-ahead-of-samsungs-reported-march-target-32gb-stacks-use-eight-dram-dies-instead-of-12-as-ai-chipmakers-chase-supply">Tom&rsquo;s Hardware</a></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Space &middot; Artemis</span>
+          <h2 class="story-headline">After a 10-hour crawl, the Artemis III &ldquo;short stack&rdquo; reaches Pad 39B, with its hydrogen-leak tanking test now set for early 2027</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>NASA&rsquo;s partial Artemis III Space Launch System stack reached Launch Pad 39B at Kennedy Space Center on Monday, after a rollout of about 10 hours. It is the core stage and two solid boosters, with no upper stage or Orion capsule. Crews now have to connect it to the pad&rsquo;s systems. Reports say the tanking test it was rolled out for, which will fill the core stage with liquid hydrogen and oxygen, is now set for early or January 2027, and NASA has not given a date.</p>
+          <p>The test checks redesigned hydrogen fittings. The old interface had one seal, and a small misalignment could cause the leaks that delayed earlier SLS launches. The new design has two. A clean tanking test would remove one of the main known risks to the crewed lunar program&rsquo;s schedule.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.upi.com/News_Photos/view/upi/d63b7c1eb8ff19e8d7899ef487912ad0/NASA-Rolls-Short-Stack-SLS-Rocket-to-Prepare-for-Fuel-Test-at-the-Kennedy-Space-Center-Florida/">UPI (photo, Dec 28)</a>, <a href="https://starlust.org/artemis-iii-sls-rocket-short-stack-reaches-kennedy-launch-pad-for-tanking-test-in-early-2027/">Starlust</a>, <a href="https://thenextweb.com/news/artemis-iii-rocket-rollout-hydrogen-leak-test">The Next Web</a></div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===================== SPORTS ===================== -->
+  <section id="sports">
+    <div class="section-header"><span class="section-label">Sports</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">NFL &middot; Monday Night Football</span>
+          <h2 class="story-headline">Lions 17, Giants 10: Gibbs scores twice, Detroit holds off a late rally, and Brian Branch leaves in an ambulance</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Jahmyr Gibbs scored twice as Detroit led 14&ndash;0 going into the fourth quarter at Ford Field on Monday night. The Giants then scored 10 straight points. A Gibbs fumble forced by Kayvon Thibodeaux set up their touchdown, a 40-yard pass from J.J. McCarthy to Isaiah Likely. A final Hail Mary fell incomplete. The win takes the Lions to 12&ndash;3 and keeps their hopes for the NFC&rsquo;s top seed alive. It also sets up a Week 17 game against Chicago for the NFC North title.</p>
+          <p>The win was costly. Safety Brian Branch was hurt after saving a touchdown in a collision with McCarthy. ESPN&rsquo;s Lisa Salters reported that he left Ford Field in an ambulance for Henry Ford Hospital, and he was placed in the concussion protocol with a back injury. Coach Dan Campbell said afterward that Branch would &ldquo;be back, ready to go this week.&rdquo; Gibbs is believed to have a hip contusion.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.foxsports.com/live-blog/nfl/giants-vs-lions-live-updates-score">Fox Sports</a>, <a href="https://sports.yahoo.com/nfl/articles/lions-survive-rocky-finish-beat-042342800.html">Yahoo Sports</a>, <a href="https://sports.yahoo.com/nfl/breaking-news/article/lions-s-brian-branch-hospitalized-after-violent-collision-with-giants-qb-jj-mccarthy-033403580.html">Yahoo Sports (Branch)</a>, <a href="https://respectmyregion.com/lions-giants-monday-night-football-december-28-2026/">Respect My Region, Dec 28</a></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">English Football &middot; Premier League</span>
+          <h2 class="story-headline">The holiday midweek round starts tonight, with Manchester City at struggling Everton and Villa against Liverpool on Wednesday</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Matchday 18 is played over two nights. Three games are on Tuesday: Hull City v Leeds and Tottenham v Brighton at 19:30 GMT, and Everton v Manchester City at 20:15. Wednesday&rsquo;s headline game is Aston Villa (5th) against Liverpool (4th). Villa came into the round on a 13-match unbeaten league run after beating Leeds 2&ndash;0 on Boxing Day. City, who won 2&ndash;1 at Newcastle on Boxing Day, can cut Arsenal&rsquo;s lead before the leaders play on Wednesday. Everton have one point from their last five league games.</p>
+          <p>Brighton go to Spurs on three straight league wins, the latest 4&ndash;0 at Fulham on Boxing Day. Spurs ended a poor run by beating Bournemouth 1&ndash;0. Liverpool were held 1&ndash;1 at Hull on Boxing Day and go to Villa Park needing a result to keep pace with the clubs above them. <em>(These are fixtures, not results; scores will follow in tomorrow&rsquo;s brief.)</em></p>
+        </div>
+        <div class="sources">Sources: <a href="https://sportnewsafrica.com/en/news/premier-league-fixtures-midweek-schedule-and-kick-off-times-29-30-december-2026/">SportNewsAfrica fixtures, 29&ndash;30 Dec</a>, <a href="https://www.skysports.com/football-scores-fixtures/2026-12-29">Sky Sports fixtures, Dec 29</a>, <a href="https://www.naijanews.com/2026/12/26/premier-league-boxing-day-results-villa-brighton-spurs-win-aluko-makes-history/">Boxing Day results, Dec 26</a></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Arsenal</span>
+          <h2 class="story-headline">Four points clear, Arsenal go to bottom-three Fulham on Wednesday, with Saka still a doubt and Timber carrying a knock</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>After the 1&ndash;1 draw at Selhurst Park cut their lead to four points, Arsenal visit Craven Cottage at 19:30 GMT on Wednesday. Before the Palace game, Arseblog News reported Arteta saying Bukayo Saka had not yet returned to full training after his thigh injury. Arteta said Palace would come too soon but would not rule Saka out for Fulham. Tuesday&rsquo;s previews still list him as a doubt, and some say he will miss the game. Jurri&euml;n Timber is the only other concern, with a knock from Palace. Arteta has also said he will keep Cristhian Mosquera rather than loan him out in January, and that he has not decided whether to recall Ethan Nwaneri from Dortmund.</p>
+          <p>Fulham are in the relegation zone, and reports say manager &Aacute;lvaro Arbeloa is under pressure after a run of defeats without scoring. Antonee Robinson and Shea Charles return from suspension. Arseblog&rsquo;s verdict on Palace was that Arsenal threw away two points by missing chances to make it 2&ndash;0 and then by &ldquo;making the game dirtier.&rdquo; Against a struggling side, the test is whether they finish their chances this time. We could not read The Athletic&rsquo;s Arsenal coverage to corroborate this <em>(partial: paywalled)</em>.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://arseblog.news/2026/12/arteta-expects-saka-to-hit-the-ground-running-but-hes-not-ready-just-yet/">Arseblog News (Saka), Dec 2026</a>, <a href="https://arseblog.news/2026/12/report-crystal-palace-1-1-arsenal-inc-goals-2/">Arseblog News (Palace report)</a>, <a href="https://arseblog.news/2026/12/arteta-on-keeping-mosquera-recalling-nwaneri-hincapie-deal-havertz-contract/">Arseblog News (Mosquera/Nwaneri)</a>, <a href="https://readarsenal.com/2026/12/29/fulham-v-arsenal-leaders-take-four-point-lead-to-craven-cottage/">ReadArsenal, Dec 29</a>, <a href="https://thefalse9.com/2026/12/fulham-vs-arsenal-lineups-team-news-saka-robinson-30-december.html">The False 9, Dec 2026</a></div>
+      </div>
+    </details>
+  </section>
+
+<!-- MORNING:END -->
+
+
+
+  <footer class="colophon">
+    <div>Tailored News &middot; A personal front page</div>
+    <div>Facts from Tier-1 wire/news desks; Left/Right takes synthesized from opinion outlets and never used to select stories.</div>
+    <div><a href="history-and-ideas.html">History &amp; Ideas &rarr;</a></div>
+  </footer>
+
+</main>
+
+<script>
+  /* Theme toggle: overrides prefers-color-scheme and persists the choice. */
+  (function () {
+    var btn = document.querySelector('.theme-toggle');
+    var label = btn.querySelector('.theme-toggle-label');
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    function current() {
+      var explicit = document.documentElement.getAttribute('data-theme');
+      return explicit || (mq.matches ? 'dark' : 'light');
+    }
+    function sync() { label.textContent = current() === 'dark' ? 'Dark' : 'Light'; }
+    btn.addEventListener('click', function () {
+      var next = current() === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('brief-theme', next); } catch (e) {}
+      sync();
+    });
+    mq.addEventListener('change', sync);
+    sync();
+  })();
+</script>
+</body>
+</html>
