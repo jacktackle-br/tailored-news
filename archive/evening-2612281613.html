@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tailored News — Daily Brief</title>
+<script>
+  /* Set the reader's saved theme before first paint (no flash). */
+  try { var t = localStorage.getItem('brief-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+</script>
+<style>
+  /* ============================================================
+     TAILORED NEWS — canonical template (design handoff v1)
+     Self-contained: system fonts, inline CSS, no dependencies.
+     ============================================================ */
+  :root {
+    --paper:        #f4efe4;
+    --paper-raised: #faf6ec;
+    --ink:          #211c15;
+    --ink-soft:     #57503f;
+    --ink-faint:    #8a8272;
+    --rule:         #ddd4c0;
+    --rule-soft:    #e7dfce;
+    --accent:       #9a4a2f;   /* muted sienna — links, dividers */
+    --take-left:    #5a6b7a;   /* cool slate edge */
+    --take-right:   #8a7350;   /* warm stone edge */
+    --take-left-bg:  #eef0ef;
+    --take-right-bg: #f3ede1;
+
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua",
+             Georgia, Cambria, "Times New Roman", Times, serif;
+    --mono:  ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas,
+             "Liberation Mono", monospace;
+
+    --measure: 34rem;
+    --pad: clamp(1.25rem, 5vw, 2.5rem);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper:#17140f; --paper-raised:#201c15; --ink:#ece5d6; --ink-soft:#b3aa96;
+      --ink-faint:#7c7361; --rule:#3a3427; --rule-soft:#2c281f; --accent:#d68a5f;
+      --take-left:#7f92a3; --take-right:#b39a6f; --take-left-bg:#1c1f22; --take-right-bg:#221d13;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper:#17140f; --paper-raised:#201c15; --ink:#ece5d6; --ink-soft:#b3aa96;
+    --ink-faint:#7c7361; --rule:#3a3427; --rule-soft:#2c281f; --accent:#d68a5f;
+    --take-left:#7f92a3; --take-right:#b39a6f; --take-left-bg:#1c1f22; --take-right-bg:#221d13;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: var(--serif); font-size: 1.125rem; line-height: 1.62;
+    text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased;
+    font-feature-settings: "kern" 1, "liga" 1;
+  }
+  .page { max-width: calc(var(--measure) + var(--pad) * 2); margin: 0 auto; padding: 0 var(--pad) 5rem; }
+
+  /* ---------- Masthead ---------- */
+  .masthead { text-align: center; padding: 2.75rem 0 1.5rem; }
+  .masthead-title { font-size: clamp(2.5rem, 11vw, 4rem); line-height: 0.95; font-weight: 700; letter-spacing: 0.01em; margin: 0; }
+  .masthead-rule { border: 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); height: 4px; margin: 1.25rem auto 0; }
+  .masthead-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; margin-top: 0.75rem; font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-faint); }
+  .masthead-date { white-space: nowrap; }
+  .masthead-link { color: var(--accent); text-decoration: none; border-bottom: 1px solid transparent; white-space: nowrap; transition: border-color 0.15s; }
+  .masthead-link:hover { border-bottom-color: var(--accent); }
+
+  /* ---------- Edition band (Evening / Morning dividers) ---------- */
+  .edition-band { text-align: center; margin: 1.25rem 0 2.5rem; }
+  .edition-band .kick { display: block; font-family: var(--mono); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); }
+  .edition-band .big { display: block; font-size: 1.7rem; font-weight: 700; letter-spacing: -0.01em; margin-top: 0.3rem; }
+  .edition-band .when { display: block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-top: 0.4rem; }
+  .edition-band .barred { display: flex; align-items: center; gap: 1rem; justify-content: center; }
+  .edition-band .barred::before, .edition-band .barred::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+  .edition-return { margin-top: 3.5rem; padding-top: 1.5rem; border-top: 4px double var(--rule); text-align: center; font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); }
+
+  /* ---------- Section ---------- */
+  .section { margin-top: 3.25rem; }
+  .section-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+  .section-label { font-family: var(--mono); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); white-space: nowrap; }
+  .section-header::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+
+  /* ---------- Story ---------- */
+  .story { border-top: 1px solid var(--rule-soft); padding: 0.35rem 0; }
+  .story:first-of-type { border-top: 0; }
+  .story > summary { list-style: none; cursor: pointer; padding: 0.9rem 0; display: grid; grid-template-columns: 1fr auto; align-items: start; gap: 1rem; }
+  .story > summary::-webkit-details-marker { display: none; }
+  .story-headline { font-size: clamp(1.4rem, 5vw, 1.7rem); line-height: 1.18; font-weight: 600; letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+  .story-kicker { display: block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 0.45rem; }
+  .story-toggle { font-family: var(--mono); font-size: 1.4rem; line-height: 1; color: var(--ink-faint); margin-top: 0.15rem; transition: transform 0.2s ease; user-select: none; }
+  .story[open] .story-toggle { transform: rotate(45deg); }
+  .story-body { padding-bottom: 1.5rem; }
+  .story-body p { margin: 0 0 1rem; }
+  .story-body p:last-child { margin-bottom: 0; }
+  .facts { color: var(--ink); }
+  .sources { font-family: var(--mono); font-size: 0.64rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-faint); margin-top: 1.1rem; padding-top: 0.6rem; border-top: 1px dashed var(--rule); }
+  .sources a { color: var(--accent); text-decoration: none; }
+
+  /* ---------- Takes ---------- */
+  .takes { margin-top: 1.4rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
+  @media (max-width: 33rem) { .takes { grid-template-columns: 1fr; } }
+  .take { padding: 0.9rem 1.1rem; border-radius: 2px; font-size: 1rem; line-height: 1.55; }
+  .take p { margin: 0 0 0.7rem; }
+  .take p:last-child { margin-bottom: 0; }
+  .take-label { display: block; font-family: var(--mono); font-size: 0.64rem; font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; color: var(--ink-soft); }
+  .take--left { background: var(--take-left-bg); border-left: 2px solid var(--take-left); }
+  .take--left .take-label { color: var(--take-left); }
+  .take--right { background: var(--take-right-bg); border-left: 2px solid var(--take-right); }
+  .take--right .take-label { color: var(--take-right); }
+
+  /* ---------- Columnist aside ---------- */
+  .columnist { margin-top: 1.4rem; padding-left: 1.1rem; border-left: 1px solid var(--rule); font-style: italic; color: var(--ink-soft); font-size: 1rem; line-height: 1.55; }
+  .columnist p { margin: 0; }
+  .columnist-byline { display: block; font-family: var(--mono); font-style: normal; font-size: 0.64rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 0.4rem; }
+
+  /* ---------- Footer ---------- */
+  .colophon { margin-top: 4rem; padding-top: 1.5rem; border-top: 4px double var(--rule); font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-faint); text-align: center; line-height: 1.8; }
+  .colophon a { color: var(--accent); text-decoration: none; }
+
+  @media (min-width: 720px) { body { font-size: 1.1875rem; } }
+
+  /* ---------- Theme toggle ---------- */
+  .theme-toggle { position: fixed; top: 0.9rem; right: 0.9rem; z-index: 20; display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.8rem; font-family: var(--mono); font-size: 0.62rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); background: var(--paper-raised); border: 1px solid var(--rule); border-radius: 999px; line-height: 1; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: color 0.15s, border-color 0.15s; }
+  .theme-toggle:hover { color: var(--accent); border-color: var(--accent); }
+  .theme-toggle-dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; border: 1px solid currentColor; background: linear-gradient(90deg, currentColor 0 50%, transparent 50% 100%); }
+</style>
+</head>
+<body>
+
+  <button class="theme-toggle" type="button" aria-label="Toggle light or dark theme">
+    <span class="theme-toggle-dot" aria-hidden="true"></span>
+    <span class="theme-toggle-label">Light</span>
+  </button>
+
+<main class="page">
+
+  <!-- ===================== MASTHEAD ===================== -->
+  <header class="masthead">
+    <h1 class="masthead-title">Tailored News</h1>
+    <hr class="masthead-rule">
+    <div class="masthead-meta">
+      <span class="masthead-date">Monday, December 28, 2026</span>
+      <a class="masthead-link" href="history-and-ideas.html">This week in History &amp; Ideas &rarr;</a>
+    </div>
+  </header>
+<!-- EVENING:SLOT:START -->
+  <div class="edition-band"><span class="kick">The Evening Edition</span><span class="big">Evening Briefing</span><span class="when">Updated Monday, December 28, 2026</span></div>
+
+  <section class="section" id="evening-politics">
+    <div class="section-header"><span class="section-label">Politics &amp; Current Events</span></div>
+
+    <details class="story story--politics" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Cuba &middot; White House</span>
+          <h2 class="story-headline">Trump says &ldquo;we&rsquo;re not finished&rdquo; with Cuba, but concedes he had no sign Havana was about to attack</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>At a news conference at Mar-a-Lago on Monday, President Trump defended the overnight strike on the Havana shipyard and called it a &ldquo;complete success.&rdquo; He said Cuba&rsquo;s weapons were &ldquo;a direct threat&rdquo; to the United States. He also said he and Secretary of State Marco Rubio plan to talk with Cuban leaders about the island&rsquo;s future. &ldquo;If that doesn&rsquo;t happen to our satisfaction, we&rsquo;re not finished,&rdquo; he said. Pressed for evidence, Trump said he had no indication Cuba was about to attack, but called its buildup of torpedoes, drones and missiles &ldquo;surprising.&rdquo; NPR reports he said some weapons were built in Cuba and others bought abroad, and he gave no details on suppliers. PBS reports he offered no evidence for the drone claim.</p>
+          <p>Accounts of what comes next differ. Trump told The Wall Street Journal he is &ldquo;not looking for&rdquo; more strikes. NBC News reported that he described the strike as &ldquo;Phase 1&rdquo; and said it was not the end. Trump also said Rubio has talks with Cuban leaders scheduled over the next two days. Cuba&rsquo;s U.N. ambassador denied that any dialogue had taken place before, during or after the attack. The Granma Military-Industrial Company shipyard in Havana&rsquo;s Casablanca district was the target. Weapons experts quoted by several outlets questioned whether Cuba has a drone or missile capability that could seriously threaten the U.S.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>We found no in-window pieces from Mother Jones, Vox, Slate or Guardian Opinion that we could read. Mainstream left-of-center opinion pages made the case instead. The Boston Globe editorial board wrote that Cuba&rsquo;s regime is &ldquo;indefensible&rdquo; but that this &ldquo;doesn&rsquo;t make the US strike right,&rdquo; and that military force is what you reach for when you are out of tools. A Philadelphia Inquirer column called the strike &ldquo;ill-conceived,&rdquo; driven by politics rather than security, and a showy substitute for a strategy.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>The Dispatch is skeptical. In a news-analysis piece, Mike Nelson argues that the strikes &ldquo;lower the bar for preemptive war.&rdquo; He says treating a weapons buildup as an imminent threat sets a precedent that China could cite against Taiwan. The site&rsquo;s Boiling Frogs newsletter went further, under the headline &ldquo;Under Trump, America Is a Rogue State&rdquo; <em>(partial &mdash; only excerpts were visible)</em>. Hawks such as National Review&rsquo;s Joshua Trevi&ntilde;o (covered this morning) see the strike as warranted deterrence. We found nothing in-window from the WSJ editorial page or Reason.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.npr.org/2026/12/28/nx-s1-6093249/trump-cuba-us-strike">NPR, Dec 28</a>, <a href="https://www.pbs.org/newshour/world/what-we-know-about-the-u-s-military-strike-on-cuba">PBS NewsHour</a>, <a href="https://political.org/2026/12/28/trump-defends-cuba-strikes-at-mar-a-lago-press-conference-warns-were-not-finished/">Political.org, Dec 28</a>, <a href="https://www.nbcnews.com/world/cuba/live-blog/live-updates-us-launches-precision-strike-cuba-trump-rcna616709">NBC News live blog</a>, <a href="https://www.nbcnews.com/world/latin-america/us-launches-military-strike-cuba-rcna616710">NBC News</a>, <a href="https://www.bostonglobe.com/2026/12/28/opinion/cuba-rubio-trump-airstrikes/">Boston Globe editorial, Dec 28</a>, <a href="https://www.inquirer.com/columnists/trump-cuba-drones-russia-iran-ukraine-airstrike-wars-20261228.html">Philadelphia Inquirer, Dec 28</a>, <a href="https://thedispatch.com/article/cuba-strikes-china-taiwan-precedent/">The Dispatch (Nelson)</a>, <a href="https://thedispatch.com/newsletter/boilingfrogs/trump-cuba-attack-taiwan-rogue-state/">The Dispatch (Boiling Frogs)</a> <em>(Read through search excerpts. Direct fetches were blocked.)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">Congress &middot; War Powers</span>
+          <h2 class="story-headline">After an hour-long Rubio briefing, Schumer says the administration cited no imminent threat, and Democrats ready a war powers vote for the new Congress</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Monday afternoon Rubio held an unclassified phone briefing of about an hour on the strike. NBC News reported that it included the &ldquo;Gang of Eight&rdquo; and the chairs and ranking members of the Senate Armed Services and Foreign Relations committees. Afterward, Senate Minority Leader Chuck Schumer, who becomes majority leader next week, said the administration could not point to any direct or imminent threat to the United States. He suggested Rubio and Defense Secretary Pete Hegseth would be called to testify. Sen. Mark Warner, the top Democrat on the Intelligence Committee, said he had seen no intelligence showing Cuba posed an imminent threat. Rubio, according to accounts of the call, argued the weapons were a threat because they sat &ldquo;90 miles from our shore.&rdquo; Hakeem Jeffries, who is expected to become speaker on Jan. 3, said Democrats would &ldquo;immediately advance&rdquo; a war powers resolution.</p>
+          <p>Republican cracks widened. Sen. John Curtis of Utah asked the administration to explain whether the threat was truly imminent, which is the legal basis for acting without Congress. Outgoing Rep. Brian Fitzpatrick of Pennsylvania argued that the War Powers Resolution&rsquo;s briefing and notice requirements had not been met and called for legal action. Speaker Mike Johnson and Majority Leader John Thune said Rubio had informed them and that they expect further briefings. Accounts of when lawmakers were told still conflict. Trump says Rubio called members &ldquo;during and before the attack,&rdquo; while key Democrats say they learned only afterward. On the law, experts quoted by Al Jazeera said a stockpile of weapons does not by itself amount to the threat of an armed attack. They also noted that the administration has cited no specific legal authority.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>We found no in-window pieces at Mother Jones, Vox, Slate or Guardian Opinion on the briefing itself. On the left the argument is being made by Democratic leaders. Their case is that the briefing confirmed there was no imminent threat, so the strike was unconstitutional without a vote. They say the new majority&rsquo;s first act should be a war powers resolution to bar further strikes.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>The right is split along a constitutionalist line. Curtis, Fitzpatrick and The Dispatch&rsquo;s writers want the administration held to the imminence standard. Florida&rsquo;s Cuban American Republicans and Johnson and Thune are deferring to the White House for now. We found no in-window editorial from National Review, the WSJ or Reason on the briefing.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://politicalwire.com/2026/12/28/rubio-briefs-gang-of-8/">Political Wire, Dec 28</a>, <a href="https://www.axios.com/2026/12/28/trump-cuba-strikes-congress-reactions">Axios, Dec 28</a>, <a href="https://www.wral.com/news/ap/da87c-democrats-vow-to-quickly-restrain-trump-on-cuba-once-they-take-power-in-congress/">AP (via WRAL)</a>, <a href="https://thehill.com/homenews/house/6304411-fitzpatrick-calls-cuban-strikes-unauthorized/">The Hill</a>, <a href="https://www.aljazeera.com/news/2026/12/28/experts-say-us-strike-on-cuba-violates-domestic-and-international-law">Al Jazeera, Dec 28</a>, <a href="https://ms.now/liveblog/us-strikes-cuba-trump-live-updates">MS NOW live blog</a> <em>(Read through search excerpts. Direct fetches were blocked.)</em></div>
+      </div>
+    </details>
+  </section>
+
+  <section class="section" id="evening-foreign">
+    <div class="section-header"><span class="section-label">Global Affairs</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Cuba &middot; Diplomacy &middot; U.N.</span>
+          <h2 class="story-headline">Cuba cuts diplomatic ties with Washington and expels U.S. diplomats, as the Security Council schedules an emergency session for Tuesday</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Hours after the strike, Foreign Minister Bruno Rodr&iacute;guez announced in Havana: &ldquo;On behalf of the Republic of Cuba, I declare the severance of diplomatic relations with the government of the United States of America.&rdquo; He said Cuba would set a strict deadline for American diplomatic staff to leave, though no date has been given. Havana is also suspending the flights that return deported Cuban migrants from the U.S. American, Delta and Southwest suspended Monday service to the island. The U.S. Embassy said it could not offer routine consular services and told Americans in Cuba to shelter in place. This ends the relations the two countries restored in July 2015.</p>
+          <p>At Cuba&rsquo;s request, and with backing from Russia and China, the U.N. Security Council has scheduled an emergency session for Tuesday morning in New York. Reuters cited diplomats as saying the timing was still awaiting final confirmation. Cuba has also asked for a General Assembly session. Secretary-General Ant&oacute;nio Guterres urged both sides to exercise &ldquo;utmost restraint&rdquo; and said the way forward must be &ldquo;de-escalation, dialogue and diplomacy.&rdquo; Russia has condemned the strike but announced no military deployment to Cuba.</p>
+          <p>Analysis: cutting ties is a strong symbolic step, and it weakens the channel Trump says he wants to use for a deal. Rubio&rsquo;s promised talks with Cuban leaders now have no embassy to run through, and Havana denies any talks are happening. At the Security Council, the U.S. veto rules out binding action. Watch instead how many Latin American governments criticize the strike on the record, and whether the General Assembly vote Cuba wants takes place.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.usnews.com/news/world/articles/2026-12-28/cuba-calls-for-emergency-meeting-of-un-security-council-after-us-strikes">Reuters (via U.S. News), Dec 28</a>, <a href="https://uk.investing.com/news/economy-news/cuba-severs-us-diplomatic-ties-amid-havana-strikes-5052766">Investing.com</a>, <a href="https://ca.news.yahoo.com/cuba-severs-diplomatic-ties-u-162046480.html">UPI (via Yahoo)</a>, <a href="https://www.abc.net.au/news/2026-12-29/follow-live-us-strikes-on-cuba/107541794">ABC Australia live blog, Dec 29</a>, <a href="https://www.aninews.in/news/world/us/unsc-to-hold-emergency-meeting-on-cuba-after-us-strikes-guterres-calls-for-restraint20261229050902/">ANI, Dec 29</a>, <a href="https://www.themoscowtimes.com/2026/12/28/kremlin-calls-us-strike-on-cuba-unprovoked-act-of-aggression-says-may-hurt-ties-a812626">Moscow Times, Dec 28</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Serbia &middot; Elections</span>
+          <h2 class="story-headline">Student-movement candidate Radomir Saicic wins Serbia&rsquo;s presidency in a landslide, on a turnout of about a third after Vucic&rsquo;s party boycotts</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>The early official count confirmed on Monday that Radomir Saicic, the candidate of Serbia&rsquo;s student protest movement, won Sunday&rsquo;s snap presidential election. On the Republic Election Commission&rsquo;s near-complete tally he has about 84.7%, and Socialist Party leader Ivica Dacic has about 8.5%. The independent monitor CRTA projected Saicic at 83.7%. Turnout was about 33%, less than half the nearly 69% in the parliamentary elections two months ago. The low turnout followed a boycott by former president Aleksandar Vucic&rsquo;s Serbian Progressive Party. The vote also came two weeks after blasts destroyed an explosives factory outside Belgrade and killed 20 people. Serbia has no minimum turnout requirement. The election was called after Vucic resigned in late September.</p>
+          <p>Analysis: Vucic congratulated Saicic but called it the lowest-turnout election in Serbian history. He also argued that the result shows deep divisions. That signals his camp will challenge the new president&rsquo;s mandate rather than his legal standing. Saicic&rsquo;s vote share is the largest for any Serbian president since multiparty politics returned in 1990. Reuters notes that the new parliamentary majority has not yet formed a government. So the student movement now holds the presidency without a cabinet, and how quickly it fills that gap will matter for Serbia&rsquo;s EU path and its balance between Brussels and Moscow.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.usnews.com/news/world/articles/2026-12-28/early-official-tally-confirms-student-candidate-saicic-won-serbia-presidency">Reuters (via U.S. News), Dec 28</a>, <a href="https://www.usnews.com/news/world/articles/2026-12-28/landslide-win-in-serbias-presidential-vote-underlines-student-movements-ascendancy">Reuters analysis (via U.S. News), Dec 28</a>, <a href="https://www.washingtontimes.com/news/2026/dec/28/early-official-tally-confirms-student-candidate-radomir-saicic-won/">AP (via Washington Times), Dec 28</a>, <a href="https://cyprus-mail.com/2026/12/28/serbias-saicic-wins-presidential-election-amid-boycott">Cyprus Mail, Dec 28</a>, <a href="https://www.aljazeera.com/news/2026/12/28/who-is-radomir-saicic-serbias-new-president">Al Jazeera, Dec 28</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+  </section>
+
+  <div class="edition-return">Earlier today &mdash; the Morning Brief &darr;</div>
+<!-- EVENING:SLOT:END -->
+
+<!-- MORNING:START -->
+
+  <!-- ===================== POLITICS ===================== -->
+  <section id="politics">
+    <div class="section-header"><span class="section-label">Politics &amp; Current Events</span></div>
+
+    <details class="story story--politics" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Cuba &middot; Military &middot; Breaking</span>
+          <h2 class="story-headline">U.S. jets strike a military facility and naval shipyard in Havana, the first American attack on Cuba since the Bay of Pigs</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>President Trump announced on Truth Social shortly after 2 a.m. Eastern on Monday that the United States had carried out a &ldquo;precision strike against Cuba to eliminate its offensive drone and missile program.&rdquo; He said the target was a military facility and naval shipyard in the Port of Havana, which he described as a site for building attack drones, and that U.S. aircraft dropped 32 precision-guided bombs without drawing fire. Defense Secretary Pete Hegseth said F-35 fighter jets carried out the strike and destroyed air and sea attack drones. He warned that &ldquo;any retaliation will be met with overwhelming force.&rdquo; Trump said a far more severe attack would follow if Cuba made offensive moves. NBC News, citing a U.S. official, reported that no further strikes are planned. NPR notes this is the first U.S. attack on Cuba since the failed Bay of Pigs invasion in 1961.</p>
+          <p>President Miguel D&iacute;az-Canel called it &ldquo;a limited but completely unjustified attack&rdquo; and called the U.S. rationale &ldquo;utterly slanderous and false.&rdquo; He said Cuba &ldquo;has neither acquired nor developed offensive weapons to attack U.S.&rdquo; territory. He said one person was injured and that firefighters put out a small fire. He added that Havana would try to avoid escalation, but that its armed forces are &ldquo;in full combat readiness.&rdquo; The two sides&rsquo; accounts of the damage differ sharply, and neither has been independently verified. Hours before the strike, D&iacute;az-Canel had posted that Cuba &ldquo;is not a threat to the U.S. and never will be.&rdquo;</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>Left-leaning outlets had little time to respond in this window. A Guardian analysis, seen only in a syndicated excerpt, frames the strike as Trump &ldquo;doubling down&rdquo; on an aggressive foreign policy with an attack that dares Havana to respond. It calls the strike the most direct attack on Cuba&rsquo;s government since 1961. Vox published a piece by Andrew Prokop headlined &ldquo;The most important turning point in Trump&rsquo;s presidency&rdquo; alongside the strike coverage. We could not read its argument and do not characterize it. We found nothing in-window at Mother Jones or Slate.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>A National Review piece by Joshua S. Trevi&ntilde;o, &ldquo;The Havana Strikes: A Message for Cuba&rsquo;s Regime,&rdquo; treats the strike as possibly the start of a U.S. doctrine against hostile drone fleets in the Western Hemisphere. It argues that the Venezuela precedent should lead Havana to read the strike as a warning, not the end of the matter <em>(partial &mdash; only an excerpt was visible)</em>. Days earlier the magazine&rsquo;s own editorial (&ldquo;Think Twice About Cuba,&rdquo; Dec. 24) had argued that the president lacks authority to wage war on Cuba without Congress. So the right is not of one mind even at National Review. We found nothing in-window at The Dispatch, the WSJ editorial page or Reason.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.npr.org/2026/12/28/nx-s1-6093249/trump-cuba-us-strike">NPR, Dec 28</a>, <a href="https://knpr.org/npr/2026-12-28/trump-says-u-s-launched-precision-strike-against-cuba-cuba-calls-the-attack-unjustified">NPR (via KNPR), Dec 28</a>, <a href="https://www.aljazeera.com/news/2026/12/28/trump-says-us-launched-strike-against-cuba">Al Jazeera, Dec 28</a>, <a href="https://www.euronews.com/2026/12/28/trump-says-us-launched-precision-strike-against-cuba">Euronews, Dec 28</a>, <a href="https://www.nbcnews.com/world/cuba/live-blog/live-updates-us-launches-precision-strike-cuba-trump-rcna616709">NBC News live blog</a>, <a href="https://abcnews.com/International/live-updates/cuba-strike-live-updates-trump-us-targeted-cuban/?id=139205514">ABC News live blog</a>, <a href="https://finwire.io/news/politics-news/trump-doubles-down-on-aggressive-foreign-policy-with-strikes-that-dare-cuba-to-respond">Guardian analysis (syndicated)</a>, <a href="https://www.memeorandum.com/261228/p14">Vox headline (via memeorandum)</a>, <a href="https://www.nationalreview.com/article/the-havana-strikes">National Review, Dec 28</a> <em>(Read through search excerpts. Direct fetches were blocked.)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">Congress &middot; War Powers</span>
+          <h2 class="story-headline">Democrats call the Cuba strike illegal days before they take control of Congress, while Cuban American Republicans back it</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>The strike came a day after House Minority Leader Hakeem Jeffries, who is expected to become speaker when Democrats take over both chambers on Jan. 3, warned against it. &ldquo;The humanitarian crisis in Cuba must be addressed,&rdquo; he wrote on Saturday. &ldquo;A war of aggression is not the answer.&rdquo; The Washington Post reported on Sunday that incoming Democratic majorities were pledging to check the president&rsquo;s war powers on Cuba. After Monday&rsquo;s announcement, Rep. Pramila Jayapal called the strike an &ldquo;illegal, dangerous escalation&rdquo; that &ldquo;took place despite bipartisan warnings from Congress.&rdquo; Sen. Cory Booker said the administration had shown no evidence of an imminent threat, and Sen. Ruben Gallego called it a &ldquo;stupid war.&rdquo; Trump told one outlet that Congress was notified &ldquo;just prior to the attack.&rdquo;</p>
+          <p>Republicans are divided. Reps. Carlos Gim&eacute;nez and Mario D&iacute;az-Balart, both Cuban Americans from Florida, backed the strike. Before it, Sens. Bill Cassidy, Rand Paul and Jerry Moran had said a preemptive attack should first be approved by Congress. Senate Majority Leader John Thune had not opposed military action. Rep. Robert Garcia has sought a war powers resolution, and none is scheduled. In April the Senate rejected a Cuba war powers resolution 51&ndash;47.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>We found no in-window piece at Mother Jones, Vox, Slate or Guardian Opinion on the congressional fight specifically. The left&rsquo;s case so far comes from Democratic lawmakers in the news coverage: the strike is unconstitutional without a vote, and the new majority should use its power to stop any further strikes.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>There is no settled conservative position in this window. Cuban American Republicans and the National Review piece above treat the strike as overdue deterrence. Cassidy, Paul and National Review&rsquo;s own Dec. 24 editorial represent a constitutionalist strand that wants Congress to authorize any war. We found nothing in-window at The Dispatch, the WSJ editorial page or Reason.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.washingtonpost.com/politics/2026/12/27/jeffries-joins-lawmakers-urging-trump-against-military-action-cuba/">Washington Post, Dec 27 (Jeffries)</a>, <a href="https://washingtonpost.com/politics/2026/12/27/democrats-poised-control-congress-pledge-check-trump-cuba">Washington Post, Dec 27 (Democrats pledge check)</a>, <a href="https://political.org/2026/12/28/trumps-cuba-strike-splits-lawmakers-as-gimenez-cheers-gallego-decries-stupid-war/">Political.org, Dec 28</a>, <a href="https://sg.news.yahoo.com/dems-blast-trump-attack-cuba-090750017.html">HuffPost (via Yahoo)</a>, <a href="https://www.rappler.com/world/us-canada/democrats-republicans-warn-against-trump-attack-cuba/">Reuters (via Rappler)</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===================== FOREIGN AFFAIRS ===================== -->
+  <section id="foreign-affairs">
+    <div class="section-header"><span class="section-label">Foreign Affairs</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Cuba &middot; World Reaction</span>
+          <h2 class="story-headline">China, Russia and Iran condemn the Havana strike, and South Africa calls for a special session of the U.N. General Assembly</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>China&rsquo;s foreign ministry said on Monday that it &ldquo;strongly condemns&rdquo; the U.S. strike. It called the strike a serious violation of international law, of Cuba&rsquo;s sovereignty and of the U.N. Charter, and urged an immediate halt to U.S. military operations and &ldquo;any forms of coercion and pressure.&rdquo; The Kremlin called it an &ldquo;unprovoked act of aggression.&rdquo; Aide Yuri Ushakov said it could affect U.S.&ndash;Russia relations &ldquo;to some degree&rdquo; while Moscow studies what happened. Iran&rsquo;s foreign ministry also condemned the strike, and Brazilian officials warned that it threatens sovereignty across Latin America. Cuba&rsquo;s U.N. ambassador, Ernesto Sober&oacute;n, called it a &ldquo;flagrant violation of international law,&rdquo; and South Africa urged a special session of the General Assembly.</p>
+          <p>Analysis: the condemnations are fast but so far only verbal. No Security Council meeting or vote has been reported, and Washington&rsquo;s veto would block any binding measure. The quick statements from Beijing and Moscow fit a pattern seen after the Venezuela operation earlier this year. Watch whether Russia, which has been shipping oil to Cuba, goes beyond words. Watch too whether Latin American governments that have kept quiet on Venezuela speak up now that the target is Cuba.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.globaltimes.cn/page/202612/1377052.shtml">Global Times (China MFA statement), Dec 28</a>, <a href="https://www.yahoo.com/news/world/articles/china-strongly-condemns-us-strike-114434438.html">China condemnation (via Yahoo)</a>, <a href="https://www.lbc.co.uk/article/iran-russia-cuba-strikes-5HjdpyJ_2/">LBC (Russia, Iran)</a>, <a href="https://www.abc.net.au/news/2026-12-28/trump-launches-a-precision-strike-against-cuba/107541404">ABC Australia live blog, Dec 28</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Russia &middot; Ukraine &middot; Ceasefire</span>
+          <h2 class="story-headline">Lavrov says Russia &ldquo;will not consent&rdquo; to a permanent ceasefire, whatever happens in peace talks</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>In a year-end interview with the state news agency TASS, reported by Reuters, Foreign Minister Sergei Lavrov said Moscow will not agree to a permanent truce. He argued that Kyiv wants one only to rebuild its forces, and said the military&rsquo;s work &ldquo;on the ground&rdquo; will go on regardless of negotiations. He also demanded that Russian interests be respected in any settlement. Russia has agreed to three short holiday ceasefires: Western Christmas, New Year and Orthodox Christmas on Jan. 7. The first of these ended last week, and Russian missiles hit Kyiv about an hour after it expired. Ukraine&rsquo;s General Staff reported many Russian violations during the Dec. 24&ndash;26 pause.</p>
+          <p>Analysis: Lavrov&rsquo;s comments make clear the gap between Washington&rsquo;s stated aim of a lasting truce and Moscow&rsquo;s position. The Kremlin will accept short pauses it can present as goodwill, but it will not freeze the front lines while talks drag on. That leaves the U.S.-brokered holiday pauses as gestures rather than a step toward a settlement. We found no direct response from President Zelensky in the window.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.usnews.com/news/world/articles/2026-12-27/russia-wont-agree-to-a-permanent-ceasefire-lavrov-tells-tass">Reuters (via U.S. News), Dec 27</a>, <a href="https://kyivindependent.com/moscow-rules-out-permanent-ceasefire-regardless-of-the-talks-lavrov-says/">Kyiv Independent</a>, <a href="https://news.sbs.co.kr/english/article.do?news_id=N1008913307">SBS</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Israel &middot; Lebanon &middot; Hezbollah</span>
+          <h2 class="story-headline">Blasts hit Beirut&rsquo;s southern suburbs overnight and Lebanese sources blame Israel, but the IDF denies a strike and Hezbollah points to a factory fire</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Two Lebanese security sources told Reuters that three Israeli strikes hit Dahiyeh, Hezbollah&rsquo;s stronghold south of Beirut, overnight into Monday, and a large fire followed. An Israeli military official told AFP the IDF had carried out no strikes in the Beirut area, and Israeli media carried similar denials. Hezbollah MP Ibrahim al-Mousawi said a fire in a shoe factory set off a chain of explosions through a chemical reaction involving thinner and other chemicals. Reuters said the cause had not been independently verified, and no casualty figures have been given.</p>
+          <p>The confusion follows a sharp escalation. On Sunday Israeli jets carried out about 21 airstrikes on the Shaara Heights near Nabi Chit in the Bekaa Valley. That came a day after Israel killed Hezbollah military commander Mohammed Ali Sharf (&ldquo;Abu Issa&rdquo;) south of Beirut. President Joseph Aoun called the strikes &ldquo;a dangerous escalation and a flagrant violation&rdquo; of Lebanon&rsquo;s sovereignty. At the funeral, Hezbollah&rsquo;s Sheikh Ali Daamoush said the group was keeping &ldquo;all options on the table.&rdquo; Israel says it is removing immediate threats despite the June ceasefire. With nerves this frayed, an unexplained blast in Dahiyeh carries real risk of miscalculation.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://cyprus-mail.com/2026/12/28/israel-military-denies-strikes-that-caused-large-fire-near-beirut">Reuters (via Cyprus Mail), Dec 28</a>, <a href="https://www.usnews.com/news/world/articles/2026-12-27/three-israeli-strikes-target-beiruts-southern-suburbs-two-lebanese-security-sources-say">Reuters (via U.S. News)</a>, <a href="https://aljazeera.com/video/newsfeed/2026/12/28/hezbollah-mp-says-beirut-shoe-factory-blast-was-caused-by-chemical-fire">Al Jazeera, Dec 28</a>, <a href="https://www.spokesman.com/stories/2026/dec/27/israel-launches-wave-of-strikes-on-eastern-lebanon/">Reuters (via Spokesman-Review), Dec 27: Bekaa strikes</a> <em>(Read through search excerpts.)</em></div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===================== SCIENCE / TECH ===================== -->
+  <section id="science-tech">
+    <div class="section-header"><span class="section-label">Science, Tech, Energy &amp; Climate</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Weather &middot; Climate &middot; Grid</span>
+          <h2 class="story-headline">A nor&rsquo;easter expected to become a bomb cyclone hits a Northeast still soaked from the Christmas storm, with flood watches from D.C. to Boston</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>A coastal storm is forecast to intensify rapidly off the East Coast early Monday, probably fast enough to count as a &ldquo;bomb cyclone,&rdquo; meaning a steep pressure drop within 24 hours. The National Weather Service is warning of heavy rain, strong winds, coastal flooding and heavy snow in the higher Appalachians. A Flood Watch stretches more than 500 miles from Washington, D.C., to Boston, with one to four inches of rain expected. Winter storm warnings run from the Shenandoah Valley to the Adirondacks and Catskills, and heavy snow is forecast for interior New York and northern New England. Forecasters expect gusts of 40&ndash;70 mph.</p>
+          <p>The ground is still soaked from the pre-Christmas storm, which raises the risk of flash flooding and of falling trees taking down power lines. One report already counts more than 300,000 customers without power from North Carolina to Maine, and that number is likely to change quickly. Coastal flooding is expected around Monday&rsquo;s high tide, including parts of New York City&rsquo;s outer boroughs and Long Island. On the West Coast, a Pacific storm moves onshore Monday and another follows Tuesday. Estimates of how many people are under alerts range from about 60 million to 70 million.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://weather.com/2026/12/28/sports-recreation/ski/noreaster-bomb-cyclone-winds-flooding-northeast">Weather.com, Dec 28</a>, <a href="https://krdo.com/cnn-weather-environment/2026/12/27/noreaster-to-renew-rain-snow-and-wind-threats-in-wake-of-christmas-week-storm/">CNN (via KRDO), Dec 27</a>, <a href="https://nbcnews.com/weather/storms/noreaster-christmas-new-years-holiday-travel-rcna616595">NBC News</a>, <a href="https://www.foxweather.com/weather-news/super-el-nino-noreaster-rain-snow-bomb-cyclone-2026">Fox Weather</a> <em>(Read through search excerpts. Outage totals are single-sourced.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Space &middot; NASA &middot; Artemis</span>
+          <h2 class="story-headline">NASA rolls the Artemis III rocket to Pad 39B today for a fueling test aimed at the hydrogen leaks that dogged earlier launches</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>NASA is moving the Artemis III Space Launch System &ldquo;short stack&rdquo; to Launch Pad 39B at Kennedy Space Center on Monday, starting no earlier than 6 a.m. EST. The short stack is the core stage and solid boosters, without the upper stage. The 212-foot vehicle travels about four miles at roughly 1 mph, a trip that can take up to 12 hours. A tanking test is set for Jan. 6. Teams will load liquid hydrogen and oxygen, run a countdown rehearsal to just after T-minus 30 seconds, and check the pressure on newly designed quick-disconnect fittings.</p>
+          <p>Those fittings are the point of the test. Hydrogen leaks at the umbilical connections delayed launch attempts for both Artemis I and Artemis II, and NASA teams built the new quick disconnects to fix them. Artemis III is now a crewed mission planned for 2027 to test docking with commercial lunar landers in orbit. The first crewed landing has moved to Artemis IV in 2028.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.space.com/space-exploration/artemis/nasa-is-rolling-out-short-stack-artemis-iii-sls-rocket-to-launch-pad-today-watch-it-live">Space.com, Dec 28</a>, <a href="https://dailygalaxy.com/2026/12/artemis-iii-rocket-heads-pad-fueling-test/">Daily Galaxy</a>, <a href="https://spaceandsky.com/artemis-iii-rocket-rollout-pad-39b-tanking-test/">Space &amp; Sky</a> <em>(Read through search excerpts. Timings are subject to change.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Tech &middot; AI Chips</span>
+          <h2 class="story-headline">Custom AI chips from Google and Amazon are on track to outship GPUs for the first time in 2027, DIGITIMES forecasts</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>DIGITIMES, the Taiwan trade publication that tracks the chip supply chain, reported on Monday that custom AI accelerators (ASICs) are set to outship GPUs for the first time in 2027. Google&rsquo;s TPUs and Amazon&rsquo;s in-house chips are leading the increase, and the forecast is tied to demand for high-bandwidth memory. Its weekly roundup the same day said AI infrastructure demand is filling Taiwan&rsquo;s foundries. It also reported that Samsung plans to challenge TSMC at 1.4 nanometers, with a pilot line reportedly being set up at its Hwaseong fab from January 2027 and mass production targeted for 2029. Samsung has not confirmed the plan.</p>
+          <p>This is a forecast, not a shipment count, but it points to a real shift. The largest cloud companies are designing more of their own silicon to cut their dependence on Nvidia. Nvidia has had its own setbacks this month: it has suspended shipments of some export-compliant chips to China, and the Justice Department is examining its pending Hugging Face deal. If ASICs do outnumber GPUs, Nvidia&rsquo;s pricing power over AI computing will start to face a real limit.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.digitimes.com/news/a20261228PD203/google-2027-chips-amazon-hbm.html">DIGITIMES, Dec 28 (ASICs vs GPUs)</a>, <a href="https://www.digitimes.com/news/a20261228VL200/2026-tsmc-infrastructure-demand-2027.html">DIGITIMES weekly roundup, Dec 28</a>, <a href="https://www.digitimes.com/news/a20261224VL223/samsung-2027-1.4nm-tsmc-production.html">DIGITIMES, Dec 24 (Samsung 1.4nm)</a> <em>(Read through search excerpts. DIGITIMES is partly paywalled.)</em></div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===================== SPORTS ===================== -->
+  <section id="sports">
+    <div class="section-header"><span class="section-label">Sports</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">English Football &middot; Sunday</span>
+          <h2 class="story-headline">Jo&atilde;o Pedro scores a hat-trick at Coventry and then limps off, as Manchester United beat Forest to climb out of the relegation zone</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Chelsea won 3&ndash;1 at Coventry. Jo&atilde;o Pedro, back from injury, scored all three goals, the third a low finish past Carl Rushworth, and BBC Sport named him player of the match. The Brazilian then went off with a right-knee injury in the 66th minute, which takes some of the shine off the win. Mason-Clark scored a consolation for Coventry, and Chelsea moved up to eighth.</p>
+          <p>At Old Trafford, Youri Tielemans and Marcus Rashford scored in the first six minutes of the second half as Manchester United beat Nottingham Forest 2&ndash;0. It was only United&rsquo;s third league win in 17 games, but it took them off the bottom and out of the relegation zone, up to 17th. At the top, Arsenal&rsquo;s draw at Selhurst Park (below) leaves them four points clear of Manchester City.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://bbc.in/4BXRneQ">BBC Sport: Coventry 1&ndash;3 Chelsea</a>, <a href="https://www.ksat.com/sports/2026/12/27/premier-league-man-united-off-the-bottom-after-beating-forest-joao-pedro-scores-3-in-chelsea-win/">AP (via KSAT), Dec 27</a>, <a href="https://www.foxsports.com/articles/soccer/premier-league-man-united-off-the-bottom-after-beating-forest-joao-pedro-scores-3-in-chelsea-win">Fox Sports</a> <em>(Read through search excerpts. BBC&rsquo;s United report could not be reached.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Arsenal &middot; Crystal Palace 1&ndash;1</span>
+          <h2 class="story-headline">Disasi&rsquo;s late header cancels out Havertz at Selhurst Park, and Arteta says Arsenal &ldquo;made the game dirtier&rdquo;</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Kai Havertz put Arsenal ahead in the 71st minute from Martin &Oslash;degaard&rsquo;s pass. Nine minutes later Axel Disasi headed in Daichi Kamada&rsquo;s free kick to make it 1&ndash;1. The lead over Manchester City is now four points. ESPN notes Arsenal have gone nine games in all competitions without a clean sheet. Palace moved off the bottom on 13 points, ahead of Ipswich on goal difference. Arteta told Sky that Arsenal had to &ldquo;look at ourselves in the mirror.&rdquo; He blamed a second half in which his side kept giving away free kicks and &ldquo;made the game dirtier,&rdquo; and said: &ldquo;We missed the chances.&rdquo;</p>
+          <p>Arseblog was harsher. Its post-match coverage accuses Arteta of dodging the real problem, which it says is that Arsenal do not create enough clear chances, and its quotes round-up gathers reaction from Raya, Merino, Disasi and Palace boss Thomas Frank. The Athletic&rsquo;s Arsenal desk could not be reached, so we have not corroborated the analysis there. Next is Fulham away on Wednesday, Dec. 30.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://arseblog.news/2026/12/report-crystal-palace-1-1-arsenal-inc-goals-2/">Arseblog News: match report</a>, <a href="https://arseblog.news/2026/12/arteta-reacts-to-palace-dec-2026/">Arseblog News: Arteta reacts</a>, <a href="https://arseblog.news/2026/12/post-palace-quotes-round-up-arteta-frank-raya-merino-disasi-wright-seaman/">Arseblog News: quotes round-up</a>, <a href="https://www.espn.com/soccer/report/_/gameId/401878735">ESPN report (Dec 27, 2026)</a>, <a href="https://www.skysports.com/football/crystal-palace-vs-arsenal/report/559606">Sky Sports</a>, <a href="https://www.espn.com/soccer/story/_/id/50895294/arsenal-frustrated-crystal-palace-draw-arteta">ESPN (Arteta)</a> <em>(Read through search excerpts. The Athletic could not be reached.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">NFL &middot; Week 16 Sunday</span>
+          <h2 class="story-headline">Chiefs 20, 49ers 9: Kansas City beats the NFC&rsquo;s top seed, and the Jets shut out the Patriots 34&ndash;0 behind backup Cade Klubnik</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>At Arrowhead, Patrick Mahomes threw for 196 yards and two touchdowns, and Kansas City&rsquo;s defense held top-seeded San Francisco to three field goals in a 20&ndash;9 win. Brock Purdy had his worst passer rating of the season, 53.3, and threw no touchdown passes. Elsewhere, Baltimore beat Cleveland 23&ndash;20 in overtime, with 40-year-old Calais Campbell getting three sacks. Ravens safety Kyle Hamilton left with a groin injury. Carolina beat Pittsburgh 16&ndash;6, Tampa Bay beat Atlanta 26&ndash;9 behind Sean Tucker&rsquo;s 125 rushing yards, the Chargers edged Miami 22&ndash;20, and New Orleans routed Arizona 41&ndash;16.</p>
+          <p>At MetLife Stadium, Geno Smith threw a touchdown pass and then left in the first quarter with a knee injury. Rookie Cade Klubnik went 18 of 27 for 260 yards and two touchdowns in the first extended playing time of his career, as the Jets outgained New England 450&ndash;96. Garrett Wilson caught seven passes for 126 yards and passed 1,000 receiving yards for the fourth time. The Boston Globe called it the Patriots&rsquo; worst loss to the Jets since 1993. New England fell to 8&ndash;7.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.espn.com/nfl/recap/_/gameId/401873153">ESPN recap: Chiefs 20&ndash;9 49ers (Dec 27, 2026)</a>, <a href="https://www.nfl.com/news/2026-nfl-season-week-16-what-we-learned-from-sunday-s-games">NFL.com Week 16 takeaways</a>, <a href="https://www.espn.com/nfl/recap/_/gameId/401873151">ESPN recap: Jets 34&ndash;0 Patriots</a>, <a href="https://www.bostonglobe.com/2026/12/27/sports/patriots-jets-live-score-news/">Boston Globe, Dec 27</a>, <a href="https://www.espn.com/nfl/recap?gameId=401873144">ESPN recap: Panthers 16&ndash;6 Steelers</a>, <a href="https://www.espn.com/nfl/recap?gameId=401873146">ESPN recap: Buccaneers 26&ndash;9 Falcons</a> <em>(Read through search excerpts. Sunday night&rsquo;s game is omitted because we found no dated recap.)</em></div>
+      </div>
+    </details>
+  </section>
+
+<!-- MORNING:END -->
+
+
+
+  <footer class="colophon">
+    <div>Tailored News &middot; A personal front page</div>
+    <div>Facts from Tier-1 wire/news desks; Left/Right takes synthesized from opinion outlets and never used to select stories.</div>
+    <div><a href="history-and-ideas.html">History &amp; Ideas &rarr;</a></div>
+  </footer>
+
+</main>
+
+<script>
+  /* Theme toggle: overrides prefers-color-scheme and persists the choice. */
+  (function () {
+    var btn = document.querySelector('.theme-toggle');
+    var label = btn.querySelector('.theme-toggle-label');
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    function current() {
+      var explicit = document.documentElement.getAttribute('data-theme');
+      return explicit || (mq.matches ? 'dark' : 'light');
+    }
+    function sync() { label.textContent = current() === 'dark' ? 'Dark' : 'Light'; }
+    btn.addEventListener('click', function () {
+      var next = current() === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('brief-theme', next); } catch (e) {}
+      sync();
+    });
+    mq.addEventListener('change', sync);
+    sync();
+  })();
+</script>
+</body>
+</html>
