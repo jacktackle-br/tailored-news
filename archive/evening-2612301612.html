@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tailored News — Daily Brief</title>
+<script>
+  /* Set the reader's saved theme before first paint (no flash). */
+  try { var t = localStorage.getItem('brief-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+</script>
+<style>
+  /* ============================================================
+     TAILORED NEWS — canonical template (design handoff v1)
+     Self-contained: system fonts, inline CSS, no dependencies.
+     ============================================================ */
+  :root {
+    --paper:        #f4efe4;
+    --paper-raised: #faf6ec;
+    --ink:          #211c15;
+    --ink-soft:     #57503f;
+    --ink-faint:    #8a8272;
+    --rule:         #ddd4c0;
+    --rule-soft:    #e7dfce;
+    --accent:       #9a4a2f;   /* muted sienna — links, dividers */
+    --take-left:    #5a6b7a;   /* cool slate edge */
+    --take-right:   #8a7350;   /* warm stone edge */
+    --take-left-bg:  #eef0ef;
+    --take-right-bg: #f3ede1;
+
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua",
+             Georgia, Cambria, "Times New Roman", Times, serif;
+    --mono:  ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas,
+             "Liberation Mono", monospace;
+
+    --measure: 34rem;
+    --pad: clamp(1.25rem, 5vw, 2.5rem);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper:#17140f; --paper-raised:#201c15; --ink:#ece5d6; --ink-soft:#b3aa96;
+      --ink-faint:#7c7361; --rule:#3a3427; --rule-soft:#2c281f; --accent:#d68a5f;
+      --take-left:#7f92a3; --take-right:#b39a6f; --take-left-bg:#1c1f22; --take-right-bg:#221d13;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper:#17140f; --paper-raised:#201c15; --ink:#ece5d6; --ink-soft:#b3aa96;
+    --ink-faint:#7c7361; --rule:#3a3427; --rule-soft:#2c281f; --accent:#d68a5f;
+    --take-left:#7f92a3; --take-right:#b39a6f; --take-left-bg:#1c1f22; --take-right-bg:#221d13;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: var(--serif); font-size: 1.125rem; line-height: 1.62;
+    text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased;
+    font-feature-settings: "kern" 1, "liga" 1;
+  }
+  .page { max-width: calc(var(--measure) + var(--pad) * 2); margin: 0 auto; padding: 0 var(--pad) 5rem; }
+
+  /* ---------- Masthead ---------- */
+  .masthead { text-align: center; padding: 2.75rem 0 1.5rem; }
+  .masthead-title { font-size: clamp(2.5rem, 11vw, 4rem); line-height: 0.95; font-weight: 700; letter-spacing: 0.01em; margin: 0; }
+  .masthead-rule { border: 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); height: 4px; margin: 1.25rem auto 0; }
+  .masthead-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; margin-top: 0.75rem; font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-faint); }
+  .masthead-date { white-space: nowrap; }
+  .masthead-link { color: var(--accent); text-decoration: none; border-bottom: 1px solid transparent; white-space: nowrap; transition: border-color 0.15s; }
+  .masthead-link:hover { border-bottom-color: var(--accent); }
+
+  /* ---------- Edition band (Evening / Morning dividers) ---------- */
+  .edition-band { text-align: center; margin: 1.25rem 0 2.5rem; }
+  .edition-band .kick { display: block; font-family: var(--mono); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); }
+  .edition-band .big { display: block; font-size: 1.7rem; font-weight: 700; letter-spacing: -0.01em; margin-top: 0.3rem; }
+  .edition-band .when { display: block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-top: 0.4rem; }
+  .edition-band .barred { display: flex; align-items: center; gap: 1rem; justify-content: center; }
+  .edition-band .barred::before, .edition-band .barred::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+  .edition-return { margin-top: 3.5rem; padding-top: 1.5rem; border-top: 4px double var(--rule); text-align: center; font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); }
+
+  /* ---------- Section ---------- */
+  .section { margin-top: 3.25rem; }
+  .section-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+  .section-label { font-family: var(--mono); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); white-space: nowrap; }
+  .section-header::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+
+  /* ---------- Story ---------- */
+  .story { border-top: 1px solid var(--rule-soft); padding: 0.35rem 0; }
+  .story:first-of-type { border-top: 0; }
+  .story > summary { list-style: none; cursor: pointer; padding: 0.9rem 0; display: grid; grid-template-columns: 1fr auto; align-items: start; gap: 1rem; }
+  .story > summary::-webkit-details-marker { display: none; }
+  .story-headline { font-size: clamp(1.4rem, 5vw, 1.7rem); line-height: 1.18; font-weight: 600; letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+  .story-kicker { display: block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 0.45rem; }
+  .story-toggle { font-family: var(--mono); font-size: 1.4rem; line-height: 1; color: var(--ink-faint); margin-top: 0.15rem; transition: transform 0.2s ease; user-select: none; }
+  .story[open] .story-toggle { transform: rotate(45deg); }
+  .story-body { padding-bottom: 1.5rem; }
+  .story-body p { margin: 0 0 1rem; }
+  .story-body p:last-child { margin-bottom: 0; }
+  .facts { color: var(--ink); }
+  .sources { font-family: var(--mono); font-size: 0.64rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-faint); margin-top: 1.1rem; padding-top: 0.6rem; border-top: 1px dashed var(--rule); }
+  .sources a { color: var(--accent); text-decoration: none; }
+
+  /* ---------- Takes ---------- */
+  .takes { margin-top: 1.4rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
+  @media (max-width: 33rem) { .takes { grid-template-columns: 1fr; } }
+  .take { padding: 0.9rem 1.1rem; border-radius: 2px; font-size: 1rem; line-height: 1.55; }
+  .take p { margin: 0 0 0.7rem; }
+  .take p:last-child { margin-bottom: 0; }
+  .take-label { display: block; font-family: var(--mono); font-size: 0.64rem; font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; color: var(--ink-soft); }
+  .take--left { background: var(--take-left-bg); border-left: 2px solid var(--take-left); }
+  .take--left .take-label { color: var(--take-left); }
+  .take--right { background: var(--take-right-bg); border-left: 2px solid var(--take-right); }
+  .take--right .take-label { color: var(--take-right); }
+
+  /* ---------- Columnist aside ---------- */
+  .columnist { margin-top: 1.4rem; padding-left: 1.1rem; border-left: 1px solid var(--rule); font-style: italic; color: var(--ink-soft); font-size: 1rem; line-height: 1.55; }
+  .columnist p { margin: 0; }
+  .columnist-byline { display: block; font-family: var(--mono); font-style: normal; font-size: 0.64rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 0.4rem; }
+
+  /* ---------- Footer ---------- */
+  .colophon { margin-top: 4rem; padding-top: 1.5rem; border-top: 4px double var(--rule); font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-faint); text-align: center; line-height: 1.8; }
+  .colophon a { color: var(--accent); text-decoration: none; }
+
+  @media (min-width: 720px) { body { font-size: 1.1875rem; } }
+
+  /* ---------- Theme toggle ---------- */
+  .theme-toggle { position: fixed; top: 0.9rem; right: 0.9rem; z-index: 20; display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.8rem; font-family: var(--mono); font-size: 0.62rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); background: var(--paper-raised); border: 1px solid var(--rule); border-radius: 999px; line-height: 1; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: color 0.15s, border-color 0.15s; }
+  .theme-toggle:hover { color: var(--accent); border-color: var(--accent); }
+  .theme-toggle-dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; border: 1px solid currentColor; background: linear-gradient(90deg, currentColor 0 50%, transparent 50% 100%); }
+</style>
+</head>
+<body>
+
+  <button class="theme-toggle" type="button" aria-label="Toggle light or dark theme">
+    <span class="theme-toggle-dot" aria-hidden="true"></span>
+    <span class="theme-toggle-label">Light</span>
+  </button>
+
+<main class="page">
+
+  <!-- ===================== MASTHEAD ===================== -->
+  <header class="masthead">
+    <h1 class="masthead-title">Tailored News</h1>
+    <hr class="masthead-rule">
+    <div class="masthead-meta">
+      <span class="masthead-date">Wednesday, December 30, 2026</span>
+      <a class="masthead-link" href="history-and-ideas.html">This week in History &amp; Ideas &rarr;</a>
+    </div>
+  </header>
+<!-- EVENING:SLOT:START -->
+<div class="edition-band"><span class="kick">The Evening Edition</span><span class="big">Evening Briefing</span><span class="when">Updated Wednesday, December 30, 2026</span></div>
+
+<section class="section" id="evening-politics"><div class="section-header"><span class="section-label">Politics &amp; Current Events</span></div>
+
+    <details class="story story--politics" open>
+      <summary>
+        <div>
+          <span class="story-kicker">White House &middot; Congress &middot; Vetoes</span>
+          <h2 class="story-headline">Trump vetoes three bills passed by the outgoing Republican Congress, including a unanimous fix to his own permitting law, days before Democrats take over</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Wednesday Trump vetoed three bills: a package of amendments to the permitting-reform law he signed on Dec. 3, a Colorado water-infrastructure project, and a bill to place California land into trust for the Pechanga Band of Indians. Reports say he signed more than 100 other bills into law the same day. The permitting package passed the Senate unanimously and the House by voice vote. It would have required federal agencies to consult tribes on more projects that affect historic and sacred sites, and it added protections for landowners, including farmers and ranchers. In his veto message, Trump said the changes would &ldquo;substantively weaken a core achievement&rdquo; of the law, because more projects would face review under the National Historic Preservation Act. He said he supports the landowner provisions and asked Congress to pass them separately. Reports differ on how much the package would have added to the Historic Preservation Fund.</p>
+          <p>Sen. Martin Heinrich (D-N.M.), the incoming chair of the Senate Energy Committee, called the veto &ldquo;a slap in the face to the Tribes, farmers, and ranchers.&rdquo; He urged Congress to pass the package again with a veto-proof majority. The Washington Post reports that Democrats may reintroduce it after they take control of both chambers on Sunday, Jan. 3. The Post calls the veto an early sign of how Trump will use his veto against a Democratic Congress. Several tribal groups said the amendments would not have changed their opposition to the underlying law.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>MSNBC&rsquo;s MaddowBlog (outside our usual tier) called the vetoes an &ldquo;unexpected move&rdquo; against bills the president&rsquo;s own party passed. Progressive and tribal-rights commentators argue the amendments were a small concession attached to a law that guts environmental and preservation review, and that the veto removes even that. We found no in-window piece on the veto from Mother Jones, Vox, Slate or Guardian Opinion that we could read.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>We found no in-window commentary on the veto from National Review, The Dispatch, the WSJ editorial page or Reason. The administration&rsquo;s argument is the one on record: the bill would bring back the slow, litigation-prone reviews that the permitting law was written to cut. Note that Republican Sen. Shelley Moore Capito also reportedly criticized the veto.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.washingtonpost.com/politics/2026/12/30/trump-vetoes-bill-give-indian-tribes-more-leeway-review-projects/">Washington Post, Dec 30</a>, <a href="https://www.washingtontimes.com/news/2026/dec/30/trump-flexes-veto-power-rejecting-three-bills/">Washington Times, Dec 30</a>, <a href="https://www.santafenewmexican.com/news/local_news/trump-vetoes-tribal-consultation-amendments-to-heinrich-backed-energy-permitting-bill/article_4c11a82e-c1e1-4b55-89bb-5230756bbd82.html">Santa Fe New Mexican</a>, <a href="https://thehill.com/policy/energy-environment/6308733-trump-vetoes-boebert-colorado-water-bill-permitting-reform/">The Hill</a>, <a href="https://www.ms.now/rachel-maddow-show/maddowblog/trump-veto-congress-tribal-farmers-california">MaddowBlog</a> <em>(partial: read through search excerpts because direct fetches were blocked)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">Courts &middot; Washington, D.C. &middot; Trump Projects</span>
+          <h2 class="story-headline">A judge lets Trump&rsquo;s planning panel hold its New Year&rsquo;s Eve vote on his D.C. projects, saying the city lacks standing to stop it</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>U.S. District Judge Ana Reyes on Wednesday denied the District of Columbia&rsquo;s request to delay Thursday&rsquo;s special meeting of the National Capital Planning Commission. The panel will vote on Trump-backed projects, including turning the historic East Potomac Park golf course into a championship course, redeveloping the Tidal Basin, and building a promenade behind the Lincoln Memorial. &ldquo;While haste may make waste, it does not make standing,&rdquo; Reyes wrote. She called her ruling narrow and did not decide whether the projects are lawful. She said the plaintiffs can come back to court if the projects are approved, and that her earlier injunction keeping the golf course open remains &ldquo;in full force and effect.&rdquo; She also refused to step aside from the case, as the government had asked.</p>
+          <p>D.C. Attorney General Brian Schwalb and Council Chair Phil Mendelson sued on Dec. 17. They argued the commission skipped its own procedures to approve the projects before the new Congress is sworn in on Jan. 3. Eight of the commission&rsquo;s 12 seats are held by people appointed by Trump, his administration or Republicans. That becomes a 6&ndash;6 split once Democrats take over the relevant House and Senate committees. Schwalb said a New Year&rsquo;s Eve meeting &ldquo;should raise eyebrows.&rdquo; Reports disagree on the status of Trump&rsquo;s proposed arch, which a separate judge has blocked.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>We found no in-window piece on the ruling from Mother Jones, Vox, Slate or Guardian Opinion that we could read. Critics, D.C. officials among them, describe the meeting as a lame-duck rush to lock in the projects before Congress changes hands.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>We found no in-window commentary on the ruling from National Review, The Dispatch, the WSJ editorial page or Reason. The Justice Department&rsquo;s position is that D.C. went judge-shopping and that a 2026 law sends its lawsuit to a different court.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.npr.org/2026/12/30/nx-s1-6088981/ncpc-new-years-meeting-lawsuit-trump-construction">NPR, Dec 30</a>, <a href="https://www.local10.com/news/national/2026/12/30/judge-allows-planning-commission-meeting-to-move-forward-to-approve-trump-supported-projects/">AP (via Local10), Dec 30</a>, <a href="https://www.cbsnews.com/news/trump-golf-course-new-years-eve-ruling-dc-lawsuit/">CBS News</a>, <a href="https://wtop.com/dc/2026/12/whats-next-for-trumps-controversial-construction-projects-in-dc/">WTOP</a> <em>(partial: read through search excerpts)</em></div>
+      </div>
+    </details>
+</section>
+
+<section class="section" id="evening-foreign"><div class="section-header"><span class="section-label">Global Affairs</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Ukraine &middot; Russia &middot; Truce</span>
+          <h2 class="story-headline">The 48-hour New Year truce begins with most of Kyiv dark, after Russia and Ukraine swap 350 prisoners each</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>The U.S.-mediated New Year ceasefire took effect at 11:01 p.m. Kyiv time on Wednesday. It is the second of three holiday pauses, and Moscow rejected Kyiv&rsquo;s proposal for one continuous truce. Earlier in the day, Russia and Ukraine each returned 350 prisoners of war. Russia&rsquo;s defense ministry said the exchange was brokered by the U.S. and the UAE and took place in Belarus. Ukrainian negotiator David Arakhamia said the sides had agreed to exchange another 500 each in early January. CBS described a combined total of 1,400, which differs from other outlets&rsquo; figures.</p>
+          <p>Analysis: After the overnight barrage reported this morning, DTEK and Kyiv&rsquo;s military administration said seven of the city&rsquo;s 10 districts were without power, and Ukrenergo reported emergency outages in nine other regions. Zelensky said water was also cut in parts of the capital. Kyiv plans to use the pause for grid repairs. The prisoner swaps show that U.S. and Gulf mediation is producing results, but only on humanitarian issues. Moscow still demands land and permanent limits on Ukraine&rsquo;s armed forces before it will agree to a longer ceasefire, and the Kremlin says it wants a comprehensive settlement rather than a truce.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.aljazeera.com/news/2026/12/30/russian-attacks-on-ukraine-kill-at-least-one-trap-miners-underground">Al Jazeera, Dec 30</a>, <a href="https://www.cbsnews.com/news/ukraine-russia-prisoner-of-war-exchange-deadly-strikes-ahead-of-truce/">CBS News</a>, <a href="https://www.cbc.ca/news/world/russia-ukraine-attacks-truce-prisoner-exchange-9.7476964">CBC</a>, <a href="https://www.nbcnews.com/world/ukraine/ukraine-russia-war-miners-trapped-us-christmas-ceasefire-prisoner-swap-rcna617019">NBC News</a>, <a href="https://www.kyivpost.com/post/94256">Kyiv Post</a> <em>(partial: read through search excerpts)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Iran &middot; South Korea &middot; Hormuz</span>
+          <h2 class="story-headline">Iran warns Seoul it will &ldquo;be held responsible&rdquo; after South Korea extends its naval mission toward Hormuz, as Tehran says six tankers are ablaze</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>On Tuesday, South Korea&rsquo;s National Assembly voted 215&ndash;14, with five abstentions, to move the Cheonghae anti-piracy unit from the Gulf of Aden to waters south of Oman, near the Strait of Hormuz, and to keep it deployed through Dec. 31, 2027. On Wednesday, Iranian Foreign Ministry spokesman Esmaeil Baqaei said the move violates international law and supports U.S. action against Iran. He warned that Seoul &ldquo;will be held responsible for the consequences of this shortsighted decision.&rdquo; South Korean officials say the mission is only to protect shipping and does not mean joining the war. Lawmakers attached language telling the unit to stay out of conflicts between states, but it is not legally binding.</p>
+          <p>Analysis: Iranian state media said Wednesday that the count of tankers on &ldquo;violating&rdquo; routes that were ablaze had reached six, with several said to have hit mines east of the strait. These are Tehran&rsquo;s claims and have not been independently confirmed. UKMTO separately reported a tanker hit by an unknown projectile. South Korea gets 60&ndash;70% of its crude through Hormuz, so it is in the bind facing every Asian importer: protecting its own tankers exposes it to Iranian retaliation, and staying out leaves its supply at the mercy of Iran&rsquo;s closure.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://thedefensepost.com/2026/12/30/iran-warns-south-korea-over-expanded-naval-mission-near-strait-of-hormuz/">The Defense Post, Dec 30</a>, <a href="https://aljazeera.com/news/2026/12/30/why-iran-has-warned-south-korea-over-naval-operations-near-hormuz">Al Jazeera, Dec 30</a>, <a href="https://www.tasnimnews.ir/en/news/2026/12/30/3784681/south-korea-s-expanded-naval-mission-near-hormuz-unjustifiable-violation-of-int-l-law-iran">Tasnim (Iranian state-linked), Dec 30</a>, <a href="https://www.aninews.in/news/world/middle-east/iran-claims-tankers-hit-mines-and-caught-fire-near-strait-of-hormuz-warns-shipping-firms20261230131428/">ANI, Dec 30</a> <em>(partial: no Tier-1 desk story we could read; based on search excerpts)</em></div>
+      </div>
+    </details>
+</section>
+
+<div class="edition-return">Earlier today — the Morning Brief ↓</div>
+<!-- EVENING:SLOT:END -->
+
+<!-- MORNING:START -->
+
+  <!-- ===================== POLITICS ===================== -->
+  <section id="politics">
+    <div class="section-header"><span class="section-label">Politics &amp; Current Events</span></div>
+
+    <details class="story story--politics" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Cuba &middot; Intelligence &middot; Diplomacy</span>
+          <h2 class="story-headline">New reporting questions the case for the Havana strike: Trump was briefed on uncorroborated Israeli intelligence, and the WSJ says the strike was meant to force concessions after talks stalled</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Reuters reported Tuesday, citing three people with direct knowledge, that Trump was briefed in 2025 on Israeli intelligence claiming Iran had sent drones to Cuba that could be used against the United States. Two of the sources said Mar-a-Lago was named as a possible target. U.S. intelligence agencies have not corroborated that any drones were delivered. American intelligence found that Cuba had <em>sought</em> Iranian technology, but it did not confirm a delivery or a plan to attack. Reuters could not establish whether the Israeli material influenced the decision to strike. It reports that the material prompted some of the first known internal discussions about whether a military operation in Cuba could be justified. The CIA declined to comment, and Israel, Cuba and Iran&rsquo;s U.N. mission did not respond.</p>
+          <p>The Wall Street Journal reported the same day, according to accounts of its story, that the strike was partly meant to scare Havana&rsquo;s leaders into concessions they had resisted for most of the year. Earlier talks reportedly covered privatizing state companies, banking reform and releasing political prisoners. The Journal also reported that by December U.S. officials judged Cuba to have few drones and no clear intent to use them against the U.S. It says some officials worry the strike has made a deal harder to reach. Rubio spoke by phone Monday with Ra&uacute;l Guillermo Rodr&iacute;guez Castro, Ra&uacute;l Castro&rsquo;s grandson. Bloomberg reported that he said Washington still wants a political agreement but could strike again if Havana does not cooperate. The New York Times described the call as brief and of little substance. Trump says Rubio is talking to Cuban officials on a &ldquo;daily and hourly basis.&rdquo; Cuba&rsquo;s U.N. envoy says there have been no talks since the strike. NBC reports that CIA Director John Ratcliffe and DNI Jay Clayton will appear before the Senate Intelligence Committee in a closed session on Tuesday, Jan. 5.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>The left reads the new reporting as confirmation that the threat was a pretext. After reports that the U.S. had pressed Havana in secret talks for control of state assets, Mother Jones editor-in-chief Clara Jeffrey said the U.S. was acting like &ldquo;a mafia state&rdquo; <em>(partial: quoted by Common Dreams; we could not read the original)</em>. The New Republic, which is outside our usual tier, built its coverage on USA Today&rsquo;s account that the talks collapsed after an extraordinary financial demand. We found no in-window Vox, Slate or Guardian Opinion piece on the new disclosures that we could read.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>The mainstream right is divided. A National Review Corner post (&ldquo;Trump&rsquo;s Cuba Strike Was Never About the Drones&rdquo;) says the Journal&rsquo;s reporting confirms the drone rationale was pretextual, and that officials went looking for a justification once talks stalled. Jeffrey Blehar, also at NR, asks why the strike happened now and suggests several motives. The Wall Street Journal editorial page backs the president&rsquo;s authority: it argues Article II does not require him to get Congress&rsquo;s permission, and that past presidents have used force against threats that were not imminent. It also asks Trump to explain why a &ldquo;free Cuba&rdquo; is worth a military commitment <em>(partial: read through a Newser roundup)</em>.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.yahoo.com/news/politics/articles/exclusive-trump-briefed-israeli-intelligence-213639401.html">Reuters (via Yahoo), Dec 29</a>, <a href="https://www.haaretz.com/us-news/2026-12-29/ty-article/trump-was-briefed-on-israeli-intel-about-iranian-drones-in-cuba-sources-say/000001a2-c3c4-df37-aff6-dbf637060000">Reuters (via Haaretz), Dec 29</a>, <a href="https://politicalwire.com/2026/12/29/trumps-strike-on-cuba-has-made-it-harder-to-negotiate/">WSJ report (via Political Wire), Dec 29</a>, <a href="https://antigua.news/2026/12/29/marco-rubio-raul-castro-grandson-call-cuba-us-strike">Rubio&ndash;Castro call (relaying Bloomberg/NYT), Dec 29</a>, <a href="https://www.aljazeera.com/news/liveblog/2026/12/30/us-strikes-cuba-live-trump-says-rubio-in-talks-with-cuban-leaders">Al Jazeera live, Dec 30</a>, <a href="https://www.aninews.in/news/world/us/trump-officials-to-face-senate-intelligence-committee-next-tuesday-after-us-strikes-cuba20261230061202/">ANI (relaying NBC), Dec 30</a>, <a href="https://www.commondreams.org/news/trump-cuba-mafia-shakedown">Common Dreams (Jeffrey quote)</a>, <a href="https://newrepublic.com/post/219406/donald-trump-secret-cuba-talks-demand-billions-strikes">The New Republic</a>, <a href="https://www.nationalreview.com/corner/the-cuba-strike-was-never-about-the-drones">National Review Corner</a>, <a href="https://www.nationalreview.com/carnival-of-fools/trump-kicks-cuba-in-the-shins">National Review (Blehar)</a>, <a href="https://www.newser.com/story/402427/what-editorials-are-saying-about-the-cuba-strike.html">Newser editorial roundup (WSJ editorial)</a> <em>(We read these through search excerpts because direct fetches were blocked. This was the only politics story we could verify as new in this window.)</em></div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===================== FOREIGN AFFAIRS ===================== -->
+  <section id="foreign-affairs">
+    <div class="section-header"><span class="section-label">Foreign Affairs</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Ukraine &middot; Russia &middot; Truce</span>
+          <h2 class="story-headline">Russia fires more than 50 missiles and about 350 drones hours before the New Year truce, and a grid failure traps 223 miners in Kryvyi Rih</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>At least four loud explosions hit Kyiv shortly after midnight Wednesday, minutes after the air force warned of incoming ballistic missiles. Zelensky said Russia launched more than 50 missiles and about 350 drones in the overnight attack. Ukraine&rsquo;s grid suffered a system-wide failure early Wednesday that cut power across several regions. In Kryvyi Rih, Zelensky&rsquo;s hometown, the city military administration said 223 miners were trapped underground without power. NBC reported that by early Wednesday officials said all of them had been brought out. An earlier Euronews report said 146 were still underground, which suggests the two were written at different times. RT&Eacute; reports four people killed in strikes ahead of a planned prisoner exchange.</p>
+          <p>Analysis: The barrage came just before a 48-hour pause that takes effect at 21:00 GMT on Wednesday. It is the second of three U.S.-brokered holiday ceasefires, and Zelensky had warned for days that Moscow was stockpiling missiles for one big strike first. Kyiv wants an uninterrupted ceasefire of at least two weeks, running through Orthodox Christmas, and has proposed resuming three-way talks with Russia and the U.S. in Abu Dhabi after New Year. Each side accused the other of thousands of violations during the Christmas truce. A short pause that both sides use to reload makes a longer ceasefire harder to argue for.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.euronews.com/2026/12/30/explosions-rock-ukraines-capital-as-russia-fires-missiles-ahead-of-new-year-truce">Euronews, Dec 30</a>, <a href="https://www.france24.com/en/europe/20261230-russian-missile-attack-hits-kyiv-hours-before-new-year-ceasefire">France 24, Dec 30</a>, <a href="https://www.euronews.com/2026/12/30/ukrainian-miners-trapped-underground-by-blackout-in-kryvyi-rih-rescue-ongoing">Euronews (Kryvyi Rih), Dec 30</a>, <a href="https://www.nbcnews.com/world/ukraine/ukraine-russia-war-miners-trapped-us-christmas-ceasefire-prisoner-swap-rcna617019">NBC News, Dec 30</a>, <a href="https://www.rte.ie/news/ukraine/2026/1230/1604305-ukraine-russia/">RT&Eacute;, Dec 30</a>, <a href="https://www.kyivpost.com/post/94109">Kyiv Post</a></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Iran &middot; Strait of Hormuz</span>
+          <h2 class="story-headline">More tankers are hit in the Strait of Hormuz, as Iran&rsquo;s Guard says ships on &ldquo;unauthorised routes&rdquo; are exploding and Tehran condemns the Cuba strike</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>The UK Maritime Trade Operations agency (UKMTO) said an unidentified projectile struck a tanker in the strait on Monday evening and started a fire that was later put out. On Tuesday it reported another tanker hit while sailing inbound. No casualties or environmental damage were reported, and UKMTO did not say who was responsible. Separately, a projectile exploded near a tanker south of Iraq&rsquo;s Al-Faw Peninsula, causing no damage. The navy of Iran&rsquo;s Revolutionary Guard (IRGC) gave its own account. It said tankers using &ldquo;fake and unauthorised routes&rdquo; had exploded and caught fire, and that the waterway remains &ldquo;in the hands of&rdquo; the IRGC. It attributed earlier incidents to mines. U.S. Central Command has often disputed Iran&rsquo;s near-daily claims, and an AFP review earlier this month found no confirmed mine strikes among about 200 cases.</p>
+          <p>Analysis: Accounts conflict even on basics, such as whether a ship was inbound or outbound and when it was hit. But the pattern of near-daily hits is now steady, and one tracker counts 16 vessels struck in the strait in December. Iran has used the moment to condemn the U.S. strike on Cuba, linking the two fronts. So far markets have reacted calmly: Brent fell on Tuesday despite the attacks (see Science, Tech, Energy &amp; Climate).</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.anews.com.tr/world/2026/12/30/tanker-struck-by-unknown-projectile-in-strait-of-hormuz-ukmto">UKMTO (via A News), Dec 30</a>, <a href="https://www.middleeasteye.net/live-blog/live-blog-update/tanker-catches-fire-after-projectile-strike-strait-hormuz">Middle East Eye</a>, <a href="https://gulfnews.com/world/mena/middle-east-war-iran-urges-cuba-to-resist-us-as-another-tanker-is-struck-in-strait-of-hormuz-1.500800076">Gulf News live, Dec 30</a>, <a href="https://news.sbs.co.kr/english/article.do?news_id=N1008915593">SBS (IRGC claim)</a>, <a href="https://www.cnbc.com/2026/12/29/oil-price-today-wti-brent-hormuz.html">CNBC, Dec 29</a> <em>(No Tier-1 article on these specific incidents was reachable; UKMTO notices were relayed by regional outlets.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Taiwan &middot; China &middot; Chips</span>
+          <h2 class="story-headline">Lai says &ldquo;Taiwan is Taiwan&rdquo; in person, as the State Department rejects Beijing&rsquo;s account of what Trump told Xi</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>President Lai Ching-te answered Trump himself on Tuesday, a day after Taiwan&rsquo;s Foreign Ministry had responded. Meeting U.S. Rep. Young Kim in Taipei, he said &ldquo;Taiwan is Taiwan.&rdquo; His office said he also argued that Taiwan&rsquo;s freedom and democracy are essential to the global tech and AI industries. Premier Cho Jung-tai said Taiwan&rsquo;s future should not be decided by its geography. The ministry said again on Wednesday that Trump&rsquo;s repeated suggestions that the island belongs to China undermine cooperation on semiconductor supply chains. China&rsquo;s Foreign Ministry said Trump had told Xi Jinping that the U.S. does not support the views and actions of Taiwan&rsquo;s leader. The State Department called that account inaccurate. At home, the opposition Kuomintang demanded an explanation from Lai and Foreign Minister Lin.</p>
+          <p>Analysis: Axios reports that the remarks began in a holiday text to Republican lawmakers. In it, Trump warned that a chip export-control bill could make a Chinese attack on Taiwan &ldquo;inevitable.&rdquo; Coming from the president himself, the comments carry weight beyond any one remark. Beijing is now giving its own version of Trump&rsquo;s private assurances, and Washington is left denying it. Taipei&rsquo;s answer so far ties its sovereignty to its role in the chip industry, the thing Washington values most.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.euronews.com/2026/12/30/taiwan-says-trumps-repeated-suggestions-the-island-is-part-of-china-hurt-chip-supply-chain">Euronews (AP), Dec 30</a>, <a href="https://focustaiwan.tw/politics/202612290005">Focus Taiwan (CNA), Dec 29</a>, <a href="https://www.taipeitimes.com/News/taiwan/archives/2026/12/29/2003870285">Taipei Times, Dec 29</a></div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===================== SCIENCE, TECH, ENERGY & CLIMATE ===================== -->
+  <section id="science-tech">
+    <div class="section-header"><span class="section-label">Science, Tech, Energy &amp; Climate</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Tech &middot; AI Chips</span>
+          <h2 class="story-headline">Nvidia&rsquo;s customers are weighing Google and AMD, and Google&rsquo;s chip output could match Nvidia&rsquo;s in 2027, Reuters reports</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Reuters reported Tuesday that AI-chip buyers who once avoided rivals, for fear of losing their Nvidia allocations, are now openly evaluating Google&rsquo;s TPUs and AMD&rsquo;s accelerators. Two people familiar with Google&rsquo;s plans said its output at contract chipmakers such as TSMC should roughly equal Nvidia&rsquo;s in 2027. Meta, a major Nvidia customer, is reported to have leased most of the 2027 TPU capacity of Crux AI, a venture backed by Google and Blackstone. That is Crux&rsquo;s capacity, not Google&rsquo;s worldwide output. Some Nvidia distributors report more order cancellations in recent months. Nvidia and Meta did not respond to Reuters, and TSMC said it does not discuss customers.</p>
+          <p>The reported reasons include AI-assisted software tools that lower the cost of moving off CUDA, Nvidia&rsquo;s proprietary platform. Reports also cite tighter financing and pressure from U.S. lawmakers over chips being diverted to China. A UBS projection cited by TrendForce puts Google&rsquo;s 2027 TPU volume at about 9 million units, against roughly 8.8 million Nvidia GPUs. That is an analyst estimate, not a production figure, and Nvidia has said demand still exceeds supply.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://finance.yahoo.com/technology/articles/nvidia-faces-rising-chip-competition-213003484.html">Reuters (via Yahoo Finance), Dec 29</a>, <a href="https://trendforce.com/news/2026/12/30/news-google-closes-in-on-nvidia-with-2027-tpu-production-reportedly-to-match-the-chip-giants-ai-gpu-volumes">TrendForce, Dec 30</a>, <a href="https://digitimes.com/news/a20261230VL216/google-nvidia-2027-ai-chip-production.html">DigiTimes, Dec 30</a></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">EVs &middot; Auto Safety</span>
+          <h2 class="story-headline">U.S. safety regulators widen the Tesla door-handle probe to 3.7 million vehicles, nearly every Tesla sold in America</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>The National Highway Traffic Safety Administration (NHTSA) upgraded its investigation into Tesla&rsquo;s electronic door handles to an engineering analysis. It now covers Model S, X, 3 and Y vehicles and the Cybertruck, wherever they have electronic handles and no exterior mechanical override. The probe opened in September 2025 covering 174,290 cars. NHTSA says the handles can stop working when the 12-volt battery loses power, which can prevent anyone opening the doors from outside without an external power source. Reports cite about 34 complaints, including 29 entrapments. An engineering analysis can include physical testing and is the step before a possible recall demand.</p>
+          <p>The likely fix matters to Tesla. China&rsquo;s large recall campaign this year accepted labels and a software update, and if U.S. regulators accept something similar, Tesla could avoid physically retrofitting millions of doors. NHTSA has separately committed to start a rulemaking that would require a &ldquo;robust and obvious&rdquo; way out of every vehicle. Reports give different dates for when the analysis was opened (Dec. 26 or Dec. 28); the filing was published Tuesday.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.staradvertiser.com/2026/12/29/breaking-news/nhtsa-expands-tesla-door-handle-probe-to-3-7-million-vehicles/">Star-Advertiser (wire), Dec 29</a>, <a href="https://autos.yahoo.com/safety-and-recalls/articles/investigation-teslas-door-handles-now-184100424.html">Yahoo Autos</a>, <a href="https://www.ttnews.com/articles/nhtsa-tesla-door-handles">Transport Topics</a></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Tech &middot; Autonomy</span>
+          <h2 class="story-headline">Tesla&rsquo;s Cybercab contract bars resale without Tesla&rsquo;s written consent and lets the company buy the car back at any time</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Electrek reported Tuesday on Tesla&rsquo;s order agreement for its $29,990 Cybercab robotaxi, which Tesla is now selling to individual buyers. Owners may not &ldquo;sell, transfer, assign, or encumber&rdquo; the vehicle without Tesla&rsquo;s prior written consent. If Tesla believes an unauthorized sale is coming, it can disable the car and charge the owner $50,000 or the sale proceeds, whichever is higher. Tesla can also buy the car back at any time, for any reason, at a price it sets. No pricing formula is given, and the owner must deliver the car at their own expense. Unlike earlier one-year resale limits on the Cybertruck and Model S/X, this one has no end date.</p>
+          <p>The agreement, dated Nov. 12, sits alongside a separate autonomy subscription of $299 a month, without which the car does not drive. It says the terms apply to &ldquo;initial Cybercab sales&rdquo; and may change. Taken together, the terms look less like a car purchase and more like a license for a car Tesla effectively controls. Most coverage traces back to Electrek&rsquo;s reading of the document, and we could not check the agreement&rsquo;s text ourselves.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://electrek.co/2026/12/29/tesla-cybercab-order-agreement-resale-ban-buyback/">Electrek, Dec 29</a>, <a href="https://newslantern.com/news/31240/2026-12-29/tesla-s-cybercab-order-agreement-bans-resale-without-permission">NewsLantern, Dec 29</a></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Energy &middot; Oil Markets</span>
+          <h2 class="story-headline">Oil slips despite fresh tanker attacks in the Gulf, as thin holiday trading takes the edge off supply fears</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Brent crude settled about 78 cents lower on Tuesday at roughly $89.37 a barrel, and U.S. West Texas Intermediate (WTI) fell 96 cents to about $78.93, CNBC reported. Both benchmarks had been up more than 1% earlier in the session as traders reacted to the new strikes on tankers in the Strait of Hormuz, then gave back the gains in thin holiday trading. Intraday prices reported by different outlets ranged widely, so the settlement is the figure to rely on.</p>
+          <p>The muted response is notable given that about a fifth of the world&rsquo;s oil normally moves through the strait and ships are being hit almost daily. Markets appear to have priced in a steady level of disruption rather than a closure. One sign of that: Brent is still around $90, high by recent standards, even on a down day.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.cnbc.com/2026/12/29/oil-price-today-wti-brent-hormuz.html">CNBC, Dec 29</a>, <a href="https://www.marinelink.com/news/oil-prices-remain-steady-despite-renewed-545391">MarineLink (Reuters)</a></div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===================== SPORTS ===================== -->
+  <section id="sports">
+    <div class="section-header"><span class="section-label">Sports</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">NBA &middot; Tuesday Night</span>
+          <h2 class="story-headline">Don&#269;i&#263; scores 40 in his return as the Lakers beat Houston, LeBron&rsquo;s triple-double leads a 43-point Sixers rout, and Indiana comes back from 23 down</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Back after missing two games, Luka Don&#269;i&#263; scored 40 as the Lakers beat the Rockets 131&ndash;113. Quentin Grimes added 21, and Alperen &#350;eng&uuml;n had 30 for Houston. In Philadelphia, LeBron James had a triple-double (16 points, 10 rebounds, 11 assists) in a 128&ndash;85 win over Sacramento. It was the Sixers&rsquo; biggest margin of victory since December 2023, and the fewest points the Kings have scored this season. Indiana came back from 23 points down to beat the Clippers 120&ndash;118 on Kelly Oubre Jr.&rsquo;s three-pointer with 7.7 seconds left.</p>
+          <p>Elsewhere, Victor Wembanyama had 25 points, nine rebounds and seven blocks as San Antonio beat Memphis 123&ndash;104 for a sixth straight win. Charlotte won its fifth in a row, 102&ndash;79 over Orlando, and Atlanta edged Chicago 112&ndash;111. In college football, Oklahoma State beat Clemson 44&ndash;21 in the Pop-Tarts Bowl, and Clemson has now lost three straight bowl games.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.espn.com/nba/recap/_/gameId/401910218">ESPN recap (76ers&ndash;Kings), Dec 29</a>, <a href="https://www.espn.com.au/nba/recap/_/gameId/401910219">ESPN recap (Lakers&ndash;Rockets)</a>, <a href="https://legionreport.com/rockets-vs-lakers-recap-december-29-2026">Legion Report, Dec 29</a>, <a href="https://fieldlevelmedia.com/nba/lebron-james-registers-triple-double-76ers-blow-out-kings/">Field Level Media</a>, <a href="https://www.talkbasket.net/237187-kelly-oubre-jr-buries-game-winner-as-pacers-edge-clippers">TalkBasket (Pacers)</a>, <a href="https://www.talkbasket.net/237193-wembanyama-dominates-with-seven-blocks-as-spurs-crush-grizzlies">TalkBasket (Spurs)</a>, <a href="https://sports.yahoo.com/college-football/breaking-news/article/oklahoma-state-blows-out-clemson-in-pop-tarts-bowl-and-enjoys-the-spoils-of-the-annual-toaster-pastry-sacrifice-022132814.html">Yahoo Sports (Pop-Tarts Bowl)</a></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">English Football &middot; Premier League</span>
+          <h2 class="story-headline">Everton hold Manchester City 0&ndash;0, Leeds win 5&ndash;0 at Hull to go fourth, and Spurs and Brighton draw 1&ndash;1</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>City failed to gain ground on the leaders at Everton. Enzo Maresca dropped Gianluigi Donnarumma after a run of recent errors, and his replacement, Ger&oacute;nimo Rulli, was praised for a clean sheet. But City could not score, settling for a draw that leaves them unbeaten in eight league games. The biggest result of the night was at Hull. Dominic Calvert-Lewin scored a fifth-minute penalty, James Justin and Nico Elvedi scored before half-time, and substitute Anton Stach added two late goals. The 5&ndash;0 win ended Hull&rsquo;s unbeaten home run and lifted Leeds to fourth.</p>
+          <p>At Tottenham, Omar Marmoush scored after four minutes and Charalampos Kostoulas equalized with a free kick in the 33rd. Brighton are now unbeaten in six league games. Reports disagree on where they stand: some put them third on 34 points, others provisionally second. The round finishes on Wednesday with Aston Villa against Liverpool and Arsenal&rsquo;s trip to Fulham.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://jamaicaobserver.com/2026/12/30/brighton-held-spurs-leeds-thrash-hull-go-fourth">AFP (via Jamaica Observer), Dec 30</a>, <a href="https://www.aninews.in/news/sports/football/premier-league-everton-hold-manchester-city-to-goalless-draw-leeds-thrash-hull-5-0-brighton-share-spoils-with-tottenham20261230075217/">ANI, Dec 30</a>, <a href="https://www.vavel.com/en-us/soccer/2026/12/29/1285392-everton-vs-man-city-live-latest-score-goals-and-premier-league-updates.html">VAVEL, Dec 29</a>, <a href="https://sports.yahoo.com/soccer/articles/everton-0-0-manchester-city-002234088.html">Yahoo Sports match report</a>, <a href="https://www.arabnews.com/football/leeds-go-fourth-with-big-win-at-hull-brighton-draw-at-spurs-3018228">Arab News</a> <em>(BBC Sport&rsquo;s match pages were not reachable; wire reports were used instead.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Arsenal</span>
+          <h2 class="story-headline">With City held, Arsenal go to Fulham tonight trying to end a four-game winless run away from home, and Arteta says Dowman &ldquo;deserves the chance&rdquo;</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>City&rsquo;s draw at Everton gives Arsenal a chance to extend their lead at Craven Cottage (19:30 GMT). Arseblog News&rsquo;s write-up of Arteta&rsquo;s pre-Fulham press conference focused on the away form: Arsenal have not won in four league games on the road. Arteta said the team showed its level at Palace but has to sustain it for longer and take the decisive moments. He singled out Martin &Oslash;degaard, the outstanding player in the 1&ndash;1 draw, for creating a goal and much of what Arsenal wanted to do to hurt Palace. He also said Max Dowman &ldquo;deserves the chance for sure&rdquo; to play again, pointing to three actions at Selhurst Park that nearly led to goals. Dowman turns 17 on New Year&rsquo;s Eve, when he can sign professional terms.</p>
+          <p>Bukayo Saka is the main doubt. Arteta says he is &ldquo;ahead of where we believed,&rdquo; but his return from a quadriceps injury has not been confirmed, and one report says he was not seen at Tuesday&rsquo;s training. Jurri&euml;n Timber was limping after Palace but appears in Tuesday&rsquo;s training photos and is expected to be in the squad. If Arsenal fail to win, it will be five straight away games without a league win, which has not happened in almost seven years. We could not read The Athletic&rsquo;s Arsenal desk to corroborate <em>(partial: paywalled)</em>.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://arseblog.news/2026/12/arteta-on-away-form-odegaards-influence-and-dowmans-development/">Arseblog News (pre-Fulham presser), Dec 29</a>, <a href="https://buttondown.com/arseradio/archive/dec-29-saka-targets-fulham-return-berta-and-raya/">ArseRadio digest, Dec 29</a>, <a href="https://sports.yahoo.com/soccer/articles/arsenal-back-winning-ways-away-093257569.html">Yahoo Sports (away form)</a>, <a href="https://www.sportsmole.co.uk/football/arsenal/injury-news/news/pictured-arsenal-star-trains-in-major-injury-boost-before-fulham_612034.html">Sports Mole (training)</a> <em>(Read through search excerpts; direct fetches were blocked.)</em></div>
+      </div>
+    </details>
+  </section>
+
+<!-- MORNING:END -->
+
+
+
+  <footer class="colophon">
+    <div>Tailored News &middot; A personal front page</div>
+    <div>Facts from Tier-1 wire/news desks; Left/Right takes synthesized from opinion outlets and never used to select stories.</div>
+    <div><a href="history-and-ideas.html">History &amp; Ideas &rarr;</a></div>
+  </footer>
+
+</main>
+
+<script>
+  /* Theme toggle: overrides prefers-color-scheme and persists the choice. */
+  (function () {
+    var btn = document.querySelector('.theme-toggle');
+    var label = btn.querySelector('.theme-toggle-label');
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    function current() {
+      var explicit = document.documentElement.getAttribute('data-theme');
+      return explicit || (mq.matches ? 'dark' : 'light');
+    }
+    function sync() { label.textContent = current() === 'dark' ? 'Dark' : 'Light'; }
+    btn.addEventListener('click', function () {
+      var next = current() === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('brief-theme', next); } catch (e) {}
+      sync();
+    });
+    mq.addEventListener('change', sync);
+    sync();
+  })();
+</script>
+</body>
+</html>
