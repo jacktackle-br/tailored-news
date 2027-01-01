@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tailored News — Daily Brief</title>
+<script>
+  /* Set the reader's saved theme before first paint (no flash). */
+  try { var t = localStorage.getItem('brief-theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+</script>
+<style>
+  /* ============================================================
+     TAILORED NEWS — canonical template (design handoff v1)
+     Self-contained: system fonts, inline CSS, no dependencies.
+     ============================================================ */
+  :root {
+    --paper:        #f4efe4;
+    --paper-raised: #faf6ec;
+    --ink:          #211c15;
+    --ink-soft:     #57503f;
+    --ink-faint:    #8a8272;
+    --rule:         #ddd4c0;
+    --rule-soft:    #e7dfce;
+    --accent:       #9a4a2f;   /* muted sienna — links, dividers */
+    --take-left:    #5a6b7a;   /* cool slate edge */
+    --take-right:   #8a7350;   /* warm stone edge */
+    --take-left-bg:  #eef0ef;
+    --take-right-bg: #f3ede1;
+
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua",
+             Georgia, Cambria, "Times New Roman", Times, serif;
+    --mono:  ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas,
+             "Liberation Mono", monospace;
+
+    --measure: 34rem;
+    --pad: clamp(1.25rem, 5vw, 2.5rem);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper:#17140f; --paper-raised:#201c15; --ink:#ece5d6; --ink-soft:#b3aa96;
+      --ink-faint:#7c7361; --rule:#3a3427; --rule-soft:#2c281f; --accent:#d68a5f;
+      --take-left:#7f92a3; --take-right:#b39a6f; --take-left-bg:#1c1f22; --take-right-bg:#221d13;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper:#17140f; --paper-raised:#201c15; --ink:#ece5d6; --ink-soft:#b3aa96;
+    --ink-faint:#7c7361; --rule:#3a3427; --rule-soft:#2c281f; --accent:#d68a5f;
+    --take-left:#7f92a3; --take-right:#b39a6f; --take-left-bg:#1c1f22; --take-right-bg:#221d13;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: var(--serif); font-size: 1.125rem; line-height: 1.62;
+    text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased;
+    font-feature-settings: "kern" 1, "liga" 1;
+  }
+  .page { max-width: calc(var(--measure) + var(--pad) * 2); margin: 0 auto; padding: 0 var(--pad) 5rem; }
+
+  /* ---------- Masthead ---------- */
+  .masthead { text-align: center; padding: 2.75rem 0 1.5rem; }
+  .masthead-title { font-size: clamp(2.5rem, 11vw, 4rem); line-height: 0.95; font-weight: 700; letter-spacing: 0.01em; margin: 0; }
+  .masthead-rule { border: 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); height: 4px; margin: 1.25rem auto 0; }
+  .masthead-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; flex-wrap: wrap; margin-top: 0.75rem; font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-faint); }
+  .masthead-date { white-space: nowrap; }
+  .masthead-link { color: var(--accent); text-decoration: none; border-bottom: 1px solid transparent; white-space: nowrap; transition: border-color 0.15s; }
+  .masthead-link:hover { border-bottom-color: var(--accent); }
+
+  /* ---------- Edition band (Evening / Morning dividers) ---------- */
+  .edition-band { text-align: center; margin: 1.25rem 0 2.5rem; }
+  .edition-band .kick { display: block; font-family: var(--mono); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); }
+  .edition-band .big { display: block; font-size: 1.7rem; font-weight: 700; letter-spacing: -0.01em; margin-top: 0.3rem; }
+  .edition-band .when { display: block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-top: 0.4rem; }
+  .edition-band .barred { display: flex; align-items: center; gap: 1rem; justify-content: center; }
+  .edition-band .barred::before, .edition-band .barred::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+  .edition-return { margin-top: 3.5rem; padding-top: 1.5rem; border-top: 4px double var(--rule); text-align: center; font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); }
+
+  /* ---------- Section ---------- */
+  .section { margin-top: 3.25rem; }
+  .section-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+  .section-label { font-family: var(--mono); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); white-space: nowrap; }
+  .section-header::after { content: ""; flex: 1; height: 1px; background: var(--rule); }
+
+  /* ---------- Story ---------- */
+  .story { border-top: 1px solid var(--rule-soft); padding: 0.35rem 0; }
+  .story:first-of-type { border-top: 0; }
+  .story > summary { list-style: none; cursor: pointer; padding: 0.9rem 0; display: grid; grid-template-columns: 1fr auto; align-items: start; gap: 1rem; }
+  .story > summary::-webkit-details-marker { display: none; }
+  .story-headline { font-size: clamp(1.4rem, 5vw, 1.7rem); line-height: 1.18; font-weight: 600; letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+  .story-kicker { display: block; font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 0.45rem; }
+  .story-toggle { font-family: var(--mono); font-size: 1.4rem; line-height: 1; color: var(--ink-faint); margin-top: 0.15rem; transition: transform 0.2s ease; user-select: none; }
+  .story[open] .story-toggle { transform: rotate(45deg); }
+  .story-body { padding-bottom: 1.5rem; }
+  .story-body p { margin: 0 0 1rem; }
+  .story-body p:last-child { margin-bottom: 0; }
+  .facts { color: var(--ink); }
+  .sources { font-family: var(--mono); font-size: 0.64rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-faint); margin-top: 1.1rem; padding-top: 0.6rem; border-top: 1px dashed var(--rule); }
+  .sources a { color: var(--accent); text-decoration: none; }
+
+  /* ---------- Takes ---------- */
+  .takes { margin-top: 1.4rem; display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
+  @media (max-width: 33rem) { .takes { grid-template-columns: 1fr; } }
+  .take { padding: 0.9rem 1.1rem; border-radius: 2px; font-size: 1rem; line-height: 1.55; }
+  .take p { margin: 0 0 0.7rem; }
+  .take p:last-child { margin-bottom: 0; }
+  .take-label { display: block; font-family: var(--mono); font-size: 0.64rem; font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 0.5rem; color: var(--ink-soft); }
+  .take--left { background: var(--take-left-bg); border-left: 2px solid var(--take-left); }
+  .take--left .take-label { color: var(--take-left); }
+  .take--right { background: var(--take-right-bg); border-left: 2px solid var(--take-right); }
+  .take--right .take-label { color: var(--take-right); }
+
+  /* ---------- Columnist aside ---------- */
+  .columnist { margin-top: 1.4rem; padding-left: 1.1rem; border-left: 1px solid var(--rule); font-style: italic; color: var(--ink-soft); font-size: 1rem; line-height: 1.55; }
+  .columnist p { margin: 0; }
+  .columnist-byline { display: block; font-family: var(--mono); font-style: normal; font-size: 0.64rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 0.4rem; }
+
+  /* ---------- Footer ---------- */
+  .colophon { margin-top: 4rem; padding-top: 1.5rem; border-top: 4px double var(--rule); font-family: var(--mono); font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-faint); text-align: center; line-height: 1.8; }
+  .colophon a { color: var(--accent); text-decoration: none; }
+
+  @media (min-width: 720px) { body { font-size: 1.1875rem; } }
+
+  /* ---------- Theme toggle ---------- */
+  .theme-toggle { position: fixed; top: 0.9rem; right: 0.9rem; z-index: 20; display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.8rem; font-family: var(--mono); font-size: 0.62rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); background: var(--paper-raised); border: 1px solid var(--rule); border-radius: 999px; line-height: 1; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.05); transition: color 0.15s, border-color 0.15s; }
+  .theme-toggle:hover { color: var(--accent); border-color: var(--accent); }
+  .theme-toggle-dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; border: 1px solid currentColor; background: linear-gradient(90deg, currentColor 0 50%, transparent 50% 100%); }
+</style>
+</head>
+<body>
+
+  <button class="theme-toggle" type="button" aria-label="Toggle light or dark theme">
+    <span class="theme-toggle-dot" aria-hidden="true"></span>
+    <span class="theme-toggle-label">Light</span>
+  </button>
+
+<main class="page">
+
+  <!-- ===================== MASTHEAD ===================== -->
+  <header class="masthead">
+    <h1 class="masthead-title">Tailored News</h1>
+    <hr class="masthead-rule">
+    <div class="masthead-meta">
+      <span class="masthead-date">Thursday, December 31, 2026</span>
+      <a class="masthead-link" href="history-and-ideas.html">This week in History &amp; Ideas &rarr;</a>
+    </div>
+  </header>
+<!-- EVENING:SLOT:START -->
+<div class="edition-band"><span class="kick">The Evening Edition</span><span class="big">Evening Briefing</span><span class="when">Updated Thursday, December 31, 2026</span></div>
+
+  <section class="section" id="evening-politics">
+    <div class="section-header"><span class="section-label">Politics &amp; Current Events</span></div>
+
+    <details class="story story--politics" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Iran &middot; White House &middot; Use of Force</span>
+          <h2 class="story-headline">Trump tells Axios &ldquo;no decisions yet&rdquo; on new Iran strikes, as reports say the Pickaxe Mountain site is among the targets under review</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Trump spoke on the record Thursday, the day after his Mar-a-Lago meeting with senior national security officials. Asked in a phone call with Axios whether he would relaunch major strikes on Iran, he said: &ldquo;I can&rsquo;t tell you. We haven&rsquo;t made a decision. No decisions yet.&rdquo; Two U.S. officials briefed on Wednesday&rsquo;s meeting said he weighed several options without settling on one. A Reuters-Yonhap account notes that Trump also said he had not decided the day before he launched the war on February 28, and that he has said several times he would choose his next steps in January.</p>
+          <p>CNN, as relayed by several outlets, reported that Trump is seriously considering a strike on Pickaxe Mountain, an underground site where Israel believes Iran keeps some of its enriched uranium. The same reporting says U.S. officials have not seen significant activity there, and outside experts do not think enrichment is under way at the site. Officials remain divided: some doubt more strikes would bring Tehran back to talks or stop attacks on shipping, and Treasury Secretary Bessent is described as favoring expanded sanctions. On Thursday evening, Iran&rsquo;s Revolutionary Guard navy said four more tankers had exploded in and around the Strait of Hormuz. That is Iran&rsquo;s own claim, no Tier-1 outlet has confirmed it, and the reports disagree on where the ships were.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>We found no in-window piece on Trump&rsquo;s remarks from Mother Jones, Vox, Slate or Guardian Opinion that we could read. Democratic leaders have made their position clear: they plan to move, once the new Congress is seated January 3, to restrict Trump&rsquo;s power to resume major combat in Iran without congressional approval. <em>(No Tier-3 commentary was available in this window.)</em></p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>We found no in-window National Review, Dispatch or WSJ editorial on the latest reporting. According to the reports, the right is split between hawks, who want more military pressure while Iran is attacking shipping, and skeptics inside the administration, who prefer tighter sanctions and doubt that more strikes would bring Iran back to talks. <em>(No Tier-3 commentary was available in this window.)</em></p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.axios.com/2026/12/31/trump-iran-war-major-combat-decision">Axios, Dec 31</a>, <a href="https://en.sedaily.com/world/2027/01/01/trump-says-no-decision-yet-on-renewed-iran-strikes">Reuters-Yonhap (via Seoul Economic Daily), Jan 1</a>, <a href="https://www.israelhayom.com/2026/12/31/trump-weighs-iran-strikes-pickaxe-mountain/">Israel Hayom (relaying CNN), Dec 31</a>, <a href="https://www.cnn.com/2026/12/31/middleeast/trump-iran-strikes-latam-intl">CNN, Dec 31</a>, <a href="https://english.almayadeen.net/news/politics/four-oil-tankers-explode-near-strait-of-hormuz-irgc">Al Mayadeen (IRGC tanker claim)</a> <em>(Read through search excerpts; direct fetches were blocked.)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">Courts &middot; Separation of Powers</span>
+          <h2 class="story-headline">Roberts&rsquo; year-end report calls for &ldquo;mutual respect&rdquo; among the branches and warns that threats against judges are &ldquo;dangerous&rdquo;</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Chief Justice John Roberts released his 2026 Year-End Report on the Federal Judiciary on Thursday. He separated criticism of judges from threats against them: &ldquo;there is a difference between constructive and intemperate criticism, between reasoned argument in favor of a competing view and threats. One is useful; the other dangerous.&rdquo; Roberts wrote that the judiciary&rsquo;s relationship with the elected branches is &ldquo;filled with two-way streets.&rdquo; As an example of mutual respect, he cited President Truman obeying the Supreme Court&rsquo;s 1952 steel seizure ruling, which went against him. The AP reports he said judges&rsquo; &ldquo;risk profile&rdquo; has risen &ldquo;at all levels and in every jurisdiction,&rdquo; but that security needs are being met through the work of all three branches. He called the courts&rsquo; roughly $9.4 billion in FY2026 funding &ldquo;strikingly modest.&rdquo;</p>
+          <p>The report does not name Trump. Reuters and the AP both frame it against a second year of conflict between the courts and the administration, in which Trump has attacked some justices. Reuters adds that the Court will face more scrutiny from the Democratic-led Congress in January. According to a summary of the report&rsquo;s statistical appendix, habeas petitions from detained noncitizens rose from 2,305 to 80,415 in fiscal 2026. We could not read the appendix itself to confirm that figure.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>We found no in-window piece on the report from Mother Jones, Vox, Slate or Guardian Opinion. Early reactions in other outlets read it as an indirect rebuke of Trump&rsquo;s attacks on the courts. <em>(No Tier-3 commentary was available in this window.)</em></p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>We found no in-window piece on the report from National Review, The Dispatch, the WSJ editorial page or Reason. Reason&rsquo;s piece on Roberts&rsquo; <em>previous</em> year-end report is from January 2026 and is not used here. <em>(No Tier-3 commentary was available in this window.)</em></p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.usnews.com/news/us/articles/2026-12-31/chief-justice-roberts-urges-mutual-respect-among-branches-of-us-government">Reuters (via U.S. News), Dec 31</a>, <a href="https://www.local10.com/news/politics/2026/12/31/chief-justice-roberts-says-risks-for-judges-have-spiked-but-security-needs-have-been-met/">AP (via Local10), Dec 31</a>, <a href="https://www.washingtontimes.com/news/2026/dec/31/chief-justice-roberts-says-risks-judges-spiked-security-needs-met/">AP (via Washington Times), Dec 31</a>, <a href="https://www.scotusblog.com/2026/12/chief-justices-year-end-report-warns-against-intemperate-criticism-of-the-judiciary/">SCOTUSblog, Dec 2026</a>, <a href="https://thehill.com/regulation/court-battles/6310444-john-roberts-supreme-court-2026-report">The Hill</a> <em>(Read through search excerpts; direct fetches were blocked.)</em></div>
+      </div>
+    </details>
+  </section>
+
+  <section class="section" id="evening-foreign">
+    <div class="section-header"><span class="section-label">Global Affairs</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Russia &middot; Ukraine &middot; Ceasefire</span>
+          <h2 class="story-headline">Russia and Ukraine swap 700 POWs during the New Year truce, even as each accuses the other of hundreds or thousands of breaches</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Reuters reports that Moscow and Kyiv each returned 350 servicemen in an exchange mediated by the United States and the United Arab Emirates. Reuters puts the week&rsquo;s total at 1,400 prisoners exchanged. Zelensky confirmed that 350 Ukrainian soldiers had come home and thanked Washington. Both sides are counting violations, and their numbers don&rsquo;t match. Russia&rsquo;s Defence Ministry says Ukraine has broken the truce 420 times. Ukrainian officials report thousands of Russian violations, most of them by drones, but their figures vary by agency and by time of day. Ukrainian negotiator Davyd Arakhamia says another swap is planned for January 7. Russia has not confirmed it.</p>
+          <p><strong>Analysis.</strong> The U.S. approach is to pair short holiday pauses with prisoner releases, hoping to build enough trust to restart stalled peace talks. A second pause is planned around Orthodox Christmas, though reports disagree on its exact dates. The exchanges are going ahead despite the accusations, so both sides are getting something out of them. But competing violation counts are a familiar step before a collapse. The real test is whether the January swap happens and whether either side uses the pause to resume large strikes on infrastructure once the truce ends Friday evening.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.usnews.com/news/world/articles/2026-12-31/russia-accuses-ukraine-of-violating-new-year-truce-as-700-pows-are-exchanged">Reuters (via U.S. News), Dec 31</a>, <a href="https://www.1news.co.nz/2027/01/01/russia-and-ukraine-enter-2-day-ceasefire-swap-hundreds-more-prisoners/">AP (via 1News), Jan 1</a>, <a href="https://www.rte.ie/news/ukraine/2026/1231/1604397-russia-ukraine-ceasefire/">RT&Eacute;, Dec 31</a> <em>(Read through search excerpts; direct fetches were blocked.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Israel &middot; Iran &middot; Regional Security</span>
+          <h2 class="story-headline">Israel&rsquo;s security cabinet meets on high alert as Tehran warns that any renewed U.S. attack will meet a broader response</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Israel&rsquo;s security cabinet met Thursday evening to discuss rising tensions with Iran, according to Haaretz. The country stays on high alert for a possible U.S. strike. On the same day, several Iranian civilian and military officials warned that if Trump orders the war resumed, Iran&rsquo;s retaliation will be broader than before. Iran&rsquo;s foreign minister said the country is &ldquo;more ready than any time before.&rdquo; Tehran also blames Israel and the United States for the recent killing of two Iranian scientists.</p>
+          <p><strong>Analysis.</strong> The April ceasefire, mediated by Pakistan, stopped the large-scale fighting, but later talks failed to produce a settlement. Since then, pressure has come through the U.S. naval blockade and, by Iran&rsquo;s own account, attacks on tankers in Hormuz. Because Iran is threatening a wider response, a new U.S. strike could again put Israel and Gulf partners in range. That is the risk some U.S. officials reportedly raised at Mar-a-Lago. Israeli reports published Thursday disagree about who currently leads the Israeli government, so this brief does not name who chaired the meeting.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.haaretz.com/us-news/2026-12-31/ty-article/israels-cabinet-meets-as-iran-vows-unlimited-response-to-any-strike/000001a2-cd52-d295-a7ef-dfdba2b60000">Haaretz, Dec 31</a>, <a href="https://en.sedaily.com/world/2027/01/01/trump-says-no-decision-yet-on-renewed-iran-strikes">Reuters-Yonhap (via Seoul Economic Daily), Jan 1</a>, <a href="https://www.timesofisrael.com/liveblog_entry/trump-reportedly-says-no-decisions-yet-on-striking-iran-as-israeli-security-cabinet-meets/">Times of Israel (liveblog)</a> <em>(Read through search excerpts; direct fetches were blocked.)</em></div>
+      </div>
+    </details>
+  </section>
+
+  <div class="edition-return">Earlier today &mdash; the Morning Brief &darr;</div>
+<!-- EVENING:SLOT:END -->
+
+<!-- MORNING:START -->
+
+  <!-- ===================== POLITICS ===================== -->
+  <section id="politics">
+    <div class="section-header"><span class="section-label">Politics &amp; Current Events</span></div>
+
+    <details class="story story--politics" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Iran &middot; White House &middot; Use of Force</span>
+          <h2 class="story-headline">Trump meets his national security team at Mar-a-Lago on whether to resume major strikes on Iran, with no decision yet</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>The New York Times and Axios reported that Trump met senior national security officials at Mar-a-Lago on Wednesday evening to discuss resuming major military operations against Iran. Accounts of the meeting name Vice President Vance, Secretary of State Rubio, Defense Secretary Hegseth, Joint Chiefs Chairman Gen. Dan Caine, CIA Director John Ratcliffe and Treasury Secretary Scott Bessent as attendees. The options reportedly discussed were a major strike campaign, a quick limited strike, or continued economic pressure through sanctions and the naval blockade. Earlier Wednesday, Vance led a meeting with an Israeli delegation in Ohio. A U.S. official said Trump &ldquo;hasn&rsquo;t made a decision yet.&rdquo;</p>
+          <p>The Times ties the deliberations to stalled diplomacy and the growing number of attacks on shipping in the Strait of Hormuz. According to the reporting, officials are divided over whether new strikes would push Tehran back to talks, and some worry that a large attack could lead Iran&rsquo;s allies to hit Israel or other U.S. partners. The Times notes Trump has considered resuming strikes several times this year and pulled back each time. Brent crude rose roughly 4&ndash;5% on Thursday after the reports. The deliberations come three days before Democrats take control of both chambers, and their leaders have named ending the Iran war a top early priority.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>We found no in-window piece from Mother Jones, Vox, Slate or Guardian Opinion on the new deliberations that we could read. The left&rsquo;s argument shows up in the reaction from Democratic leaders. They say Trump has now used force against Iran and Cuba without consulting Congress, and they treat a new round of Iran strikes as one more reason to pass war powers limits and cut off funding for unauthorized operations as soon as the new Congress is sworn in.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>We found no in-window National Review, Dispatch or WSJ editorial on the possible new strikes. The reporting itself shows the split on the right: the hawkish case is that pressure on Tehran has to grow while Iran is attacking shipping, and the skeptical case, voiced inside the administration, is that more strikes may not bring Iran back to talks and could set off regional retaliation. <em>(No Tier-3 commentary was available in this window.)</em></p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.seattletimes.com/nation-world/trump-weighing-new-round-of-major-strikes-against-iran/">NYT (via Seattle Times)</a>, <a href="https://thedefensepost.com/2026/12/31/trump-aides-iran-strikes/">The Defense Post (relaying NYT/Axios), Dec 31</a>, <a href="https://political.org/2026/12/30/trump-weighs-resuming-major-strikes-on-iran-after-mar-a-lago-security-meeting/">Political.org, Dec 30</a>, <a href="https://www.arabnews.com/middle-east/trump-mulling-new-attacks-on-iran-axios-and-nyt-3018352">Arab News (Axios/NYT)</a>, <a href="https://www.newsnationnow.com/world/trump-weighs-new-iran-strikes-mar-a-lago/">NewsNation</a>, <a href="https://freemalaysiatoday.com/category/business/2026/12/31/oil-prices-surge-over-4-as-iran-reports-7-tanker-fires-us-weighs-fresh-strikes">Oil move (FMT), Dec 31</a> <em>(Read through search excerpts; direct fetches were blocked.)</em></div>
+      </div>
+    </details>
+
+    <details class="story story--politics">
+      <summary>
+        <div>
+          <span class="story-kicker">Cuba &middot; War Powers &middot; Congress</span>
+          <h2 class="story-headline">Trump&rsquo;s war powers letter on the Havana strike, made public by Lawfare, rests on his own constitutional authority and sets no end date</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>The White House has formally notified Congress of the December 28 strike on Cuba. Lawfare published the letter on Wednesday. Trump wrote that U.S. forces struck the La Habana Naval Shipyard to destroy facilities used to develop and store Cuba&rsquo;s unmanned weapons systems, calling it the &ldquo;primary facility&rdquo; for them, and said &ldquo;United States ground forces were not involved.&rdquo; The letter cites his &ldquo;constitutional authority&rdquo; as commander in chief rather than any congressional authorization. It was addressed to Senate President Pro Tempore Chuck Grassley and House Speaker Mike Johnson. Reports differ on whether it was sent Tuesday or Wednesday, but either way it falls inside the War Powers Resolution&rsquo;s 48-hour window.</p>
+          <p>A notification is not an authorization. It starts the statute&rsquo;s 60-day clock, and the letter gives no end date for the operation. Lawfare&rsquo;s legal analysis calls a 1962 joint resolution on Cuba &ldquo;a thin reed&rdquo; on which to build a claim of congressional authorization, and notes that courts have generally avoided war powers disputes. Incoming Speaker Hakeem Jeffries says the new Democratic majority will bring up a Cuba war powers resolution next week, and Senate Democrats say they will file one too. Democrats are still debating whether to use a joint resolution, which Trump could veto, or a concurrent resolution, which he could not.</p>
+        </div>
+        <div class="takes">
+          <div class="take take--left">
+            <span class="take-label">The Left-Leaning Take</span>
+            <p>We found no in-window Vox, Slate or Guardian Opinion piece on the letter that we could read. The Nation, which is outside our usual tier, argues that Congress can still reassert its war powers and block further action against Cuba. Progressives are pressing Democratic leaders to use a veto-proof concurrent resolution so the vote is more than symbolic <em>(partial: via Common Dreams)</em>.</p>
+          </div>
+          <div class="take take--right">
+            <span class="take-label">The Right-Leaning Take</span>
+            <p>The right is divided, and the clearest objections come from Republican lawmakers rather than the opinion pages. Outgoing Rep. Brian Fitzpatrick says the War Powers Act &ldquo;has been violated at the outset.&rdquo; Rep. Thomas Massie says &ldquo;Congress did not authorize this,&rdquo; and Sen. Mike Lee has asked why no authorization or declaration was sought. Defenders of the strike rely on Article II self-defense powers, and note that presidents of both parties have called the War Powers Resolution unconstitutional. We found no new National Review, Dispatch or Reason piece on the letter itself in this window.</p>
+          </div>
+        </div>
+        <div class="sources">Sources: <a href="https://www.lawfaremedia.org/article/trump-submits-to-congress-war-powers-report-on-cuba-strikes">Lawfare (letter), Dec 30</a>, <a href="https://www.lawfaremedia.org/article/the-law-and-limits-of-trump-s-strikes-on-cuba">Lawfare (analysis)</a>, <a href="https://www.nbcnews.com/politics/trump-administration/trump-sends-formal-war-powers-notification-cuba-congress-rcna617175">NBC News</a>, <a href="https://abcnews.com/US/wireStory/trump-formally-notified-congress-cuba-strikes-calls-attack-139270358">AP (via ABC News)</a>, <a href="https://www.breitbart.com/politics/2026/12/30/white-house-sends-war-powers-notification-on-cuba-to-congress/">Breitbart, Dec 30</a>, <a href="https://www.upi.com/Top_News/US/2026/12/29/hakeem-jeffries-congress-war-powers-cuba/3641798552885">UPI (Jeffries)</a>, <a href="https://thehill.com/homenews/house/6304411-fitzpatrick-calls-cuban-strikes-unauthorized/">The Hill (Fitzpatrick)</a>, <a href="https://www.axios.com/2026/12/28/trump-cuba-strikes-congress-reactions">Axios (GOP reactions)</a>, <a href="https://www.thenation.com/article/politics/congress-war-powers-block-trumps-cuba-war-scheming/">The Nation</a>, <a href="https://www.commondreams.org/news/cuba-war-powers-resolution">Common Dreams</a></div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===================== FOREIGN AFFAIRS ===================== -->
+  <section id="foreign-affairs">
+    <div class="section-header"><span class="section-label">Foreign Affairs</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Ukraine &middot; Russia &middot; Truce</span>
+          <h2 class="story-headline">The New Year truce is largely holding on its first full day, though each side claims thousands of violations and most of Kyiv is still without power</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>The 48-hour U.S.-brokered ceasefire began at 21:01 GMT Wednesday and runs until 21:01 GMT Friday. AFP reports it appeared to be largely holding on Thursday despite Russian claims of front-line breaches. Each side is counting the other&rsquo;s violations: Ukraine&rsquo;s military reported 7,383 Russian violations, and Russia&rsquo;s defence ministry accused Ukraine of 5,924. The truce began after a prisoner exchange and after Russian strikes on the energy grid left seven of Kyiv&rsquo;s ten districts without electricity, according to the Kyiv Post.</p>
+          <p>Analysis: This is the second of three holiday pauses. The third is planned for January 6&ndash;8, for Orthodox Christmas. None has led to progress toward a lasting ceasefire. Kremlin aide Yuri Ushakov says U.S. envoys Steve Witkoff and Jared Kushner are working toward a new round of talks in Abu Dhabi as early as January. The violation tallies come from the two sides and cannot be checked independently. Both sides describe the pause as a ceasefire while accusing each other of thousands of breaches, which suggests how hard a longer deal will be.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.france24.com/en/live-news/20261231-russia-ukraine-new-year-s-truce-appears-to-hold">AFP (via France 24), Dec 31</a>, <a href="https://uk.news.yahoo.com/russia-ukraine-years-truce-appears-105358863.html">AFP (via Yahoo News UK)</a>, <a href="https://abcnews.com/International/wireStory/russia-ukraine-enter-2-day-new-year-ceasefire-139277131">AP (via ABC News)</a>, <a href="https://www.kyivpost.com/post/94256">Kyiv Post</a>, <a href="https://www.aljazeera.com/news/2026/12/30/russian-attacks-on-ukraine-kill-at-least-one-trap-miners-underground">Al Jazeera, Dec 30</a></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Iran &middot; Strait of Hormuz &middot; Shipping</span>
+          <h2 class="story-headline">Iran says seven more tankers caught fire east of Hormuz overnight, bringing its two-night count to 13; monitors say projectiles, not mines, are hitting the ships</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Iran&rsquo;s navy, speaking through state broadcaster IRIB, said seven oil tankers caught fire after hitting an &ldquo;iron barrier&rdquo; of naval mines in the eastern part of the strait between late Wednesday and early Thursday. It gave no details on casualties or damage and warned of more explosions. The army said the latest incidents bring the number of tankers set on fire over the past two nights to 13. None of this has been independently confirmed. The Joint Maritime Information Center says official reports point to projectiles rather than mines. It counts 22 vessels struck in the strait in December and keeps its threat rating at &ldquo;severe.&rdquo; Treasury Secretary Scott Bessent has accused the Revolutionary Guard leadership of &ldquo;lying&rdquo; about mines.</p>
+          <p>Analysis: Whether the ships are hitting mines or being struck by drones and missiles, the result is the same: the strait is getting more dangerous, and the U.S. and Iran are each enforcing competing naval blockades. The Iranian claims come as Trump weighs resuming major strikes (see Politics). The counts differ among Iran&rsquo;s navy, army and Guard, so the exact numbers should be treated as unverified.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.aninews.in/news/world/middle-east/iranian-navy-claims-seven-oil-tankers-caught-fire-after-hitting-mines-in-strait-of-hormuz20261231145534/">ANI, Dec 31</a>, <a href="https://www.presstv.co.uk/Detail/2026/12/31/784506/seven-tankers-hit-sea-mines-in-hormuz-strait-irans-navy-warns-of-further-explosions">Press TV (Iranian state media claim), Dec 31</a>, <a href="https://www.arabnews.com/middle-east/iran-says-13-ships-hit-mines-near-hormuz-over-past-two-nights-3018371">Arab News</a>, <a href="https://thedefensepost.com/2026/12/30/iran-hormuz-tankers-mines/">The Defense Post, Dec 30</a>, <a href="https://www.turkiyetoday.com/region/us-says-iran-lying-about-tankers-hitting-mines-in-hormuz-3235209">T&uuml;rkiye Today (Bessent)</a> <em>(No Tier-1 article on the overnight claim was reachable; wire relays and state-media sources are labeled.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Yemen &middot; Saudi Arabia &middot; Houthis</span>
+          <h2 class="story-headline">Saudi airstrikes hit across Yemen as the Houthis say they targeted a power station supplying Riyadh, a Jeddah port and Abha airport</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>The AP reports that airstrikes in Yemen killed an unknown number of people as tensions rise between the Houthi rebels and Saudi Arabia. The Houthi military said it struck back inside the kingdom, targeting a power station that supplies Riyadh, a port in Jeddah and Abha International Airport. It offered no evidence. Houthi-aligned and Iranian outlets report heavier tolls, including at least 30 killed in a strike on a market in Ta&rsquo;izz province and at least 65 dead over a week of strikes. Those figures have not been independently verified, and the AP says the death toll is unclear.</p>
+          <p>Analysis: Saudi Arabia and the Houthis are fighting again at the same time as the Hormuz crisis and the U.S.&ndash;Iran war, which adds a second danger zone for Gulf energy and shipping. If the Houthi claims about Saudi infrastructure are confirmed, the kingdom would no longer be a buffer against the wider war but a direct target in it.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.washingtonpost.com/business/2026/12/30/mideast-syria-israel-turkey-december-30-2026/91354090-0439-11f2-8f0a-79edf4db0f21_story.html">AP (via Washington Post), Dec 30</a>, <a href="https://www.idahostatejournal.com/news/national/airstrikes-reported-across-yemen-and-saudi-arabia-and-other-mideast-news/article_65952aa4-2b85-5b4f-ab03-1506009674ce.html">AP (via Idaho State Journal)</a>, <a href="https://www.presstv.co.uk/Detail/2026/12/31/784494/saudi-airstrikes-hit-market-homes-and-fuel-station-in-yemen">Press TV (casualty claims), Dec 31</a></div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===================== SCIENCE, TECH, ENERGY & CLIMATE ===================== -->
+  <section id="science-tech">
+    <div class="section-header"><span class="section-label">Science, Tech, Energy &amp; Climate</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">Tech &middot; Chips &middot; China</span>
+          <h2 class="story-headline">Huawei&rsquo;s chairman says chip supply, not demand, will decide how many Ascend AI accelerators it can sell in 2027</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>In his New Year message, rotating chairman Eric Xu wrote that &ldquo;supply will determine our market presence.&rdquo; He warned that geopolitical uncertainty will keep advanced chipmaking processes, equipment and materials tight &ldquo;for the foreseeable future.&rdquo; He said Huawei will put its limited resources into AI factories, easing supply bottlenecks and computing-infrastructure build-outs, and projected 2026 revenue above 1 trillion yuan, a company forecast rather than an audited figure. The message echoes a similar warning from SMIC, the foundry Huawei relies on, which is limited to 7-nanometre production.</p>
+          <p>The message itself gives no chip counts. Separate reporting says Ascend shipments passed 1 million units in 2026 and that Huawei has told suppliers it wants to ship more than 2 million in 2027. Morgan Stanley estimates China&rsquo;s domestic HBM3E memory supply could support only about 800,000 accelerators next year. That gap, along with a possible new U.S. export-control package in January, is the main limit on Huawei&rsquo;s effort to take Nvidia&rsquo;s place in China.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.huawei.com/en/special-release/new-year-message-2027">Huawei New Year message</a>, <a href="https://www.trendforce.com/news/2026/12/30/news-huawei-echoes-smics-warning-flags-prolonged-tightness-in-advanced-chipmaking-processes-equipment-and-materials">TrendForce, Dec 30</a>, <a href="https://www.techtimes.com/articles/333178/20261230/huawei-ai-chip-supply-will-limit-sales-chairman-warns-china-memory-may-cover-800000-2-million.htm">Tech Times, Dec 30</a>, <a href="https://www.brecorder.com/news/40454285/huawei-targets-over-2-million-ai-chips-in-2027-but-memory-shortage-threatens-goal-sources-say">Reuters (via Business Recorder)</a></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Tech &middot; Memory &middot; Supply Chain</span>
+          <h2 class="story-headline">Apple reportedly agrees to pay Samsung about 30% more for phone memory as the AI-driven DRAM squeeze reaches consumer devices</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Citing the research firm Sigmaintell, the Seoul Economic Daily reports that Apple has agreed to pay Samsung roughly 30% more for mobile DRAM, and that SK hynix is negotiating similar increases. Memory makers have moved production toward high-bandwidth memory (HBM) for AI accelerators. HBM uses about three times as much wafer capacity per gigabyte as standard DRAM, which leaves less conventional memory for phones and PCs. SK hynix says its DRAM is essentially sold out for years.</p>
+          <p>This matters because memory is one of the larger parts of a phone&rsquo;s bill of materials. If Apple, one of the strongest buyers in the industry, is accepting increases this large, smaller device makers are likely paying more, and that could show up in 2027 retail prices. Forecasts differ on how long the squeeze lasts: some research firms see prices falling from 2028 as new factories come online. The 30% figure comes from one secondary report and has not been confirmed by either company.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://invezz.com/news/2026/12/30/apple-set-to-pay-samsung-30-more-for-dram-heres-why/">Invezz (relaying Seoul Economic Daily/Sigmaintell), Dec 30</a>, <a href="https://www.digitaltoday.co.kr/en/view/140181/samsung-electronics-sk-hynix-warn-of-dram-shortage-research-firms-see-prices-falling-from-2028">Digital Today</a></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Energy &middot; Oil Markets</span>
+          <h2 class="story-headline">Oil jumps about 4&ndash;5% on the year&rsquo;s last trading day after reports that Trump is weighing new Iran strikes</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Brent crude rose sharply on Thursday. Early trade had it up about 3.7% near $87.40 a barrel, and later reports put it more than 5% higher at close to $89. Wednesday&rsquo;s session had fallen about 2.3% in thin holiday trading. Traders responded to the NYT and Axios reports on possible new strikes on Iran and to Tehran&rsquo;s claim of seven more tanker fires in the Strait of Hormuz. An unexpected 5-million-barrel rise in U.S. commercial crude inventories, to 428.3 million barrels, held the gains back somewhat.</p>
+          <p>Oil ends 2026 well above where it began, after a year shaped by Iran&rsquo;s restrictions on Hormuz traffic since the war began in February and by attacks on Russian energy infrastructure. Forecasters had expected prices to fall in 2027. That outlook now depends on whether the strait reopens and whether Washington escalates.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://freemalaysiatoday.com/category/business/2026/12/31/oil-prices-surge-over-4-as-iran-reports-7-tanker-fires-us-weighs-fresh-strikes">Free Malaysia Today, Dec 31</a>, <a href="https://www.oilandgasmiddleeast.com/news/brent-rises-iran-strike-report">Oil &amp; Gas Middle East</a>, <a href="https://arabnews.com/business/oil-prices-up-nearly-4-following-report-that-us-is-weighing-new-iran-strikes-3018372">Arab News</a> <em>(No in-window climate or natural-science development could be date-verified this morning, so this section has three items.)</em></div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===================== SPORTS ===================== -->
+  <section id="sports">
+    <div class="section-header"><span class="section-label">Sports</span></div>
+
+    <details class="story" open>
+      <summary>
+        <div>
+          <span class="story-kicker">NBA &middot; Wednesday Night</span>
+          <h2 class="story-headline">Boston wins its 13th straight, and Phoenix beats a Sixers team without LeBron, who sat out on his 42nd birthday</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Payton Pritchard scored 27 off the bench and Paul George added 25 as the Celtics held off Chicago 115&ndash;100 for their 13th straight regular-season win. In Phoenix, Collin Gillespie and Devin Booker hit three-pointers in the final minute to beat Philadelphia 123&ndash;117. Booker scored 36, and LeBron James sat out on his 42nd birthday.</p>
+          <p>Elsewhere, RJ Barrett scored a season-high 35 as Toronto beat Washington 113&ndash;100, with the Raptors winning the paint 60&ndash;36. Isaiah Joe scored 20 as Detroit beat New Orleans 115&ndash;97, the Pelicans&rsquo; ninth straight loss.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://www.cbssports.com/nba/gametracker/recap/NBA_20261230_PHI@PHO/">CBS Sports recap (76ers&ndash;Suns), Dec 30</a>, <a href="https://www.cbssports.com/nba/gametracker/boxscore/NBA_20261230_WAS@TOR/">CBS Sports (Wizards&ndash;Raptors), Dec 30</a>, <a href="https://www.nba.com/game/bos-vs-chi-0022600473">NBA.com (Celtics&ndash;Bulls)</a>, <a href="https://www.nba.com/game/nop-vs-det-0022600471">NBA.com (Pelicans&ndash;Pistons)</a>, <a href="https://www.si.com/nba/scoreboard/76ers-vs-suns-12-30-2026-1954">SI scoreboard</a></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">English Football &middot; Premier League</span>
+          <h2 class="story-headline">Liverpool come from 2&ndash;0 down to win 5&ndash;2 at ten-man Aston Villa, ending Villa&rsquo;s 13-match unbeaten run; Chelsea win 4&ndash;0 at Ipswich</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Pau Torres and a John McGinn penalty put Villa 2&ndash;0 up, but Tyrone Mings was sent off in the first half and Liverpool then scored five unanswered goals, with Lewis Koumas and Florian Wirtz adding late ones. Opta says no Premier League club had ever won an away game by three goals after trailing by two. The win lifts Liverpool to fourth and ends Villa&rsquo;s 13-match unbeaten run. Unai Emery said the red card was unfair, according to the Guardian&rsquo;s report.</p>
+          <p>Elsewhere on Wednesday, Mois&eacute;s Caicedo scored twice as Chelsea beat last-place Ipswich 4&ndash;0 at Portman Road. Manchester United beat Sunderland 2&ndash;0 for back-to-back league wins and climbed to 15th. Harvey Barnes scored twice for Newcastle inside 20 minutes, but Liam Delap and Morgan Gibbs-White earned Nottingham Forest a 2&ndash;2 draw at St James&rsquo; Park.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://flashscore.com/news/soccer-premier-league-aston-villa-vs-liverpool-report-30-12-2026/EaYVSQAa">Flashscore, Dec 30</a>, <a href="https://www.tntsports.co.uk/football/premier-league/2026-2027/aston-villa-liverpool_mtc21883201/live-commentary.shtml">TNT Sports</a>, <a href="https://www.thisisanfield.com/2026/12/liverpool-premier-league-history-away-comeback-aston-villa/">This Is Anfield (Opta record)</a>, <a href="https://sports.yahoo.com/soccer/articles/aston-villa-2-5-liverpool-223740284.html">Yahoo Sports (Guardian report)</a>, <a href="https://click2houston.com/sports/2026/12/30/man-united-wins-again-arsenal-extends-lead-at-top-of-the-premier-league-liverpool-victorious">AP (via KPRC), Dec 30</a> <em>(BBC Sport&rsquo;s pages were not reachable; wire and match reports were used instead.)</em></div>
+      </div>
+    </details>
+
+    <details class="story">
+      <summary>
+        <div>
+          <span class="story-kicker">Arsenal</span>
+          <h2 class="story-headline">Arsenal come from behind to win 2&ndash;1 at Fulham and go six points clear at the top</h2>
+        </div>
+        <span class="story-toggle" aria-hidden="true">+</span>
+      </summary>
+      <div class="story-body">
+        <div class="facts">
+          <p>Calvin Bassey put Fulham ahead after 12 minutes with what turned out to be their only shot on target. Arsenal equalised eight minutes later when Piero Hincapi&eacute; converted Noni Madueke&rsquo;s low cross. Christos Tzolis scored the winner before half-time, finishing a quick break that began with a David Raya throw to Kai Havertz, who squared for him. Reports differ on the exact minute. Arseblog News&rsquo;s report has the goals, and coverage credited Arteta&rsquo;s decision to start Tzolis. Fulham hit the woodwork through Timothy Castagne&rsquo;s header, but Arsenal had 15 shots, eight on target. Arteta called it &ldquo;a big, big win.&rdquo;</p>
+          <p>The result puts Arsenal on 41 points from 18 games, six ahead of Manchester City, who drew at Everton on Tuesday. Fulham&rsquo;s winless league run reaches nine games, and they are in the bottom three. We could not read The Athletic&rsquo;s Arsenal desk to corroborate <em>(partial: paywalled)</em>.</p>
+        </div>
+        <div class="sources">Sources: <a href="https://arseblog.news/2026/12/report-fulham-1-2-arsenal-inc-goals/">Arseblog News (match report)</a>, <a href="https://www.espn.com/soccer/story/_/id/50922932/arsenal-fulham-david-raya-premier-league">ESPN</a>, <a href="https://thursdaytimes.com/2026/12/31/sports/arsenal-come-from-behind-to-beat-fulham-2-1-and-go-six-points-clear/">The Thursday Times, Dec 31</a>, <a href="https://nerdsports.com/2026/12/30/fulham-arsenal-premier-league-match-report/">NerdSports, Dec 30</a>, <a href="https://citizen.digital/article/arsenal-survive-fulham-scare-to-move-six-points-clear-at-the-top-n396357">AFP (via Citizen Digital)</a></div>
+      </div>
+    </details>
+  </section>
+
+<!-- MORNING:END -->
+
+
+
+  <footer class="colophon">
+    <div>Tailored News &middot; A personal front page</div>
+    <div>Facts from Tier-1 wire/news desks; Left/Right takes synthesized from opinion outlets and never used to select stories.</div>
+    <div><a href="history-and-ideas.html">History &amp; Ideas &rarr;</a></div>
+  </footer>
+
+</main>
+
+<script>
+  /* Theme toggle: overrides prefers-color-scheme and persists the choice. */
+  (function () {
+    var btn = document.querySelector('.theme-toggle');
+    var label = btn.querySelector('.theme-toggle-label');
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    function current() {
+      var explicit = document.documentElement.getAttribute('data-theme');
+      return explicit || (mq.matches ? 'dark' : 'light');
+    }
+    function sync() { label.textContent = current() === 'dark' ? 'Dark' : 'Light'; }
+    btn.addEventListener('click', function () {
+      var next = current() === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('brief-theme', next); } catch (e) {}
+      sync();
+    });
+    mq.addEventListener('change', sync);
+    sync();
+  })();
+</script>
+</body>
+</html>
